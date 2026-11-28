@@ -39,60 +39,40 @@ type ListedProposal = ApiGovernanceObject & {
   period: ReturnType<typeof paymentPeriod>;
 };
 const headerLayout =
-  "inline-grid grid-rows-[1.5rem_1rem] items-center justify-items-center gap-x-1 gap-y-0.5 whitespace-nowrap align-middle text-sm font-semibold text-foreground";
-const headerSummary =
-  "col-start-1 row-start-2 text-xs leading-4 font-normal tabular-nums text-muted-foreground";
+  "inline-flex min-h-6 items-center gap-1 whitespace-nowrap align-middle text-sm font-semibold text-foreground";
 function periodBadge(period: string) {
   return `inline-flex whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${period === "Active" ? "bg-positive-brand/12 text-success" : period === "Upcoming" ? "bg-action-subtle text-accent" : "bg-secondary text-muted-foreground"}`;
 }
 function SortHeader({
   column,
   label,
-  summary,
 }: {
   column: Column<ListedProposal>;
   label: string;
-  summary: ReactNode;
 }) {
   const order = column.getIsSorted();
   const Icon =
     order === "asc" ? ArrowUp : order === "desc" ? ArrowDown : ArrowUpDown;
   return (
-    <span className={`${headerLayout} grid-cols-[auto_auto]`}>
-      <button
-        type="button"
-        aria-label={`Sort by ${label}`}
-        onClick={() => column.toggleSorting(order !== "desc")}
-        className="group col-span-2 grid min-h-6 grid-cols-subgrid items-center justify-items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+    <button
+      type="button"
+      aria-label={`Sort by ${label}`}
+      onClick={() => column.toggleSorting(order !== "desc")}
+      className={`${headerLayout} group rounded-md focus-visible:outline-2 focus-visible:outline-ring`}
+    >
+      <span>{label}</span>
+      <span
+        className={`inline-flex size-6 items-center justify-center rounded-md group-hover:bg-action-subtle group-hover:text-accent ${order ? "text-accent" : "text-muted-foreground"}`}
       >
-        <span>{label}</span>
-        <span
-          className={`inline-flex size-6 items-center justify-center rounded-md group-hover:bg-action-subtle group-hover:text-accent ${order ? "text-accent" : "text-muted-foreground"}`}
-        >
-          <Icon className="size-3" aria-hidden="true" />
-        </span>
-      </button>
-      <span className={headerSummary}>{summary ?? "—"}</span>
-    </span>
+        <Icon className="size-3" aria-hidden="true" />
+      </span>
+    </button>
   );
 }
 function proposalColumns(
   threshold: number | null | undefined,
-  rows: ListedProposal[] | undefined,
-  totalCount: number,
-  totalRequested: number | null | undefined,
   periodHeader: ReactNode,
 ): ColumnDef<ListedProposal>[] {
-  const sumVotes = (key: "yesCount" | "noCount" | "abstainCount") =>
-    rows?.reduce<number | null>((sum, row) => {
-      const votes = row[key];
-      return sum == null || votes == null ? null : sum + votes;
-    }, 0) ?? null;
-  const totals = {
-    yesCount: sumVotes("yesCount"),
-    noCount: sumVotes("noCount"),
-    abstainCount: sumVotes("abstainCount"),
-  };
   const voteColumns: ColumnDef<ListedProposal>[] = (
     [
       ["absoluteYesCount", "Net yes", "font-semibold text-foreground"],
@@ -118,22 +98,7 @@ function proposalColumns(
     sortingFn: "basic",
     sortUndefined: "last",
     sortDescFirst: true,
-    header: ({ column }) =>
-      key === "absoluteYesCount" ? (
-        <SortHeader
-          column={column}
-          label={label}
-          summary={
-            threshold == null ? null : `Threshold: ${formatNumber(threshold)}`
-          }
-        />
-      ) : (
-        <SortHeader
-          column={column}
-          label={label}
-          summary={number(totals[key])}
-        />
-      ),
+    header: ({ column }) => <SortHeader column={column} label={label} />,
     cell: ({ row }) => {
       const value = row.original[key];
       if (key === "absoluteYesCount" && value != null) {
@@ -198,18 +163,7 @@ function proposalColumns(
     },
     {
       id: "name",
-      header: () => (
-        <span className={headerLayout}>
-          <span>Proposal</span>
-          <span className={headerSummary}>
-            {rows == null
-              ? "—"
-              : rows.length === totalCount
-                ? `Total: ${formatNumber(totalCount)}`
-                : `${formatNumber(rows.length)} of ${formatNumber(totalCount)}`}
-          </span>
-        </span>
-      ),
+      header: "Proposal",
       cell: ({ row: { original } }) =>
         original.hash ? (
           <Link
@@ -229,15 +183,7 @@ function proposalColumns(
       sortingFn: "basic",
       sortUndefined: "last",
       sortDescFirst: true,
-      header: ({ column }) => (
-        <SortHeader
-          column={column}
-          label="Requested"
-          summary={
-            totalRequested == null ? "—" : `${number(totalRequested)} DASH`
-          }
-        />
-      ),
+      header: ({ column }) => <SortHeader column={column} label="Requested" />,
       cell: ({ row }) =>
         row.original.paymentAmount == null
           ? "—"
@@ -253,9 +199,7 @@ function proposalColumns(
       sortingFn: "basic",
       sortDescFirst: true,
       sortUndefined: "last",
-      header: ({ column }) => (
-        <SortHeader column={column} label="Created" summary="UTC" />
-      ),
+      header: ({ column }) => <SortHeader column={column} label="Created" />,
       cell: ({ row }) =>
         row.original.creationTime ? (
           <time
@@ -297,12 +241,10 @@ export function ProposalsSection({
   network,
   search,
   threshold,
-  totalRequested,
 }: ReturnType<typeof useListedProposals> & {
   heading: ReactNode;
   search: string;
   threshold: number | null | undefined;
-  totalRequested: number | null | undefined;
 }) {
   const [period, setPeriod] = useState("all");
   const periods = useMemo(() => {
@@ -318,14 +260,10 @@ export function ProposalsSection({
         (!term || searchText(row).toLowerCase().includes(term)),
     );
   }, [period, rows, search]);
-  const listedRows = query.data ? filtered : undefined;
   const columns = useMemo(
     () =>
       proposalColumns(
         threshold,
-        listedRows,
-        rows.length,
-        totalRequested,
         <DropdownMenu>
           <span className={`${headerLayout} grid-cols-[auto_auto]`}>
             <span>Payment period</span>
@@ -342,16 +280,6 @@ export function ProposalsSection({
                 <Filter aria-hidden="true" className="size-3" />
               </button>
             </DropdownMenuTrigger>
-            <span className={headerSummary}>
-              {periods.length
-                ? periods
-                    .map(
-                      ([name, count]) =>
-                        `${formatNumber(count)} ${name.toLowerCase()}`,
-                    )
-                    .join(" · ")
-                : "—"}
-            </span>
           </span>
           <DropdownMenuContent align="start">
             <DropdownMenuRadioGroup value={period} onValueChange={setPeriod}>
@@ -368,7 +296,7 @@ export function ProposalsSection({
           </DropdownMenuContent>
         </DropdownMenu>,
       ),
-    [period, periods, threshold, listedRows, rows.length, totalRequested],
+    [period, periods, threshold],
   );
   return (
     <section
