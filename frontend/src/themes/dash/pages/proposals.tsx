@@ -17,6 +17,7 @@ import type { ApiGovernanceObject } from "@/lib/api/types";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { proposalsAnchor } from "@/lib/governance";
 import { appStore } from "@/lib/store";
+import { BlockAge } from "@/themes/dash/components/block-age";
 import { GovernanceTable } from "@/themes/dash/components/governance-table";
 
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
@@ -42,6 +43,8 @@ type ListedProposal = ApiGovernanceObject & {
 };
 const headerLayout =
   "inline-flex min-h-6 items-center gap-1 whitespace-nowrap align-middle text-sm font-semibold text-foreground";
+const voteBadge =
+  "inline-flex min-w-10 items-center justify-center whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold tabular-nums";
 function periodBadge(period: string) {
   return `inline-flex whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${period === "Active" ? "bg-positive-brand/12 text-success" : period === "Upcoming" ? "bg-action-subtle text-accent" : "bg-secondary text-muted-foreground"}`;
 }
@@ -81,21 +84,13 @@ function proposalColumns(
 ): ColumnDef<ListedProposal>[] {
   const voteColumns: ColumnDef<ListedProposal>[] = (
     [
-      ["absoluteYesCount", "Net yes", "font-semibold text-foreground"],
-      [
-        "yesCount",
-        "Yes",
-        "inline-flex rounded-full border border-action-subtle bg-action-subtle px-2 py-1 text-xs font-semibold",
-      ],
-      [
-        "noCount",
-        "No",
-        "inline-flex rounded-full border border-border bg-foreground/12 px-2 py-1 text-xs font-semibold",
-      ],
+      ["absoluteYesCount", "Net yes"],
+      ["yesCount", "Yes", "border-action-subtle bg-action-subtle"],
+      ["noCount", "No", "border-border bg-foreground/12"],
       [
         "abstainCount",
         "Abstain",
-        "inline-flex rounded-full border border-border bg-secondary px-2 py-1 text-xs font-semibold text-muted-foreground",
+        "border-border bg-secondary text-muted-foreground",
       ],
     ] as const
   ).map(([key, label, color]) => ({
@@ -107,7 +102,8 @@ function proposalColumns(
     header: ({ column }) => <SortHeader column={column} label={label} />,
     cell: ({ row }) => {
       const value = row.original[key];
-      if (key === "absoluteYesCount" && value != null) {
+      if (value == null) return "—";
+      if (key === "absoluteYesCount") {
         const meetsThreshold =
           row.original.enoughVotes ??
           (threshold == null ? null : value >= threshold);
@@ -119,7 +115,7 @@ function proposalColumns(
               : "Below vote threshold";
         return (
           <span
-            className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold tabular-nums ${meetsThreshold ? "bg-positive-brand/12 text-success" : "bg-secondary text-muted-foreground"}`}
+            className={`${voteBadge} border-transparent ${meetsThreshold ? "bg-positive-brand/12 text-success" : "bg-secondary text-muted-foreground"}`}
             title={status}
           >
             {number(value)}
@@ -127,11 +123,7 @@ function proposalColumns(
           </span>
         );
       }
-      return value == null ? (
-        "—"
-      ) : (
-        <span className={color}>{number(value)}</span>
-      );
+      return <span className={`${voteBadge} ${color}`}>{number(value)}</span>;
     },
   }));
   return [
@@ -232,12 +224,7 @@ function proposalColumns(
       header: ({ column }) => <SortHeader column={column} label="Created" />,
       cell: ({ row }) =>
         row.original.creationTime ? (
-          <time
-            dateTime={row.original.creationTime}
-            className="whitespace-nowrap"
-          >
-            {calendarDate(row.original.creationTime)}
-          </time>
+          <BlockAge timestamp={row.original.creationTime} />
         ) : (
           "—"
         ),
