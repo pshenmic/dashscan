@@ -19,6 +19,8 @@ import { proposalsAnchor } from "@/lib/governance";
 import { appStore } from "@/lib/store";
 import { GovernanceTable } from "@/themes/dash/components/governance-table";
 
+import { IdentifierLink } from "@/themes/dash/components/identifier-link";
+
 const number = (value: number | null) =>
   value == null ? "—" : formatNumber(value, { maximumFractionDigits: 8 });
 const calendarDate = (value: string | number) =>
@@ -177,12 +179,32 @@ function proposalColumns(
           <Link
             to="/dao/$hash"
             params={{ hash: original.hash }}
-            className="break-words font-semibold text-accent hover:underline"
+            title={original.name || original.hash}
+            className="block max-w-64 truncate font-semibold text-accent hover:underline"
           >
             {original.name || original.hash}
           </Link>
         ) : (
-          original.name || "—"
+          <span
+            className="block max-w-64 truncate"
+            title={original.name ?? undefined}
+          >
+            {original.name || "—"}
+          </span>
+        ),
+    },
+    {
+      accessorKey: "paymentAddress",
+      header: () => (
+        <span className={headerLayout} title="Payment address">
+          Payment<span className="sr-only"> address</span>
+        </span>
+      ),
+      cell: ({ row: { original } }) =>
+        original.paymentAddress ? (
+          <IdentifierLink kind="address" value={original.paymentAddress} />
+        ) : (
+          "—"
         ),
     },
     {
@@ -334,7 +356,7 @@ export function ProposalsSection({
           controls={heading}
           externalSearch={search}
           caption="Governance proposals and funding votes"
-          growColumn="name"
+          growColumn="paymentAddress"
           rows={filtered}
           columns={columns}
           searchLabel="Name, hash or address"
