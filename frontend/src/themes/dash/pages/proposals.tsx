@@ -2,16 +2,21 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import type { Column, ColumnDef } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, Filter } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 import { useClockValue } from "@/components/render-clock";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select";
 import { proposalsQueryOptions } from "@/lib/api/governance";
 import type { ApiGovernanceObject } from "@/lib/api/types";
 import { formatDateTime, formatNumber } from "@/lib/format";
@@ -19,7 +24,6 @@ import { proposalsAnchor } from "@/lib/governance";
 import { appStore } from "@/lib/store";
 import { BlockAge } from "@/themes/dash/components/block-age";
 import { GovernanceTable } from "@/themes/dash/components/governance-table";
-
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
 
 const number = (value: number | null) =>
@@ -78,9 +82,12 @@ function SortHeader({
     </button>
   );
 }
+const PeriodHeaderContext = createContext<ReactNode>(null);
+function PeriodHeader() {
+  return useContext(PeriodHeaderContext);
+}
 function proposalColumns(
   threshold: number | null | undefined,
-  periodHeader: ReactNode,
 ): ColumnDef<ListedProposal>[] {
   const voteColumns: ColumnDef<ListedProposal>[] = (
     [
@@ -129,7 +136,7 @@ function proposalColumns(
   return [
     {
       accessorKey: "period",
-      header: () => periodHeader,
+      header: PeriodHeader,
       cell: ({
         row: {
           original: { period, startEpoch, endEpoch },
@@ -277,43 +284,44 @@ export function ProposalsSection({
         (!term || searchText(row).toLowerCase().includes(term)),
     );
   }, [period, rows, search]);
-  const columns = useMemo(
-    () =>
-      proposalColumns(
-        threshold,
-        <DropdownMenu>
-          <span className={`${headerLayout} grid-cols-[auto_auto]`}>
-            <span>Payment period</span>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={
-                  period === "all"
-                    ? "Filter by payment period"
-                    : `Filter by payment period: ${period}`
-                }
-                className={`inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:bg-action-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-ring ${period === "all" ? "text-muted-foreground" : "bg-action-subtle text-accent"}`}
-              >
-                <Filter aria-hidden="true" className="size-3" />
-              </button>
-            </DropdownMenuTrigger>
-          </span>
-          <DropdownMenuContent align="start">
-            <DropdownMenuRadioGroup value={period} onValueChange={setPeriod}>
-              <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
-              {periods.map(([value, count]) => (
-                <DropdownMenuRadioItem key={value} value={value}>
-                  <span className={periodBadge(value)}>{value}</span>
-                  <span className="ms-auto text-xs tabular-nums text-muted-foreground">
-                    {formatNumber(count)}
-                  </span>
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>,
-      ),
-    [period, periods, threshold],
+  const columns = useMemo(() => proposalColumns(threshold), [threshold]);
+  const periodHeader = (
+    <Select value={period} onValueChange={setPeriod}>
+      <SelectTrigger
+        size="sm"
+        aria-label={
+          period === "all"
+            ? "Filter by payment period"
+            : `Filter by payment period: ${period}`
+        }
+        className={`${headerLayout} border-0 px-1 py-0 shadow-none dark:bg-transparent hover:bg-action-subtle ${period === "all" ? "" : "bg-action-subtle text-accent"}`}
+      >
+        Period
+      </SelectTrigger>
+      <SelectContent
+        position="popper"
+        align="start"
+        className="w-max min-w-32 rounded-lg p-0.5 [&_[role=option]+[role=option]]:mt-1"
+      >
+        {([["all", rows.length], ...periods] as [string, number][]).map(
+          ([value, count]) => (
+            <SelectItem
+              key={value}
+              value={value}
+              textValue={value === "all" ? "All" : value}
+              className="min-h-8 rounded-md px-2 py-0.5 focus:bg-surface-subtle focus:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=checked]:bg-action-subtle data-[state=checked]:font-semibold pointer-coarse:min-h-11 [&>[data-slot=select-item-indicator]]:hidden [&>span:last-child]:flex-1 [&>span:last-child]:justify-between"
+            >
+              <span className={periodBadge(value)}>
+                {value === "all" ? "All" : value}
+              </span>
+              <span className="ms-auto text-xs tabular-nums">
+                {formatNumber(count)}
+              </span>
+            </SelectItem>
+          ),
+        )}
+      </SelectContent>
+    </Select>
   );
   return (
     <section
@@ -335,28 +343,30 @@ export function ProposalsSection({
         </p>
       )}
       {(!query.isError || query.data) && (
-        <GovernanceTable
-          key={network}
-          initialSorting={[{ id: "absoluteYesCount", desc: true }]}
-          storageKey="dao-proposals"
-          filterKey={period}
-          controls={heading}
-          externalSearch={search}
-          caption="Governance proposals and funding votes"
-          growColumn="paymentAddress"
-          rows={filtered}
-          columns={columns}
-          searchLabel="Name, hash or address"
-          searchText={searchText}
-          busy={query.isPending}
-          emptyMessage={
-            search.trim()
-              ? "No matching results."
-              : period === "all"
-                ? "No proposals reported."
-                : "No proposals for this payment period."
-          }
-        />
+        <PeriodHeaderContext.Provider value={periodHeader}>
+          <GovernanceTable
+            key={network}
+            initialSorting={[{ id: "absoluteYesCount", desc: true }]}
+            storageKey="dao-proposals"
+            filterKey={period}
+            controls={heading}
+            externalSearch={search}
+            caption="Governance proposals and funding votes"
+            growColumn="paymentAddress"
+            rows={filtered}
+            columns={columns}
+            searchLabel="Name, hash or address"
+            searchText={searchText}
+            busy={query.isPending}
+            emptyMessage={
+              search.trim()
+                ? "No matching results."
+                : period === "all"
+                  ? "No proposals reported."
+                  : "No proposals for this payment period."
+            }
+          />
+        </PeriodHeaderContext.Provider>
       )}
     </section>
   );
