@@ -57,7 +57,11 @@ function SortHeader({
     <button
       type="button"
       aria-label={`Sort by ${label}`}
-      onClick={() => column.toggleSorting(order !== "desc")}
+      onClick={() =>
+        column.toggleSorting(
+          order ? order === "asc" : column.getFirstSortDir() === "desc",
+        )
+      }
       className={`${headerLayout} group rounded-md focus-visible:outline-2 focus-visible:outline-ring`}
     >
       <span>{label}</span>
@@ -163,7 +167,11 @@ function proposalColumns(
     },
     {
       id: "name",
-      header: "Proposal",
+      accessorFn: (row) => row.name || row.hash || undefined,
+      sortingFn: "alphanumeric",
+      sortDescFirst: false,
+      sortUndefined: "last",
+      header: ({ column }) => <SortHeader column={column} label="Proposal" />,
       cell: ({ row: { original } }) =>
         original.hash ? (
           <Link
