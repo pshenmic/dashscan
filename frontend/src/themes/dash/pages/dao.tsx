@@ -23,43 +23,68 @@ import { BlockAge } from "@/themes/dash/components/block-age";
 import { ProposalsSection, useListedProposals } from "./proposals";
 
 function funds(value: number | null | undefined, maximumFractionDigits = 2) {
+const estimateDateOptions = {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZoneName: "short",
+} satisfies Intl.DateTimeFormatOptions;
+
   return value == null
     ? "—"
     : `${formatNumber(value, { maximumFractionDigits })} DASH`;
 }
 
-function NextPayoutTime({ timestamp }: { timestamp: number }) {
+function EstimatedCountdown({
+  timestamp,
+  elapsed,
+  showApproximation = true,
+}: {
+  timestamp: number;
+  elapsed: string;
+  showApproximation?: boolean;
+}) {
   const minute = useClockValue((now) => Math.floor((timestamp - now) / 60_000));
   if (!Number.isFinite(timestamp)) return "—";
   const remaining =
     minute < 0
-      ? "Awaiting block"
+      ? elapsed
       : minute === 0
         ? "<1m"
-        : `~${formatDuration(minute * 60_000)}`;
+        : `${showApproximation ? "~" : ""}${formatDuration(minute * 60_000)}`;
+  return <span className="font-medium tabular-nums">{remaining}</span>;
+}
+
+function NextPayoutHeight({
+  height,
+  timestamp,
+}: {
+  height: number;
+  timestamp: number;
+}) {
+  if (!Number.isFinite(timestamp))
+    return (
+      <span className="ms-auto text-muted-foreground">
+        #{formatNumber(height)}
+      </span>
+    );
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
-          aria-label={`Estimated next superblock: ${remaining}`}
-          className="rounded-sm font-medium tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label={`Estimated date for superblock #${formatNumber(height)}`}
+          className="ms-auto rounded-sm text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          {remaining}
+          #{formatNumber(height)}
         </button>
       </TooltipTrigger>
       <TooltipContent>
         <time dateTime={new Date(timestamp).toISOString()}>
-          Estimated ·{" "}
-          {formatDateTime(timestamp, {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hourCycle: "h23",
-            timeZoneName: "short",
-          })}
+          Estimated · {formatDateTime(timestamp, estimateDateOptions)}
         </time>
       </TooltipContent>
     </Tooltip>
@@ -163,6 +188,8 @@ export default function BudgetPage() {
                     </Link>
                   ) : (
                     <span className="ms-auto text-muted-foreground">
+                  ) : upcoming && height != null ? (
+                    <NextPayoutHeight height={height} timestamp={nextTime} />
                       {height == null ? "—" : `#${formatNumber(height)}`}
                     </span>
                   )}
@@ -196,7 +223,10 @@ export default function BudgetPage() {
                 className="dash-timeline-track relative mt-2 pt-3 text-center text-[10px] text-muted-foreground after:absolute after:left-1/2 after:top-0 after:size-2 after:-translate-x-1/2 after:rounded-full after:bg-brand/70 [&_button]:text-center"
               >
                 {upcoming ? (
-                  <NextPayoutTime timestamp={nextTime} />
+                  <EstimatedCountdown
+                    timestamp={nextTime}
+                    elapsed="Awaiting block"
+                  />
                 ) : timestamp ? (
                   <BlockAge timestamp={timestamp} />
                 ) : (
