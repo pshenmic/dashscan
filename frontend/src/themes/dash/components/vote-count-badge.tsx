@@ -15,7 +15,7 @@ export function VoteBadge({
 }) {
   return (
     <span
-      className={`inline-flex rounded-full border px-2 py-1 text-xs font-semibold tabular-nums ${tones[outcome]}`}
+      className={`inline-flex min-w-10 items-center justify-center whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold tabular-nums ${tones[outcome]}`}
     >
       {children}
     </span>
