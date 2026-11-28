@@ -25,6 +25,8 @@ import { appStore } from "@/lib/store";
 import { BlockAge } from "@/themes/dash/components/block-age";
 import { GovernanceTable } from "@/themes/dash/components/governance-table";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
+import { NetYesBadge } from "@/themes/dash/components/net-yes-badge";
+import { VoteCountBadge } from "@/themes/dash/components/vote-count-badge";
 
 const number = (value: number | null) =>
   value == null ? "—" : formatNumber(value, { maximumFractionDigits: 8 });
@@ -47,8 +49,6 @@ type ListedProposal = ApiGovernanceObject & {
 };
 const headerLayout =
   "inline-flex min-h-6 items-center gap-1 whitespace-nowrap align-middle text-sm font-semibold text-foreground";
-const voteBadge =
-  "inline-flex min-w-10 items-center justify-center whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold tabular-nums";
 function periodBadge(period: string) {
   return `inline-flex whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${period === "Active" ? "bg-positive-brand/12 text-success" : period === "Upcoming" ? "bg-action-subtle text-accent" : "bg-secondary text-muted-foreground"}`;
 }
@@ -92,15 +92,11 @@ function proposalColumns(
   const voteColumns: ColumnDef<ListedProposal>[] = (
     [
       ["absoluteYesCount", "Net yes"],
-      ["yesCount", "Yes", "border-action-subtle bg-action-subtle"],
-      ["noCount", "No", "border-border bg-foreground/12"],
-      [
-        "abstainCount",
-        "Abstain",
-        "border-border bg-secondary text-muted-foreground",
-      ],
+      ["yesCount", "Yes"],
+      ["noCount", "No"],
+      ["abstainCount", "Abstain"],
     ] as const
-  ).map(([key, label, color]) => ({
+  ).map(([key, label]) => ({
     id: key,
     accessorFn: (row) => row[key] ?? undefined,
     sortingFn: "basic",
@@ -109,28 +105,16 @@ function proposalColumns(
     header: ({ column }) => <SortHeader column={column} label={label} />,
     cell: ({ row }) => {
       const value = row.original[key];
-      if (value == null) return "—";
       if (key === "absoluteYesCount") {
-        const meetsThreshold =
-          row.original.enoughVotes ??
-          (threshold == null ? null : value >= threshold);
-        const status =
-          meetsThreshold == null
-            ? "Vote threshold unknown"
-            : meetsThreshold
-              ? "Vote threshold met"
-              : "Below vote threshold";
         return (
-          <span
-            className={`${voteBadge} border-transparent ${meetsThreshold ? "bg-positive-brand/12 text-success" : "bg-secondary text-muted-foreground"}`}
-            title={status}
-          >
-            {number(value)}
-            <span className="sr-only"> · {status}</span>
-          </span>
+          <NetYesBadge
+            value={value}
+            enoughVotes={row.original.enoughVotes}
+            threshold={threshold}
+          />
         );
       }
-      return <span className={`${voteBadge} ${color}`}>{number(value)}</span>;
+      return <VoteCountBadge outcome={label} value={value} />;
     },
   }));
   return [
