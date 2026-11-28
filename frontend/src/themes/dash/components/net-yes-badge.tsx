@@ -19,7 +19,7 @@ export function NetYesBadge({
         : "Below vote threshold";
   return (
     <span
-      className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold tabular-nums ${met ? "bg-positive-brand/12 text-success" : "bg-secondary text-muted-foreground"}`}
+      className={`inline-flex min-w-10 items-center justify-center whitespace-nowrap rounded-full border border-transparent px-2 py-1 text-xs font-semibold tabular-nums ${met ? "bg-positive-brand/12 text-success" : "bg-secondary text-muted-foreground"}`}
       title={status}
     >
       {formatNumber(value)}
