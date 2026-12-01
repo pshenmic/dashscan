@@ -8,13 +8,6 @@ import {
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { type RefObject, useCallback, useId, useMemo, useRef } from "react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-} from "@/components/ui/select";
-import {
   addressTransactionsInfiniteQueryOptions,
   addressTransactionsQueryOptions,
 } from "@/lib/api/addresses";
@@ -26,8 +19,7 @@ import type { Network } from "@/lib/store";
 import {
   getTransactionType,
   getTxTypeLabel,
-  TRANSACTION_TYPES,
-  type TransactionTypeFilter,
+  type TransactionTypeFilter as TypeName,
 } from "@/lib/transaction-types";
 import {
   type TableViewMode,
@@ -44,52 +36,10 @@ import { InfoPopover } from "./info-popover";
 import { LoadMore } from "./load-more";
 import { Pagination } from "./pagination";
 import { TransactionTypeBadge } from "./transaction-type-badge";
+import { TransactionTypeFilter } from "./transaction-type-filter";
 
 const toolbarChipClass =
   "inline-flex h-9 max-w-48 items-center gap-2 rounded-xl bg-secondary px-3 text-xs text-foreground hover:bg-action-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-ring";
-
-function TypeFilter({
-  value,
-  onChange,
-  trigger,
-}: {
-  value: TransactionTypeFilter | undefined;
-  onChange: (value: string) => void;
-  trigger: RefObject<HTMLButtonElement | null>;
-}) {
-  return (
-    <Select value={value ?? "all"} onValueChange={onChange}>
-      <SelectTrigger
-        ref={trigger}
-        size="sm"
-        aria-label="Filter: Type"
-        data-active={value !== undefined}
-        className="data-[size=sm]:h-6 gap-1 border-0 px-1 py-0 shadow-none hover:bg-action-subtle data-[active=true]:text-accent dark:bg-transparent"
-      >
-        Type
-      </SelectTrigger>
-      <SelectContent
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          trigger.current?.focus({ preventScroll: true });
-        }}
-        position="popper"
-        align="start"
-        collisionPadding={8}
-        aria-label="Transaction type"
-        className="w-52 max-h-[min(20rem,var(--radix-select-content-available-height))] rounded-xl [&_[data-slot=select-item]]:h-9 [&_[data-slot=select-item]:focus]:bg-action-subtle [&_[data-slot=select-item]:focus]:text-foreground"
-      >
-        <SelectItem value="all">All types</SelectItem>
-        <SelectSeparator />
-        {TRANSACTION_TYPES.map((type) => (
-          <SelectItem key={type.name} value={type.name} textValue={type.label}>
-            <TransactionTypeBadge type={type.name} withTooltip={false} />
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 
 function belongsToAddress(transaction: ApiTransaction, address: string) {
   return (
@@ -120,8 +70,8 @@ function netChange(transaction: ApiTransaction, address: string) {
 
 function transactionColumns(
   address: string,
-  transactionType: TransactionTypeFilter | undefined,
-  onTypeChange: (value: string) => void,
+  transactionType: TypeName | undefined,
+  onTypeChange: (value: TypeName | undefined) => void,
   order: "asc" | "desc",
   onOrderChange: () => void,
   typeTrigger: RefObject<HTMLButtonElement | null>,
@@ -144,7 +94,7 @@ function transactionColumns(
     {
       accessorKey: "type",
       header: () => (
-        <TypeFilter
+        <TransactionTypeFilter
           value={transactionType}
           onChange={onTypeChange}
           trigger={typeTrigger}
@@ -244,10 +194,7 @@ export function AddressTransactionsTable({
     [navigate],
   );
   const changeType = useCallback(
-    (value: string) => {
-      const type = TRANSACTION_TYPES.find(
-        (entry) => entry.name === value,
-      )?.name;
+    (type: TypeName | undefined) => {
       void navigate({
         search: (previous) => ({ ...previous, type, page: 1 }),
         resetScroll: false,
@@ -418,7 +365,7 @@ export function AddressTransactionsTable({
             <button
               type="button"
               aria-label="Clear transaction type filter"
-              onClick={() => changeType("all")}
+              onClick={() => changeType(undefined)}
               className={toolbarChipClass}
             >
               <span className="truncate">

@@ -18,13 +18,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-} from "@/components/ui/select";
-import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -53,6 +46,7 @@ import { IdentifierLink } from "./identifier-link";
 import { LoadMore } from "./load-more";
 import { Pagination } from "./pagination";
 import { TransactionTypeBadge } from "./transaction-type-badge";
+import { TransactionTypeFilter } from "./transaction-type-filter";
 
 const toolbarChipClass =
   "inline-flex h-9 max-w-48 items-center gap-2 rounded-xl bg-secondary px-3 text-xs text-foreground hover:bg-action-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-ring";
@@ -212,49 +206,11 @@ export function TransactionsListTable({
       {
         accessorKey: "type",
         header: () => (
-          <Select
-            value={search.transaction_type ?? "all"}
-            onValueChange={(value) =>
-              update({
-                transaction_type: TRANSACTION_TYPES.find(
-                  (type) => type.name === value,
-                )?.name,
-              })
-            }
-          >
-            <SelectTrigger
-              ref={typeTrigger}
-              size="sm"
-              aria-label="Filter: Type"
-              data-active={search.transaction_type !== undefined}
-              className="data-[size=sm]:h-6 gap-1 border-0 px-1 py-0 shadow-none hover:bg-action-subtle data-[active=true]:text-accent dark:bg-transparent"
-            >
-              Type
-            </SelectTrigger>
-            <SelectContent
-              onCloseAutoFocus={(event) => {
-                event.preventDefault();
-                typeTrigger.current?.focus({ preventScroll: true });
-              }}
-              position="popper"
-              align="start"
-              collisionPadding={8}
-              aria-label="Transaction type"
-              className="w-52 max-h-[min(20rem,var(--radix-select-content-available-height))] rounded-xl [&_[data-slot=select-item]]:h-9 [&_[data-slot=select-item]:focus]:bg-action-subtle [&_[data-slot=select-item]:focus]:text-foreground"
-            >
-              <SelectItem value="all">All types</SelectItem>
-              <SelectSeparator />
-              {TRANSACTION_TYPES.map((type) => (
-                <SelectItem
-                  key={type.name}
-                  value={type.name}
-                  textValue={type.label}
-                >
-                  <TransactionTypeBadge type={type.name} withTooltip={false} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <TransactionTypeFilter
+            value={search.transaction_type}
+            onChange={(transaction_type) => update({ transaction_type })}
+            trigger={typeTrigger}
+          />
         ),
         cell: ({ row }) => <TransactionTypeBadge type={row.original.type} />,
       },
