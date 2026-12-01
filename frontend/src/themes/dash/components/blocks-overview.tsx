@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Coins, Database, Gauge, ReceiptText } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { blockRewardQueryOptions } from "@/lib/api/blocks";
 import { homeBlocksQueryOptions, homeChainQueryOptions } from "@/lib/home";
 import type { Network } from "@/lib/store";
@@ -18,9 +18,28 @@ import { SkeletonBar } from "./skeleton";
 import { TransactionHistoryPanel } from "./transaction-history-panel";
 
 function MetricValue({ value, unit }: { value: string; unit?: string }) {
+  const number = useRef<HTMLSpanElement>(null);
+  const previous = useRef(value);
+  useEffect(() => {
+    const changed = previous.current !== value && previous.current !== "—";
+    previous.current = value;
+    if (
+      !changed ||
+      value === "—" ||
+      !window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+    )
+      return;
+    const motion = number.current?.animate(
+      [{ transform: "translateY(0.12em)" }, { transform: "translateY(0)" }],
+      { duration: 180, easing: "ease-out" },
+    );
+    return () => motion?.cancel();
+  }, [value]);
   return (
     <span>
-      {value}
+      <span ref={number} className="inline-block tabular-nums">
+        {value}
+      </span>
       {unit && value !== "—" && (
         <span className="font-medium text-muted-foreground"> {unit}</span>
       )}
@@ -77,12 +96,20 @@ export function BlocksOverview({ network }: { network: Network }) {
     " ",
   );
   const sampleDescription = `Average over the latest ${blocks.length} loaded blocks.`;
-  const reward = useQuery(
-    blockRewardQueryOptions({
+  const reward = useQuery({
+    ...blockRewardQueryOptions({
       network,
       height: latest,
     }),
-  );
+    placeholderData: (previous, query) =>
+      latest != null &&
+      query?.queryKey[1] === network &&
+      previous?.height != null &&
+      previous.height === query.queryKey[2]
+        ? previous
+        : undefined,
+  });
+  const rewardHeight = reward.isPlaceholderData ? reward.data?.height : latest;
   return (
     <section
       aria-labelledby={titleId}
@@ -147,7 +174,7 @@ export function BlocksOverview({ network }: { network: Network }) {
               </InfoPopover>
             }
           >
-            {metricNumber(chain.data?.difficulty, 4)}
+            <MetricValue value={metricNumber(chain.data?.difficulty, 4)} />
           </MetricCard>
           {(
             [
@@ -161,8 +188,8 @@ export function BlocksOverview({ network }: { network: Network }) {
               icon={icon}
               description={
                 field === "subsidy"
-                  ? `Subsidy for block #${metricNumber(latest, 0)}, excluding transaction fees and treasury payouts.`
-                  : `Transaction fees for block #${metricNumber(latest, 0)}, excluding subsidy.`
+                  ? `Subsidy for block #${metricNumber(rewardHeight, 0)}, excluding transaction fees and treasury payouts.`
+                  : `Transaction fees for block #${metricNumber(rewardHeight, 0)}, excluding subsidy.`
               }
               detail={
                 field === "subsidy" ? (
@@ -170,7 +197,7 @@ export function BlocksOverview({ network }: { network: Network }) {
                     <span className="rounded-lg bg-secondary px-2 py-1 text-muted-foreground">
                       Block
                     </span>
-                    <Height value={latest} />
+                    <Height value={rewardHeight} />
                   </>
                 ) : (
                   <InfoPopover
@@ -196,9 +223,10 @@ export function BlocksOverview({ network }: { network: Network }) {
                 )
               }
             >
-              {chain.isPending || reward.isLoading ? (
+              {reward.data == null &&
+              (reward.isLoading || (latest == null && chain.isPending)) ? (
                 <SkeletonBar className="h-7 w-28" />
-              ) : reward.isError ? (
+              ) : reward.isError && !reward.data ? (
                 <button
                   type="button"
                   className="text-sm text-destructive underline"
@@ -207,10 +235,10 @@ export function BlocksOverview({ network }: { network: Network }) {
                   Retry block reward
                 </button>
               ) : reward.data != null &&
-                reward.data.height === latest &&
+                reward.data.height === rewardHeight &&
                 reward.data[field] != null ? (
                 <span
-                  title={`${metricDuffs(reward.data[field])} DASH · Block #${latest}`}
+                  title={`${metricDuffs(reward.data[field])} DASH · Block #${rewardHeight}`}
                 >
                   <MetricValue
                     value={metricDuffs(
