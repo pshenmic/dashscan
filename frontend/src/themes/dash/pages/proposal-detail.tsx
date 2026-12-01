@@ -14,6 +14,7 @@ import { priceQueryOptions } from "@/lib/api/price";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { proposalsAnchor } from "@/lib/governance";
 import { appStore } from "@/lib/store";
+import { DAY_MS } from "@/lib/time";
 import { CopyButton } from "@/themes/dash/components/copy-button";
 import { DaoHint } from "@/themes/dash/components/dao-hint";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
@@ -156,7 +157,7 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
       ? Math.max(0, Math.min(1, (now * 1000 - start) / (end - start)))
       : null;
   const daysLeft =
-    active && end != null ? Math.ceil((end - now * 1000) / 86_400_000) : null;
+    active && end != null ? Math.ceil((end - now * 1000) / DAY_MS) : null;
   const timeLeft =
     daysLeft == null
       ? null

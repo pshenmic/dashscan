@@ -1,6 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { type DateRange, DayPicker } from "react-day-picker";
+import { DAY_MS } from "@/lib/time";
 import "react-day-picker/style.css";
 import {
   Popover,
@@ -9,7 +10,6 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-const DAY_MS = 86_400_000;
 const PRESETS = [7, 30, 90];
 const MAX_DAYS = 90;
 const presetClass =

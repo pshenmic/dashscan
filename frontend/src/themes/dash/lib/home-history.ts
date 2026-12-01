@@ -3,11 +3,12 @@ import { useClockValue } from "@/components/render-clock";
 import { chainHistoryQueryOptions } from "@/lib/api/stats";
 import type { ApiChainHistoryEntry } from "@/lib/api/types";
 import type { Network } from "@/lib/store";
+import { DAY_MS } from "@/lib/time";
 
 export function useHistoryRange(days = 30, intervalsCount = days) {
   const end = useClockValue((now) => Math.floor(now / 3_600_000) * 3_600_000);
   return {
-    timestampStart: new Date(end - days * 86_400_000).toISOString(),
+    timestampStart: new Date(end - days * DAY_MS).toISOString(),
     timestampEnd: new Date(end).toISOString(),
     intervalsCount,
   };
@@ -80,7 +81,7 @@ export function snapshotChange(
   const previous = entries?.find(
     (entry) =>
       Date.parse(entry.timestamp) ===
-      Date.parse(last.timestamp) - days * 86_400_000,
+      Date.parse(last.timestamp) - days * DAY_MS,
   );
   return previous
     ? percentageChange(

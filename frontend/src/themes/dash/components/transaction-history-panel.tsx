@@ -5,6 +5,7 @@ import { useClockValue } from "@/components/render-clock";
 import { transactionsStatsQueryOptions } from "@/lib/api/stats";
 import { formatDateTime } from "@/lib/format";
 import type { Network } from "@/lib/store";
+import { DAY_MS, utcDayStart } from "@/lib/time";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import {
   transactionHistoryRange,
@@ -21,11 +22,11 @@ export function TransactionHistoryPanel({
   network: Network;
   title: string;
 }) {
-  const day = useClockValue((now) => Math.floor(now / 86_400_000) * 86_400_000);
+  const day = useClockValue(utcDayStart);
   const [period, setPeriod] = useState<ChartPeriod>({ days: 30 });
   const range = transactionHistoryRange(period.end ?? day, period.days);
   const midpoint = new Date(
-    Date.parse(range.timestampEnd) - period.days * 86_400_000,
+    Date.parse(range.timestampEnd) - period.days * DAY_MS,
   ).toISOString();
   const history = useQuery(
     transactionsStatsQueryOptions({

@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useClockValue } from "@/components/render-clock";
 import { chainHistoryQueryOptions } from "@/lib/api/stats";
 import type { Network } from "@/lib/store";
+import { DAY_MS, utcDayStart } from "@/lib/time";
 import { snapshotChange } from "@/themes/dash/lib/home-history";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import { ChainHistoryChart } from "./chain-history-chart";
@@ -10,12 +11,10 @@ import { ChartDateRange, type ChartPeriod } from "./chart-date-range";
 import { InfoPopover } from "./info-popover";
 import { SkeletonBar } from "./skeleton";
 
-const DAY_MS = 86_400_000;
-
 export function MasternodesOverview({ network }: { network: Network }) {
   const [period, setPeriod] = useState<ChartPeriod>({ days: 30 });
   const { days } = period;
-  const today = useClockValue((now) => Math.floor(now / DAY_MS) * DAY_MS);
+  const today = useClockValue(utcDayStart);
   const end = period.end ?? today;
   const start = end - days * DAY_MS;
   const history = useQuery(

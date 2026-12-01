@@ -6,12 +6,11 @@ import { addressBalanceChartQueryOptions } from "@/lib/api/addresses";
 import type { ApiAddressDetail } from "@/lib/api/types";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import type { Network } from "@/lib/store";
+import { DAY_MS, utcDayStart } from "@/lib/time";
 import { AreaChart } from "./area-chart";
 import { ChartDateRange, type ChartPeriod } from "./chart-date-range";
 import { InfoPopover } from "./info-popover";
 import { SkeletonBar } from "./skeleton";
-
-const DAY_MS = 86_400_000;
 
 export function AddressBalanceChart({
   detail,
@@ -21,7 +20,7 @@ export function AddressBalanceChart({
   network: Network;
 }) {
   const hydrated = useHydrated();
-  const today = useClockValue((now) => Math.floor(now / DAY_MS) * DAY_MS);
+  const today = useClockValue(utcDayStart);
   const [period, setPeriod] = useState<ChartPeriod>({ days: 30 });
   const end = period.end ?? today;
   const query = useQuery({

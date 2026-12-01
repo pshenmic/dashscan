@@ -2,10 +2,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import { chainHistoryQueryOptions } from "@/lib/api/stats";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork, type Network } from "@/lib/store";
+import { DAY_MS, utcDayStart } from "@/lib/time";
 
-export const DAY = 86_400_000;
 export const DASH_LAUNCH_DAY = Date.UTC(2014, 0, 18);
-export const utcDayStart = (now: number) => Math.floor(now / DAY) * DAY;
 
 export function statisticsSearch(raw: Record<string, unknown>): {
   days?: number;
@@ -18,9 +17,9 @@ export function statisticsSearch(raw: Record<string, unknown>): {
   if (!Number.isInteger(days) || days < 1 || days > 90) return {};
   if (
     Number.isSafeInteger(end) &&
-    end >= days * DAY &&
+    end >= days * DAY_MS &&
     end <= utcDayStart(Date.now()) &&
-    end % DAY === 0
+    end % DAY_MS === 0
   )
     return { days, end };
   return days === 7 || days === 90 ? { days } : {};
@@ -35,7 +34,7 @@ export function networkStatisticsQuery(
   return chainHistoryQueryOptions({
     network,
     timestampStart: new Date(
-      all ? DASH_LAUNCH_DAY : end - days * DAY,
+      all ? DASH_LAUNCH_DAY : end - days * DAY_MS,
     ).toISOString(),
     timestampEnd: new Date(end).toISOString(),
     intervalsCount: all ? 90 : days === 1 ? 24 : Math.min(days, 90),

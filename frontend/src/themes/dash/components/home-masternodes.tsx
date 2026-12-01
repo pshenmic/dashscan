@@ -12,6 +12,7 @@ import {
 import { allMasternodesQueryOptions } from "@/lib/api/masternodes";
 import { chainHistoryQueryOptions } from "@/lib/api/stats";
 import { appStore, type Network } from "@/lib/store";
+import { DAY_MS } from "@/lib/time";
 import {
   percentageChange,
   snapshotChange,
@@ -43,10 +44,10 @@ function MasternodesSection({ network }: { network: Network }) {
     chainHistoryQueryOptions({
       network,
       timestampStart: new Date(
-        Date.parse(dayRange.timestampStart) - 365 * 86_400_000,
+        Date.parse(dayRange.timestampStart) - 365 * DAY_MS,
       ).toISOString(),
       timestampEnd: new Date(
-        Date.parse(dayRange.timestampEnd) - 365 * 86_400_000,
+        Date.parse(dayRange.timestampEnd) - 365 * DAY_MS,
       ).toISOString(),
       intervalsCount: 2,
     }),

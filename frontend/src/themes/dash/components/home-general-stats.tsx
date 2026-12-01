@@ -7,6 +7,7 @@ import { transactionsBreakdown24hQueryOptions } from "@/lib/api/stats";
 import { formatDateTime, formatHashRate, formatNumber } from "@/lib/format";
 import { homeChainQueryOptions } from "@/lib/home";
 import { appStore } from "@/lib/store";
+import { DAY_MS } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import {
   percentageChange,
@@ -83,7 +84,7 @@ export function HomeGeneralStats() {
     transactionsBreakdown24hQueryOptions({
       network,
       timestampStart: new Date(
-        Date.parse(rateRange.timestampStart) - 86_400_000,
+        Date.parse(rateRange.timestampStart) - DAY_MS,
       ).toISOString(),
       timestampEnd: rateRange.timestampStart,
     }),

@@ -5,6 +5,7 @@ import { useId } from "react";
 import { transactionsBreakdown24hQueryOptions } from "@/lib/api/stats";
 import { transactionsQueryOptions } from "@/lib/api/transactions";
 import { appStore } from "@/lib/store";
+import { DAY_MS } from "@/lib/time";
 import {
   percentageChange,
   useHistoryRange,
@@ -38,7 +39,7 @@ export function HomeCoinJoin() {
     transactionsBreakdown24hQueryOptions({
       network,
       timestampStart: new Date(
-        Date.parse(range.timestampStart) - 7 * 86400000,
+        Date.parse(range.timestampStart) - 7 * DAY_MS,
       ).toISOString(),
       timestampEnd: range.timestampStart,
     }),

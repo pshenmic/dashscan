@@ -3,6 +3,7 @@ import { useClockValue } from "@/components/render-clock";
 import { transactionsStatsQueryOptions } from "@/lib/api/stats";
 import { formatDateTime } from "@/lib/format";
 import type { Network } from "@/lib/store";
+import { utcDayStart } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import {
@@ -24,7 +25,7 @@ export function TransactionHistoryCard({
   inlineHeader?: boolean;
   className?: string;
 }) {
-  const day = useClockValue((now) => Math.floor(now / 86_400_000) * 86_400_000);
+  const day = useClockValue(utcDayStart);
   const range = transactionHistoryRange(day);
   const history = useQuery(
     transactionsStatsQueryOptions({ network, ...range }),

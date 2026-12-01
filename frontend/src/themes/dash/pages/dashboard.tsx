@@ -2,13 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { useClockValue } from "@/components/render-clock";
-import {
-  DASH_LAUNCH_DAY,
-  DAY,
-  networkStatisticsQuery,
-  utcDayStart,
-} from "@/lib/dashboard";
+import { DASH_LAUNCH_DAY, networkStatisticsQuery } from "@/lib/dashboard";
 import { appStore } from "@/lib/store";
+import { DAY_MS, utcDayStart } from "@/lib/time";
 import { ChartDateRange } from "../components/chart-date-range";
 import { HistoryPanel, metrics } from "../components/network-history-panel";
 
@@ -20,9 +16,9 @@ export default function DashboardPage() {
   const days = search.days ?? 30;
   const end = search.end ?? today;
   const all = search.range === "all";
-  const start = all ? DASH_LAUNCH_DAY : end - days * DAY;
+  const start = all ? DASH_LAUNCH_DAY : end - days * DAY_MS;
   const hourly = days === 1;
-  const step = hourly ? DAY / 24 : DAY;
+  const step = hourly ? DAY_MS / 24 : DAY_MS;
   const history = useQuery(networkStatisticsQuery(network, end, days, all));
   const entries = new Map(
     history.data?.map((entry) => [Date.parse(entry.timestamp), entry]),
@@ -37,7 +33,7 @@ export default function DashboardPage() {
       }, undefined)
     : undefined;
   const feeStart = firstFeeTime == null ? start : utcDayStart(firstFeeTime);
-  const feeDays = (end - feeStart) / DAY;
+  const feeDays = (end - feeStart) / DAY_MS;
   const refineFees = all && feeStart > start && feeDays > 0;
   const feeHistory = useQuery({
     ...networkStatisticsQuery(network, end, refineFees ? feeDays : days),

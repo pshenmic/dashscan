@@ -10,11 +10,10 @@ import {
 import { proposalVotesChartQueryOptions } from "@/lib/api/governance";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import type { Network } from "@/lib/store";
+import { DAY_MS, utcDayStart } from "@/lib/time";
 import { fundingVoteSeries as series } from "@/themes/dash/lib/funding-vote-series";
 import { ChartDateRange, type ChartPeriod } from "./chart-date-range";
 import { DaoHint } from "./dao-hint";
-
-const DAY = 86_400_000;
 
 export function ProposalVoteHistory({
   hash,
@@ -26,7 +25,7 @@ export function ProposalVoteHistory({
   createdAt: string | null;
 }) {
   const now = useClockValue((time) => Math.floor(time / 60000) * 60000);
-  const today = Math.floor(now / DAY) * DAY;
+  const today = utcDayStart(now);
   const [selection, setSelection] = useState<ChartPeriod | null>(null);
   const created = Date.parse(createdAt ?? "");
   const hasStart = Number.isFinite(created) && created <= now;
@@ -35,14 +34,14 @@ export function ProposalVoteHistory({
   const end = all ? now : (period.end ?? today);
   const duration = all
     ? Math.max(1000, end - created + 1000)
-    : period.days * DAY;
+    : period.days * DAY_MS;
   const step = all
     ? Math.max(1000, Math.ceil(duration / 90 / 1000) * 1000)
     : period.days === 1
-      ? DAY / 24
-      : DAY;
+      ? DAY_MS / 24
+      : DAY_MS;
   const intervals = Math.max(2, Math.ceil(duration / step));
-  const hourly = duration <= DAY;
+  const hourly = duration <= DAY_MS;
   const query = useQuery(
     proposalVotesChartQueryOptions({
       network,

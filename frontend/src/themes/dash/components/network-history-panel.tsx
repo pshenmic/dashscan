@@ -13,13 +13,13 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import type { ApiChainHistoryEntry } from "@/lib/api/types";
-import { DAY } from "@/lib/dashboard";
 import {
   DUFFS_PER_DASH,
   formatDateTime,
   formatHashRate,
   formatNumber,
 } from "@/lib/format";
+import { DAY_MS } from "@/lib/time";
 import { type ChainMetric, chainMetricValue } from "../lib/home-history";
 import { metricNumber } from "../lib/home-metrics";
 import { DaoHint } from "./dao-hint";
@@ -89,7 +89,7 @@ const tooltipDate = new Intl.DateTimeFormat("en-US", {
 function intervalLabel(start: number, end: number) {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
     return "";
-  if (end - start <= DAY / 24)
+  if (end - start <= DAY_MS / 24)
     return `${chartDate(start, false)} · ${chartDate(start, true)}`;
   return tooltipDate.formatRange(start, end - 1);
 }
@@ -256,7 +256,7 @@ export function HistoryPanel({
                   hourly,
                   all &&
                     (!fees ||
-                      (last && last.time - plotted[0].time > 180 * DAY)),
+                      (last && last.time - plotted[0].time > 180 * DAY_MS)),
                 )
               }
               tickLine={false}

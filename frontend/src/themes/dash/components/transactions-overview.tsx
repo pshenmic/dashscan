@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/stats";
 import { homeChainQueryOptions } from "@/lib/home";
 import type { Network } from "@/lib/store";
+import { DAY_MS, utcDayStart } from "@/lib/time";
 import { getTxTypeLabel, TRANSACTION_TYPES } from "@/lib/transaction-types";
 import {
   metricDuffs,
@@ -33,16 +34,14 @@ export function TransactionsOverview({ network }: { network: Network }) {
   });
   const titleId = useId();
   const chain = useQuery(homeChainQueryOptions(network));
-  const today = useClockValue(
-    (now) => Math.floor(now / 86_400_000) * 86_400_000,
-  );
+  const today = useClockValue(utcDayStart);
   const [period, setPeriod] = useState<ChartPeriod>({ days: 30 });
   const end = period.end ?? today;
   const hourly = period.days === 1;
   const fees = useQuery(
     chainHistoryQueryOptions({
       network,
-      timestampStart: new Date(end - period.days * 86_400_000).toISOString(),
+      timestampStart: new Date(end - period.days * DAY_MS).toISOString(),
       timestampEnd: new Date(end).toISOString(),
       intervalsCount: hourly ? 24 : period.days,
     }),

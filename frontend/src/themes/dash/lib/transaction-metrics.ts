@@ -1,10 +1,9 @@
 import type { ApiTransactionsStatsEntry } from "@/lib/api/types";
 import { formatNumber } from "@/lib/format";
-
-const DAY_MS = 86_400_000;
+import { DAY_MS, utcDayStart } from "@/lib/time";
 
 export function transactionHistoryRange(now: number, days = 30) {
-  const end = Math.floor(now / DAY_MS) * DAY_MS;
+  const end = utcDayStart(now);
   return {
     timestampStart: new Date(end - 2 * days * DAY_MS).toISOString(),
     timestampEnd: new Date(end).toISOString(),

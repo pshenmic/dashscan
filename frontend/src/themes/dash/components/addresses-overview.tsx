@@ -12,6 +12,7 @@ import {
 import { addressHistoryQueryOptions } from "@/lib/api/stats";
 import { formatCompact, formatDateTime } from "@/lib/format";
 import type { Network } from "@/lib/store";
+import { DAY_MS } from "@/lib/time";
 import { addressDistribution } from "@/themes/dash/lib/address-metrics";
 import { useHistoryRange } from "@/themes/dash/lib/home-history";
 import { metricDuffs, metricNumber } from "@/themes/dash/lib/home-metrics";
@@ -85,7 +86,7 @@ export function AddressesOverview({ network }: { network: Network }) {
     entries.length === days &&
     entries.every(
       (entry, index) =>
-        Date.parse(entry.timestamp) === startTime + index * 86_400_000 &&
+        Date.parse(entry.timestamp) === startTime + index * DAY_MS &&
         Number.isSafeInteger(entry.data.newAddresses) &&
         (entry.data.newAddresses ?? -1) >= 0,
     );
