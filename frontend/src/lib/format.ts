@@ -1,4 +1,4 @@
-import type { ApiTransaction, ApiVOut } from "@/lib/api/types";
+import type { ApiVOut } from "@/lib/api/types";
 
 export const DUFFS_PER_DASH = 100_000_000;
 
@@ -37,23 +37,6 @@ export function formatDateTime(
     ? new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" })
     : dateTimeFormatter;
   return formatter.format(date);
-}
-
-export function addressNetAmount(
-  tx: Pick<ApiTransaction, "vIn" | "vOut">,
-  address: string,
-): number {
-  const received = (tx.vOut ?? []).reduce(
-    (sum, out) =>
-      out.address === address ? sum + Number(out.value ?? 0) : sum,
-    0,
-  );
-  const spent = (tx.vIn ?? []).reduce(
-    (sum, vin) =>
-      vin.address === address ? sum + Number(vin.amount ?? 0) : sum,
-    0,
-  );
-  return received - spent;
 }
 
 export function formatDash(duffs: number): string {
