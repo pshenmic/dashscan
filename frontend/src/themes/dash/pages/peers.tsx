@@ -16,6 +16,7 @@ import {
   peerUserAgentsQueryOptions,
 } from "@/lib/api/peers";
 import { formatNumber } from "@/lib/format";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { appStore } from "@/lib/store";
 import { useTableViewMode } from "@/lib/use-table-view-mode";
 import { HomeNodeMap } from "@/themes/dash/components/home-masternode-map";
@@ -29,8 +30,6 @@ import {
   peerCountries,
   peerLocation,
 } from "@/themes/dash/lib/network-metrics";
-
-const PAGINATION_PAGE_SIZE = 10;
 
 const EMPTY_PEERS: ApiPeer[] = [];
 const peerId = (peer: ApiPeer) => peer.address;
@@ -50,9 +49,9 @@ export default function PeersListPage() {
   const network = useStore(appStore, (state) => state.network);
   const [search, setSearch] = useState("");
   const [protocol, setProtocol] = useState("");
-  const [mode, setMode] = useTableViewMode("dash-peers", "pagination");
+  const [mode, setMode] = useTableViewMode("dash-peers");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(PAGINATION_PAGE_SIZE);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [filters, setFilters] = useState<PeerFilters>(EMPTY_PEER_FILTERS);
   const [countryHighlightVisible, setCountryHighlightVisible] = useState(true);
   const mapRef = useRef<HTMLElement>(null);

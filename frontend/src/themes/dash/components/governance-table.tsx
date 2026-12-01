@@ -7,6 +7,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { type ReactNode, useMemo, useState } from "react";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useTableViewMode } from "@/lib/use-table-view-mode";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { DataTable, listTableClassName } from "./data-table";
@@ -42,7 +43,7 @@ export function GovernanceTable<Row>({
   filterKey?: string | null;
   initialSorting?: SortingState;
 }) {
-  const [mode, setMode] = useTableViewMode(storageKey, "pagination");
+  const [mode, setMode] = useTableViewMode(storageKey);
   const [localSearch, setSearch] = useState("");
   const search = externalSearch ?? localSearch;
   const [page, setPage] = useState(1);
@@ -55,7 +56,7 @@ export function GovernanceTable<Row>({
     setPreviousFilters({ search, filterKey });
     setPage(1);
   }
-  const [size, setSize] = useState(10);
+  const [size, setSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return externalSearch == null && query

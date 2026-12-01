@@ -86,7 +86,7 @@ export const Route = createFileRoute("/transactions/")({
           ? context.queryClient.prefetchQuery(
               searchQueryOptions({ network: defaultNetwork, query: hash }),
             )
-          : view !== "infinite"
+          : view === "pagination" || (view == null && page > 1)
             ? context.queryClient.prefetchQuery(
                 transactionsQueryOptions({
                   network: defaultNetwork,

@@ -46,10 +46,7 @@ export default function BlocksListPage({
   const queryClient = useQueryClient();
   const navigate = useNavigate({ from: "/blocks/" });
   const titleId = useId();
-  const [storedMode, setStoredMode] = useTableViewMode(
-    "dash-blocks",
-    "pagination",
-  );
+  const [storedMode, setStoredMode] = useTableViewMode("dash-blocks");
   const mode = view ?? (page > 1 ? "pagination" : storedMode);
   const isInfinite = mode === "infinite";
   const lookup = hash ?? height;

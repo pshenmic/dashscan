@@ -129,10 +129,7 @@ export function MasternodesTable({
 }) {
   const navigate = useNavigate({ from: "/masternodes/" });
   const headingId = useId();
-  const [storedMode, setMode] = useTableViewMode(
-    "dash-masternodes",
-    "pagination",
-  );
+  const [storedMode, setMode] = useTableViewMode("dash-masternodes");
   const mode = page > 1 ? "pagination" : storedMode;
   const filterKey = JSON.stringify([filters, selectionKey, limit]);
   const [window, setWindow] = useState({

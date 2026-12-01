@@ -35,10 +35,7 @@ function AddressList() {
   const page = search.page ?? 1;
   const limit = search.limit ?? 25;
   const order = search.order ?? "desc";
-  const [storedMode, setMode] = useTableViewMode(
-    "dash-addresses",
-    "pagination",
-  );
+  const [storedMode, setMode] = useTableViewMode("dash-addresses");
   const mode = search.view ?? (page > 1 ? "pagination" : storedMode);
   const infinite = mode === "infinite";
   const params = {

@@ -102,7 +102,6 @@ export function MasternodeTransactions({
   const titleId = useId();
   const [storedMode, setMode] = useTableViewMode(
     "dash-masternode-transactions",
-    "pagination",
   );
   const mode = view ?? (page > 1 ? "pagination" : storedMode);
   const isInfinite = mode === "infinite";

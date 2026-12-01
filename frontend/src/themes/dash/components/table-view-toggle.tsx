@@ -23,7 +23,7 @@ export function TableViewToggle({
         className,
       )}
     >
-      {(["pagination", "infinite"] as const).map((mode) => (
+      {(["infinite", "pagination"] as const).map((mode) => (
         <button
           key={mode}
           type="button"

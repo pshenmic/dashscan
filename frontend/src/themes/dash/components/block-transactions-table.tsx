@@ -93,10 +93,7 @@ export function BlockTransactionsTable({
   const inputId = useId();
   const [hash, setHash] = useState<string | undefined>();
   const searching = hash !== undefined;
-  const [storedMode, setMode] = useTableViewMode(
-    "dash-block-transactions",
-    "pagination",
-  );
+  const [storedMode, setMode] = useTableViewMode("dash-block-transactions");
   const mode = page > 1 ? "pagination" : storedMode;
   const isInfinite = mode === "infinite";
   const transactions = useQuery({

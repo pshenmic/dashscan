@@ -64,10 +64,7 @@ export function TransactionsListTable({
   const typeTrigger = useRef<HTMLButtonElement>(null);
   const [attributesOpen, setAttributesOpen] = useState(false);
   const queryClient = useQueryClient();
-  const [storedMode, setMode] = useTableViewMode(
-    "dash-transactions",
-    "pagination",
-  );
+  const [storedMode, setMode] = useTableViewMode("dash-transactions");
   const mode = search.view ?? (search.page > 1 ? "pagination" : storedMode);
   const isInfinite = mode === "infinite";
   const searching = search.hash !== undefined;

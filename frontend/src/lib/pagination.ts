@@ -24,15 +24,16 @@ export function nextPageByHash(limit: number) {
   };
 }
 
-export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
+export const DEFAULT_PAGE_SIZE = 25;
+export const PAGE_SIZE_OPTIONS = [DEFAULT_PAGE_SIZE, 10, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
 export const paginationSearchSchema = z.object({
   page: z.number().int().min(1).catch(1).default(1),
   limit: z
     .union([z.literal(10), z.literal(25), z.literal(50), z.literal(100)])
-    .catch(10)
-    .default(10),
+    .catch(DEFAULT_PAGE_SIZE)
+    .default(DEFAULT_PAGE_SIZE),
 });
 
 export type PaginationSearch = z.infer<typeof paginationSearchSchema>;

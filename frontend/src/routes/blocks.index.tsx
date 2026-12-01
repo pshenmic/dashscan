@@ -52,7 +52,7 @@ export const Route = createFileRoute("/blocks/")({
             blockLookupQueryOptions({ network: defaultNetwork, value }),
           );
         }
-        if (view === "infinite")
+        if (view === "infinite" || (view == null && page === 1))
           return context.queryClient.prefetchInfiniteQuery(
             blocksInfiniteQueryOptions({
               network: defaultNetwork,

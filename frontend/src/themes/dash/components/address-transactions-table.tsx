@@ -215,10 +215,7 @@ export function AddressTransactionsTable({
   const headingId = useId();
   const typeTrigger = useRef<HTMLButtonElement>(null);
   const searching = hash !== undefined;
-  const [storedMode, setMode] = useTableViewMode(
-    "dash-address-transactions",
-    "pagination",
-  );
+  const [storedMode, setMode] = useTableViewMode("dash-address-transactions");
   const mode = page > 1 ? "pagination" : storedMode;
   const isInfinite = mode === "infinite";
   const transactions = useQuery({
