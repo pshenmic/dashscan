@@ -62,7 +62,9 @@ export default function DashboardPage() {
                   ? "numeric"
                   : undefined,
               timeZone: "UTC",
-            }).formatRange(start, end - 1)}
+            })
+              .formatRange(start, end - 1)
+              .replace(/\s*–\s*/u, " – ")}
           </span>
         </div>
         <ChartDateRange
