@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { z } from "zod";
 import { getAddressActivityWindowBounds } from "@/lib/address-activity-window";
@@ -6,6 +6,7 @@ import {
   addressesActivityInfiniteQueryOptions,
   richListInfiniteQueryOptions,
 } from "@/lib/api/addresses";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
 import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
@@ -31,6 +32,11 @@ const addressesSearchSchema = z.object({
 
 export const Route = createFileRoute("/addresses")({
   component: AddressesRoute,
+  search: {
+    middlewares: [
+      stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE, order: "desc" }),
+    ],
+  },
   validateSearch: addressesSearchSchema,
   loaderDeps: ({ search: { tab, window } }) => ({
     tab: tab ?? "active",

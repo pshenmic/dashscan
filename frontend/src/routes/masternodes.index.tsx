@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { masternodesInfiniteQueryOptions } from "@/lib/api/masternodes";
-import { paginationSearchSchema } from "@/lib/pagination";
+import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
 import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
@@ -11,6 +11,9 @@ const ClassicMasternodesListPage = lazy(
 );
 
 export const Route = createFileRoute("/masternodes/")({
+  search: {
+    middlewares: [stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE })],
+  },
   validateSearch: paginationSearchSchema,
   component: MasternodesListRoute,
   head: () => ({

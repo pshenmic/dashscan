@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { blockQueryOptions } from "@/lib/api/blocks";
-import { paginationSearchSchema } from "@/lib/pagination";
+import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
 import { BlockDetailSkeleton } from "@/themes/dash/components/block-detail-skeleton";
@@ -11,6 +11,9 @@ const ClassicBlockDetailPage = lazy(
 );
 
 export const Route = createFileRoute("/blocks/$hashOrHeight")({
+  search: {
+    middlewares: [stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE })],
+  },
   validateSearch: paginationSearchSchema,
   component: BlockDetailRoute,
   head: ({ params }) => ({

@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { z } from "zod";
 import { addressQueryOptions } from "@/lib/api/addresses";
-import { paginationSearchSchema } from "@/lib/pagination";
+import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
 import { TRANSACTION_TYPE_VALUES } from "@/lib/transaction-types";
@@ -13,6 +13,9 @@ const ClassicAddressDetailPage = lazy(
 );
 
 export const Route = createFileRoute("/address/$address")({
+  search: {
+    middlewares: [stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE })],
+  },
   validateSearch: paginationSearchSchema.extend({
     order: z.enum(["asc", "desc"]).optional().catch(undefined),
     type: z.enum(TRANSACTION_TYPE_VALUES).optional().catch(undefined),

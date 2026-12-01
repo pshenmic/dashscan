@@ -57,7 +57,6 @@ function BlockLink({ height }: { height: number }) {
     <Link
       to="/blocks/$hashOrHeight"
       params={{ hashOrHeight: String(height) }}
-      search={{ page: 1, limit: 10 }}
       className="text-accent hover:underline"
     >
       #{metricNumber(height, 0)}

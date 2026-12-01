@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { z } from "zod";
 import {
@@ -6,7 +6,7 @@ import {
   blocksInfiniteQueryOptions,
   blocksQueryOptions,
 } from "@/lib/api/blocks";
-import { paginationSearchSchema } from "@/lib/pagination";
+import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
 import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
@@ -34,6 +34,11 @@ const blocksSearchSchema = paginationSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/blocks/")({
+  search: {
+    middlewares: [
+      stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE, order: "desc" }),
+    ],
+  },
   validateSearch: blocksSearchSchema,
   loaderDeps: ({ search }) => search,
   component: BlocksListRoute,
