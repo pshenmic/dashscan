@@ -481,6 +481,22 @@ tr:has([id^="peer-address-"]:focus) {
   to { box-shadow: inset 3px 0 transparent; }
 }
 
+@keyframes dash-refresh-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dash-table-refresh-line { animation: dash-refresh-progress linear infinite; }
+  .dash-home-table [data-arrival="true"] > td:first-child {
+    animation: dash-block-arrival 1100ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-table-refresh-line { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="dash"] .dash-home-action,
   :root[data-theme="dash"] .dash-home-action-subtle::before {

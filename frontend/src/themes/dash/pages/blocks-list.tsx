@@ -5,8 +5,8 @@ import {
 } from "@tanstack/react-query";
 import { useHydrated, useNavigate } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
-import { LoaderCircle, RefreshCw, X } from "lucide-react";
-import { useId, useMemo } from "react";
+import { LoaderCircle, X } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 import {
   blockLookupQueryOptions,
   blocksInfiniteQueryOptions,
@@ -22,6 +22,11 @@ import { BlocksOverview } from "@/themes/dash/components/blocks-overview";
 import { BlocksTable } from "@/themes/dash/components/blocks-table";
 import { LoadMore } from "@/themes/dash/components/load-more";
 import { Pagination } from "@/themes/dash/components/pagination";
+import {
+  newRowHashes,
+  refreshListHead,
+  TableRefresh,
+} from "@/themes/dash/components/table-refresh";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 
 export default function BlocksListPage({
@@ -46,6 +51,7 @@ export default function BlocksListPage({
   const queryClient = useQueryClient();
   const navigate = useNavigate({ from: "/blocks/" });
   const titleId = useId();
+  const [arrivals, setArrivals] = useState<Set<string>>(new Set());
   const [storedMode, setStoredMode] = useTableViewMode("dash-blocks");
   const mode = view ?? (page > 1 ? "pagination" : storedMode);
   const isInfinite = mode === "infinite";
@@ -76,10 +82,6 @@ export default function BlocksListPage({
         ? { ...cached, resultSet: cached.resultSet.slice(0, limit) }
         : undefined;
     },
-    refetchInterval:
-      lookup === undefined && !isInfinite && order === "desc" && page === 1
-        ? 30_000
-        : false,
   });
   const infiniteQuery = useInfiniteQuery({
     ...infiniteOptions,
@@ -150,7 +152,7 @@ export default function BlocksListPage({
         aria-labelledby={titleId}
         className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
       >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="relative mb-4 flex flex-wrap items-center justify-between gap-4">
           <h2
             id={titleId}
             className="flex items-center gap-2 text-sm font-medium text-muted-foreground"
@@ -236,27 +238,47 @@ export default function BlocksListPage({
               </button>
             )}
           </div>
-          {isInfinite && lookup === undefined && (
-            <button
-              type="button"
-              disabled={isFetching}
-              onClick={() =>
-                void queryClient.resetQueries({
-                  queryKey: infiniteOptions.queryKey,
-                  exact: true,
-                })
-              }
-              className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-accent hover:bg-action-subtle disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <RefreshCw className="size-3.5" aria-hidden="true" />
-              Refresh blocks
-            </button>
-          )}
-          <TableViewToggle
-            value={mode}
-            onChange={changeMode}
-            className="ml-auto"
-          />
+          <div className="ml-auto flex items-center gap-2">
+            {lookup === undefined && (
+              <TableRefresh
+                key={JSON.stringify([infiniteOptions.queryKey, mode, page])}
+                live={order === "desc" && (isInfinite || page === 1)}
+                busy={query.isFetching || query.isPlaceholderData}
+                onRefresh={async (canApply) => {
+                  const before = (
+                    isInfinite ? infiniteQuery.data?.pages[0] : pagedQuery.data
+                  )?.resultSet;
+                  const updated = isInfinite
+                    ? await refreshListHead(
+                        queryClient,
+                        infiniteOptions.queryKey,
+                        () =>
+                          queryClient.fetchQuery({
+                            ...blocksQueryOptions({
+                              network,
+                              page: 1,
+                              limit: 25,
+                              order,
+                              superblock,
+                            }),
+                            staleTime: 0,
+                          }),
+                        canApply,
+                      )
+                    : (await pagedQuery.refetch({ throwOnError: true })).data
+                        ?.resultSet;
+                  if (before && updated && canApply()) {
+                    setArrivals(newRowHashes(before, updated));
+                  }
+                }}
+              />
+            )}
+            <TableViewToggle
+              value={mode}
+              onChange={changeMode}
+              className="h-9"
+            />
+          </div>
         </div>
         {query.isError &&
           !(
@@ -278,6 +300,7 @@ export default function BlocksListPage({
             </p>
           )}
         <BlocksTable
+          arrivals={arrivals}
           blocks={blocks}
           order={order}
           onOrderChange={(next) =>

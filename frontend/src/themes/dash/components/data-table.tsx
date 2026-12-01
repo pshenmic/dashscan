@@ -18,7 +18,10 @@ interface DataTableProps<T> {
   growColumn?: string;
   caption?: string;
   className?: string;
-  getRowProps?: (row: T) => { "data-new-block"?: boolean };
+  getRowProps?: (row: T) => {
+    "data-new-block"?: boolean;
+    "data-arrival"?: boolean;
+  };
 }
 
 export function DataTable<T>({

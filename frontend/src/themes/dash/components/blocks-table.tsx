@@ -101,6 +101,7 @@ const columns: ColumnDef<ApiBlock>[] = [
 
 export function BlocksTable({
   blocks,
+  arrivals,
   busy,
   emptyMessage,
   order,
@@ -108,6 +109,7 @@ export function BlocksTable({
   skeletonRows = 10,
 }: {
   blocks: ApiBlock[];
+  arrivals?: Set<string>;
   busy: boolean;
   emptyMessage: string;
   order: "asc" | "desc";
@@ -134,6 +136,9 @@ export function BlocksTable({
     <div className="overflow-x-auto">
       <DataTable
         table={table}
+        getRowProps={(row) => ({
+          "data-arrival": arrivals?.has(row.hash) || undefined,
+        })}
         variant="plain"
         growColumn="hash"
         isFetching={busy}

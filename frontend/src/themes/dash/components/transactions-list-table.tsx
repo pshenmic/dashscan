@@ -34,6 +34,11 @@ import {
   type TableViewMode,
   useTableViewMode,
 } from "@/lib/use-table-view-mode";
+import {
+  newRowHashes,
+  refreshListHead,
+  TableRefresh,
+} from "@/themes/dash/components/table-refresh";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { metricBytes, metricNumber } from "@/themes/dash/lib/home-metrics";
 import { transactionAmount } from "@/themes/dash/lib/transaction-metrics";
@@ -61,6 +66,7 @@ export function TransactionsListTable({
   const hydrated = useHydrated();
   const navigate = useNavigate({ from: "/transactions/" });
   const titleId = useId();
+  const [arrivals, setArrivals] = useState<Set<string>>(new Set());
   const typeTrigger = useRef<HTMLButtonElement>(null);
   const [attributesOpen, setAttributesOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -91,10 +97,6 @@ export function TransactionsListTable({
         JSON.stringify(pagedOptions.queryKey.slice(5))
         ? previous
         : undefined,
-    refetchInterval:
-      !isInfinite && !searching && search.page === 1 && search.order === "desc"
-        ? 30_000
-        : false,
   });
   const infinite = useInfiniteQuery({
     ...infiniteOptions,
@@ -454,7 +456,7 @@ export function TransactionsListTable({
       aria-labelledby={titleId}
       className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="relative mb-4 flex flex-wrap items-center justify-between gap-4">
         <h2
           id={titleId}
           className="flex items-center gap-2 text-xl font-extrabold"
@@ -503,20 +505,41 @@ export function TransactionsListTable({
               <X className="size-3 shrink-0" aria-hidden="true" />
             </button>
           )}
-          {isInfinite && !searching && (
-            <button
-              type="button"
-              disabled={isFetching}
-              onClick={() =>
-                void queryClient.resetQueries({
-                  queryKey: infiniteOptions.queryKey,
-                  exact: true,
-                })
+          {!searching && (
+            <TableRefresh
+              key={JSON.stringify([
+                infiniteOptions.queryKey,
+                mode,
+                search.page,
+              ])}
+              live={
+                search.order === "desc" &&
+                search.block_height === undefined &&
+                (isInfinite || search.page === 1)
               }
-              className="rounded-lg px-3 py-1.5 text-xs text-accent hover:bg-action-subtle disabled:opacity-50"
-            >
-              Refresh transactions
-            </button>
+              busy={query.isFetching || query.isPlaceholderData}
+              onRefresh={async (canApply) => {
+                const before = (
+                  isInfinite ? infinite.data?.pages[0] : paged.data
+                )?.resultSet;
+                const updated = isInfinite
+                  ? await refreshListHead(
+                      queryClient,
+                      infiniteOptions.queryKey,
+                      () =>
+                        queryClient.fetchQuery({
+                          ...transactionsQueryOptions({ ...params, page: 1 }),
+                          staleTime: 0,
+                        }),
+                      canApply,
+                    )
+                  : (await paged.refetch({ throwOnError: true })).data
+                      ?.resultSet;
+                if (before && updated && canApply()) {
+                  setArrivals(newRowHashes(before, updated));
+                }
+              }}
+            />
           )}
           <TableViewToggle value={mode} onChange={changeMode} className="h-9" />
         </div>
@@ -538,6 +561,9 @@ export function TransactionsListTable({
         )}
       <div className="overflow-x-auto">
         <DataTable
+          getRowProps={(row) => ({
+            "data-arrival": arrivals.has(row.hash) || undefined,
+          })}
           table={table}
           isFetching={isFetching}
           isEmpty={!rows.length}
