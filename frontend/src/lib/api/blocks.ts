@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
+import { nextPageByHash } from "@/lib/pagination";
 import type { Network } from "@/lib/store";
 import { apiFetch, getBaseUrl } from "./client";
 import { getSearch } from "./search";
@@ -87,8 +88,8 @@ export function blocksInfiniteQueryOptions(params: InfiniteBlocksInput) {
   const superblock = params.superblock ?? null;
   return infiniteQueryOptions({
     queryKey: ["blocks-infinite", params.network, limit, order, superblock],
-    queryFn: ({ pageParam, signal }) =>
-      getBlocks(
+    queryFn: async ({ pageParam, signal }) => {
+      const result = await getBlocks(
         {
           network: params.network,
           page: pageParam,
@@ -97,12 +98,16 @@ export function blocksInfiniteQueryOptions(params: InfiniteBlocksInput) {
           superblock,
         },
         signal,
-      ),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const { page, limit: pageLimit } = lastPage.pagination;
-      return lastPage.resultSet.length === pageLimit ? page + 1 : undefined;
+      );
+      if (
+        result.pagination.page !== pageParam ||
+        result.pagination.limit !== limit
+      )
+        throw new Error("Unexpected block pagination");
+      return result;
     },
+    initialPageParam: 1,
+    getNextPageParam: nextPageByHash(limit),
   });
 }
 

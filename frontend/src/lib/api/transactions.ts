@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
+import { nextPageByHash } from "@/lib/pagination";
 import type { Network } from "@/lib/store";
 import type { TransactionTypeFilter } from "@/lib/transaction-types";
 import { apiFetch, getBaseUrl } from "./client";
@@ -119,29 +120,7 @@ export function transactionsInfiniteQueryOptions(
         signal,
       ),
     initialPageParam: 1,
-    getNextPageParam: (lastPage, pages, lastPageParam) => {
-      const { page, limit: pageLimit } = lastPage.pagination;
-      if (
-        page !== lastPageParam ||
-        pageLimit !== limit ||
-        lastPage.resultSet.length !== limit
-      )
-        return undefined;
-      const previousHashes = new Set(
-        pages
-          .slice(0, -1)
-          .flatMap((batch) =>
-            batch.resultSet.map((transaction) => transaction.hash),
-          ),
-      );
-      if (
-        lastPage.resultSet.every((transaction) =>
-          previousHashes.has(transaction.hash),
-        )
-      )
-        return undefined;
-      return page + 1;
-    },
+    getNextPageParam: nextPageByHash(limit),
   });
 }
 

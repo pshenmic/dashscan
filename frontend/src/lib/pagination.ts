@@ -1,5 +1,28 @@
 import { z } from "zod";
-import type { PaginationResult } from "@/lib/api/types";
+import type { PaginatedResponse, PaginationResult } from "@/lib/api/types";
+
+export function nextPageByHash(limit: number) {
+  return (
+    last: PaginatedResponse<{ hash: string }>,
+    pages: PaginatedResponse<{ hash: string }>[],
+    requestedPage: number,
+  ) => {
+    if (
+      last.pagination.page !== requestedPage ||
+      last.pagination.limit !== limit ||
+      last.resultSet.length !== limit
+    )
+      return undefined;
+    const previous = new Set(
+      pages
+        .slice(0, -1)
+        .flatMap((page) => page.resultSet.map((row) => row.hash)),
+    );
+    return last.resultSet.some((row) => !previous.has(row.hash))
+      ? requestedPage + 1
+      : undefined;
+  };
+}
 
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
