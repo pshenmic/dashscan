@@ -12,6 +12,7 @@ import { formatDateTime } from "@/lib/format";
 import { appStore } from "@/lib/store";
 import { CopyButton } from "@/themes/dash/components/copy-button";
 import { ExtraPayloadCard } from "@/themes/dash/components/extra-payload";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { PageStatus } from "@/themes/dash/components/page-status";
 import { TransactionAmount } from "@/themes/dash/components/transaction-amount";
 import { TransactionDetailSkeleton } from "@/themes/dash/components/transaction-detail-skeleton";
@@ -118,14 +119,14 @@ export default function TransactionDetailPage({ hash }: { hash: string }) {
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-16">
       <header className="min-w-0 space-y-2">
         <div className="group flex min-w-0 items-center gap-2">
-          <h1 className="dash-heading-page flex min-w-0 items-baseline gap-[0.25em] sm:dash-heading-hero">
-            <span className="shrink-0 font-extrabold text-brand">
-              Transaction
-            </span>{" "}
+          <PageHeading
+            className="flex min-w-0 items-baseline gap-[0.25em]"
+            label="Transaction"
+          >
             <span className="truncate" title={transaction.hash}>
               {transaction.hash}
             </span>
-          </h1>
+          </PageHeading>
           <CopyButton value={transaction.hash} label="Copy TxID" />
         </div>
         {hasBlock && timestamp && (

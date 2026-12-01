@@ -11,6 +11,7 @@ import { homeChainQueryOptions } from "@/lib/home";
 import type { Network } from "@/lib/store";
 import { DAY_MS, utcDayStart } from "@/lib/time";
 import { getTxTypeLabel, TRANSACTION_TYPES } from "@/lib/transaction-types";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import {
   metricDuffs,
   metricDuffsCompact,
@@ -71,10 +72,9 @@ export function TransactionsOverview({ network }: { network: Network }) {
     >
       <div className="flex min-w-0 flex-col gap-6 xl:grid xl:grid-rows-[auto_1fr_auto]">
         <div>
-          <h1 id={titleId} className="dash-heading-page sm:dash-heading-hero">
-            <span className="font-extrabold text-brand">Transactions</span>{" "}
+          <PageHeading id={titleId} label="Transactions">
             Stats
-          </h1>
+          </PageHeading>
         </div>
         <div>
           <TransactionHistoryPanel network={network} title="Confirmed" />

@@ -18,6 +18,7 @@ import {
   type MasternodeFilters,
   MasternodesTable,
 } from "@/themes/dash/components/masternodes-table";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { SkeletonBar } from "@/themes/dash/components/skeleton";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import {
@@ -156,9 +157,7 @@ function MasternodesList({
       )}
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="flex min-w-0 flex-col gap-5 xl:row-span-2 xl:grid xl:grid-rows-subgrid">
-          <h1 className="dash-heading-page sm:dash-heading-hero">
-            <span className="font-extrabold text-brand">Masternodes</span> Stats
-          </h1>
+          <PageHeading label="Masternodes">Stats</PageHeading>
           <div className="relative pt-3">
             <dl className="absolute left-1/2 top-3 z-10 flex w-max max-w-full -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-xl dash-home-panel px-3 py-1 text-sm">
               <dt className="text-muted-foreground">

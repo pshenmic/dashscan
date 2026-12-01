@@ -21,6 +21,7 @@ import {
 import { homeChainQueryOptions } from "@/lib/home";
 import { appStore } from "@/lib/store";
 import { BlockAge } from "@/themes/dash/components/block-age";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { ProposalsSection, useListedProposals } from "./proposals";
 
 const estimateDateOptions = {
@@ -148,6 +149,36 @@ export default function BudgetPage() {
       : Number.NaN;
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <PageHeading
+        className="flex flex-wrap items-baseline gap-x-[0.25em]"
+        label="Budget"
+      >
+        <span className="tabular-nums">
+          {data?.totalBudget == null ? (
+            "—"
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={`Total cycle budget: ${funds(data.totalBudget, 8)}`}
+                  className="inline-flex items-baseline gap-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  {formatNumber(data.totalBudget, {
+                    maximumFractionDigits: 2,
+                  })}
+                  <span className="text-sm font-medium text-muted-foreground">
+                    DASH
+                  </span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                Total cycle budget: {funds(data.totalBudget, 8)}
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </span>
+      </PageHeading>
       <header className="grid items-center gap-4 sm:px-3 lg:grid-cols-[minmax(0,2fr)_minmax(25rem,1fr)] lg:grid-rows-[auto_auto] lg:gap-y-0 lg:px-5 lg:py-2">
         <ol
           className="relative flex min-w-0 gap-6 overflow-x-auto px-1 py-2 lg:row-span-2 lg:grid lg:grid-cols-3 lg:grid-rows-subgrid lg:gap-y-0 lg:py-0"
@@ -325,36 +356,6 @@ export default function BudgetPage() {
       )}
       <ProposalsSection
         {...proposals}
-        heading={
-          <h1 className="dash-heading-page flex flex-wrap items-baseline gap-x-[0.25em] sm:dash-heading-hero">
-            <span className="font-extrabold text-brand">Budget</span>
-            <span className="tabular-nums">
-              {data?.totalBudget == null ? (
-                "—"
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label={`Total cycle budget: ${funds(data.totalBudget, 8)}`}
-                      className="inline-flex items-baseline gap-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      {formatNumber(data.totalBudget, {
-                        maximumFractionDigits: 2,
-                      })}
-                      <span className="text-sm font-medium text-muted-foreground">
-                        DASH
-                      </span>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Total cycle budget: {funds(data.totalBudget, 8)}
-                  </TooltipContent>
-                </Tooltip>
-              )}
-            </span>
-          </h1>
-        }
         search={search}
         threshold={data?.requiredVotes}
       />

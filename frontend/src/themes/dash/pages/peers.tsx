@@ -21,6 +21,7 @@ import { appStore } from "@/lib/store";
 import { useTableViewMode } from "@/lib/use-table-view-mode";
 import { HomeNodeMap } from "@/themes/dash/components/home-masternode-map";
 import { LoadMore } from "@/themes/dash/components/load-more";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { Pagination } from "@/themes/dash/components/pagination";
 import { PeerMapDetails } from "@/themes/dash/components/peer-map-details";
 import { PeersTable } from "@/themes/dash/components/peers-table";
@@ -208,7 +209,7 @@ export default function PeersListPage() {
   }
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-[1440px] px-4 pb-12 pt-8 sm:px-8 sm:pt-12">
       <div className="isolate flex flex-col gap-6">
         <section
           aria-label="Peer locations"
@@ -216,6 +217,12 @@ export default function PeersListPage() {
           tabIndex={-1}
           className="relative overflow-x-clip overflow-y-visible pt-[max(1rem,calc(23%_-_11rem))]"
         >
+          <PageHeading
+            label="Peers"
+            className="pointer-events-none absolute top-0 left-0 z-10"
+          >
+            Stats
+          </PageHeading>
           <div className="relative h-[207px]">
             <div
               aria-busy={loadingPeerLocations}
@@ -272,7 +279,7 @@ export default function PeersListPage() {
           className="relative z-10 min-w-0 rounded-3xl bg-card p-4 sm:p-6"
         >
           <header className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
-            <TableHeading as="h1"
+            <TableHeading
               label="Peers"
               count={allPeers ? total : undefined}
               countTitle={
@@ -490,6 +497,6 @@ export default function PeersListPage() {
           </a>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

@@ -18,6 +18,7 @@ import { DAY_MS } from "@/lib/time";
 import { CopyButton } from "@/themes/dash/components/copy-button";
 import { DaoHint } from "@/themes/dash/components/dao-hint";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { ProposalMasternodeVotes } from "@/themes/dash/components/proposal-masternode-votes";
 import { ProposalVoteHistory } from "@/themes/dash/components/proposal-vote-history";
 
@@ -72,9 +73,7 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
   if (!proposal)
     return (
       <main className="mx-auto max-w-[1440px] space-y-4 px-4 py-10 sm:px-6 lg:px-8">
-        <h1 className="dash-heading-page font-extrabold text-brand">
-          Proposal
-        </h1>
+        <PageHeading label="Proposal" />
         {query.isPending ? (
           <output>Loading proposal…</output>
         ) : query.isError ? (
@@ -165,12 +164,12 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-8 sm:px-6 lg:space-y-8 lg:px-8">
       <header className="min-w-0">
-        <h1 className="dash-heading-page [overflow-wrap:anywhere] sm:dash-heading-hero">
-          <span className="font-extrabold text-brand">
-            {proposal.objectType === "Trigger" ? "Trigger" : "Proposal"}
-          </span>{" "}
+        <PageHeading
+          className="[overflow-wrap:anywhere]"
+          label={proposal.objectType === "Trigger" ? "Trigger" : "Proposal"}
+        >
           {name}
-        </h1>
+        </PageHeading>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <p className={metadataBadge}>
             <span className="text-muted-foreground">Submitted</span>

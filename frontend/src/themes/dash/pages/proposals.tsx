@@ -244,14 +244,12 @@ export function useListedProposals() {
 }
 
 export function ProposalsSection({
-  heading,
   query,
   rows,
   network,
   search,
   threshold,
 }: ReturnType<typeof useListedProposals> & {
-  heading: ReactNode;
   search: string;
   threshold: number | null | undefined;
 }) {
@@ -314,7 +312,6 @@ export function ProposalsSection({
       aria-label="Listed proposals"
       className="min-w-0 scroll-mt-24 rounded-3xl bg-card p-4 sm:p-6 [&_thead_th]:py-2"
     >
-      {query.isError && !query.data && heading}
       {query.isError && (
         <p role="alert">
           Could not load proposals.{" "}
@@ -334,11 +331,11 @@ export function ProposalsSection({
             initialSorting={[{ id: "absoluteYesCount", desc: true }]}
             storageKey="dao-proposals"
             filterKey={period}
-            controls={<> {heading}
+            controls={
               <TableHeading
                 label="Proposals"
                 count={query.data ? filtered.length : undefined}
-              /></>
+              />
             }
             externalSearch={search}
             caption="Governance proposals and funding votes"

@@ -7,6 +7,7 @@ import { AddressBalanceChart } from "@/themes/dash/components/address-balance-ch
 import { AddressOverview } from "@/themes/dash/components/address-overview";
 import { AddressTransactionsTable } from "@/themes/dash/components/address-transactions-table";
 import { CopyButton } from "@/themes/dash/components/copy-button";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { PageStatus } from "@/themes/dash/components/page-status";
 import { SkeletonBar } from "@/themes/dash/components/skeleton";
 
@@ -47,9 +48,7 @@ export default function AddressDetailPage({
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-16">
       <header className="min-w-0 space-y-3">
-        <h1 className="dash-heading-page sm:dash-heading-hero">
-          <span className="font-extrabold text-brand">Address</span>
-        </h1>
+        <PageHeading label="Address" />
         <div className="group flex min-w-0 items-center gap-2">
           <span className="min-w-0 break-all font-mono text-sm leading-6 sm:text-base">
             {address}

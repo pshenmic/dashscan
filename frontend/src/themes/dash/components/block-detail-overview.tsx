@@ -15,6 +15,7 @@ import { transactionsQueryOptions } from "@/lib/api/transactions";
 import type { ApiBlock } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import type { Network } from "@/lib/store";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { metricDuffs, metricNumber } from "@/themes/dash/lib/home-metrics";
 import { CopyButton } from "./copy-button";
 import { InfoPopover } from "./info-popover";
@@ -125,14 +126,11 @@ export function BlockDetailOverview({
         aria-label="Block metadata"
         className="flex min-w-0 flex-col gap-3 pt-2"
       >
-        <h1 className="dash-heading-page sm:dash-heading-hero">
-          <span className="font-extrabold text-brand">
-            {block.superblock === true ? "Superblock" : "Block"}
-          </span>{" "}
+        <PageHeading label={block.superblock === true ? "Superblock" : "Block"}>
           <span className="whitespace-nowrap">
             #{metricNumber(block.height, 0)}
           </span>
-        </h1>
+        </PageHeading>
         <div className="flex flex-1 flex-col rounded-3xl border border-border bg-card px-4 py-3">
           <div className="flex flex-1 flex-col justify-between gap-3">
             <div className="grid grid-cols-[auto_1fr] items-center gap-x-1">

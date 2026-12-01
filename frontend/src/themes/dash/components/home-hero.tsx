@@ -9,6 +9,7 @@ import {
 import { formatCompactUsdShort, formatNumber } from "@/lib/format";
 import { homeChainQueryOptions } from "@/lib/home";
 import { appStore } from "@/lib/store";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { HomeIcon } from "./home-icon";
 import SearchBar from "./search-bar";
 
@@ -46,10 +47,9 @@ export function HomeHero() {
           <p className="mb-3 text-xl font-medium text-muted-foreground">
             Welcome to #1
           </p>
-          <h1 id={titleId} className="dash-heading-page sm:dash-heading-hero">
-            <span className="font-extrabold text-brand">Dash</span> Blockchain
-            Explorer
-          </h1>
+          <PageHeading id={titleId} label="Dash">
+            Blockchain Explorer
+          </PageHeading>
           <p className="dash-body mt-6 max-w-xl text-muted-foreground">
             Explore blocks, transactions, masternodes and governance proposals
             on the Dash network.

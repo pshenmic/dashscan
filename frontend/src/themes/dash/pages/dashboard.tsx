@@ -5,6 +5,7 @@ import { useClockValue } from "@/components/render-clock";
 import { DASH_LAUNCH_DAY, networkStatisticsQuery } from "@/lib/dashboard";
 import { appStore } from "@/lib/store";
 import { DAY_MS, utcDayStart } from "@/lib/time";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { ChartDateRange } from "../components/chart-date-range";
 import { HistoryPanel, metrics } from "../components/network-history-panel";
 
@@ -51,11 +52,7 @@ export default function DashboardPage() {
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <header className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="dash-heading-page sm:dash-heading-hero">
-            <span className="font-extrabold text-brand">
-              Network statistics
-            </span>
-          </h1>
+          <PageHeading label="Network">Stats</PageHeading>
           <span className="whitespace-nowrap text-xl font-medium tracking-normal sm:text-2xl">
             {new Intl.DateTimeFormat("en-US", {
               month: "short",

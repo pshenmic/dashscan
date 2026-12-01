@@ -5,6 +5,7 @@ import { useEffect, useId, useRef } from "react";
 import { blockRewardQueryOptions } from "@/lib/api/blocks";
 import { homeBlocksQueryOptions, homeChainQueryOptions } from "@/lib/home";
 import type { Network } from "@/lib/store";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { useNewBlocks } from "@/themes/dash/hooks/use-new-blocks";
 import {
   metricBytes,
@@ -123,9 +124,9 @@ export function BlocksOverview({ network }: { network: Network }) {
               <Height value={chain.data?.latestSuperblockHeight} />
             </span>
           </div>
-          <h1 id={titleId} className="dash-heading-page sm:dash-heading-hero">
-            <span className="font-extrabold text-brand">Blocks</span> Stats
-          </h1>
+          <PageHeading id={titleId} label="Blocks">
+            Stats
+          </PageHeading>
         </div>
         <div className="grid min-w-0 auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2">
           <MetricCard

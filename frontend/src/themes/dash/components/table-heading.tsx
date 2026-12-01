@@ -11,7 +11,7 @@ export function TableHeading({
   className,
   children,
 }: {
-  as?: "h1" | "h2" | "h3";
+  as?: "h2" | "h3";
   id?: string;
   label: ReactNode;
   count?: number | null;

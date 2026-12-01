@@ -5,6 +5,7 @@ import { masternodeQueryOptions } from "@/lib/api/masternodes";
 import { appStore, type Network } from "@/lib/store";
 import { MasternodeOverview } from "@/themes/dash/components/masternode-overview";
 import { MasternodeTransactions } from "@/themes/dash/components/masternode-transactions";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { SkeletonBar } from "@/themes/dash/components/skeleton";
 
 export default function MasternodeDetailPage({ hash }: { hash: string }) {
@@ -33,14 +34,16 @@ function MasternodeDetail({
   const node = query.data;
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-16 [&_a.dash-data-mono]:text-accent [&_a.dash-data-mono:hover]:underline">
-      <h1 className="dash-heading-page flex min-w-0 flex-col gap-2 sm:dash-heading-hero sm:flex-row sm:items-baseline sm:gap-4">
-        <span className="shrink-0 font-extrabold text-brand">Masternode</span>
+      <PageHeading
+        className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-4"
+        label="Masternode"
+      >
         {node && (
           <span title={node.proTxHash} className="min-w-0 truncate font-mono">
             {node.proTxHash}
           </span>
         )}
-      </h1>
+      </PageHeading>
       {query.isError && (
         <div role="alert" className="rounded-2xl bg-card p-5 text-sm">
           <p>

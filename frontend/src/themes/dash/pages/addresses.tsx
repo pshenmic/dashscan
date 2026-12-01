@@ -17,6 +17,7 @@ import { useAddressUsdPrice } from "@/themes/dash/components/address-balance";
 import { AddressesOverview } from "@/themes/dash/components/addresses-overview";
 import { AddressesTable } from "@/themes/dash/components/addresses-table";
 import { LoadMore } from "@/themes/dash/components/load-more";
+import { PageHeading } from "@/themes/dash/components/page-heading";
 import { Pagination } from "@/themes/dash/components/pagination";
 import { TableHeading } from "@/themes/dash/components/table-heading";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
@@ -129,9 +130,7 @@ function AddressList() {
   };
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-12">
-      <h1 className="dash-heading-page sm:dash-heading-hero">
-        <span className="font-extrabold text-brand">Addresses</span> Stats
-      </h1>
+      <PageHeading label="Addresses">Stats</PageHeading>
       <AddressesOverview network={network} />
       <section
         aria-labelledby={titleId}
