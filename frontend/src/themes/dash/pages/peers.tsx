@@ -272,7 +272,7 @@ export default function PeersListPage() {
           className="relative z-10 min-w-0 rounded-3xl bg-card p-4 sm:p-6"
         >
           <header className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="dash-heading-section flex flex-wrap items-baseline gap-x-1.5">
+            <h1 className="dash-heading-page flex flex-wrap items-baseline gap-x-[0.25em] sm:dash-heading-hero">
               <span className="font-extrabold text-brand">Peers</span>{" "}
               <span className="tabular-nums">
                 {allPeers && hasFilters ? `${formatNumber(total)} of ` : ""}

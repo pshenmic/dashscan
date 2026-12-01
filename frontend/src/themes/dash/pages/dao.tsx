@@ -326,7 +326,7 @@ export default function BudgetPage() {
       <ProposalsSection
         {...proposals}
         heading={
-          <h1 className="dash-heading-section flex flex-wrap items-baseline gap-x-1.5">
+          <h1 className="dash-heading-page flex flex-wrap items-baseline gap-x-[0.25em] sm:dash-heading-hero">
             <span className="font-extrabold text-brand">Budget</span>
             <span className="tabular-nums">
               {data?.totalBudget == null ? (
