@@ -22,6 +22,7 @@ import { BlocksOverview } from "@/themes/dash/components/blocks-overview";
 import { BlocksTable } from "@/themes/dash/components/blocks-table";
 import { LoadMore } from "@/themes/dash/components/load-more";
 import { Pagination } from "@/themes/dash/components/pagination";
+import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 
 export default function BlocksListPage({
   page,
@@ -254,22 +255,11 @@ export default function BlocksListPage({
               Refresh blocks
             </button>
           )}
-          <fieldset
-            aria-label="Loading mode"
-            className="ml-auto inline-flex shrink-0 rounded-xl bg-secondary p-1"
-          >
-            {(["pagination", "infinite"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={mode === value}
-                onClick={() => changeMode(value)}
-                className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground aria-pressed:bg-card aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                {value === "pagination" ? "Pages" : "Scroll"}
-              </button>
-            ))}
-          </fieldset>
+          <TableViewToggle
+            value={mode}
+            onChange={changeMode}
+            className="ml-auto"
+          />
         </div>
         {query.isError &&
           !(

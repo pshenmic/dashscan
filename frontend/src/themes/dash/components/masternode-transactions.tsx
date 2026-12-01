@@ -21,6 +21,7 @@ import {
   type TableViewMode,
   useTableViewMode,
 } from "@/lib/use-table-view-mode";
+import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import {
   metricBytes,
   metricDuffs,
@@ -173,22 +174,11 @@ export function MasternodeTransactions({
             </span>
           )}
         </h2>
-        <fieldset
-          aria-label="Transaction loading mode"
-          className="flex rounded-xl bg-secondary p-1"
-        >
-          {(["pagination", "infinite"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => changeMode(value)}
-              className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground aria-pressed:bg-card aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {value === "pagination" ? "Pages" : "Scroll"}
-            </button>
-          ))}
-        </fieldset>
+        <TableViewToggle
+          value={mode}
+          onChange={changeMode}
+          label="Transaction loading mode"
+        />
       </div>
       {query.isError && (
         <p role="alert" className="mb-3 text-sm text-destructive">

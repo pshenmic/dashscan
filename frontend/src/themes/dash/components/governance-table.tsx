@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-table";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTableViewMode } from "@/lib/use-table-view-mode";
+import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { blockListTableClassName, DataTable } from "./data-table";
 import { LoadMore } from "./load-more";
 import { Pagination } from "./pagination";
@@ -99,25 +100,14 @@ export function GovernanceTable<Row>({
           />
         )}
         {controls}
-        <fieldset
-          aria-label="Loading mode"
-          className="ml-auto inline-flex rounded-xl bg-secondary p-1"
-        >
-          {(["pagination", "infinite"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => {
-                setMode(value);
-                setPage(1);
-              }}
-              className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground aria-pressed:bg-card aria-pressed:text-accent"
-            >
-              {value === "pagination" ? "Pages" : "Scroll"}
-            </button>
-          ))}
-        </fieldset>
+        <TableViewToggle
+          value={mode}
+          onChange={(value) => {
+            setMode(value);
+            setPage(1);
+          }}
+          className="ml-auto"
+        />
       </div>
       <div className="relative overflow-x-auto">
         <DataTable

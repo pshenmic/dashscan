@@ -33,6 +33,7 @@ import {
   type TableViewMode,
   useTableViewMode,
 } from "@/lib/use-table-view-mode";
+import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { metricDuffs, metricNumber } from "@/themes/dash/lib/home-metrics";
 import { BlockAge } from "./block-age";
 import { ColumnSearch } from "./column-search";
@@ -438,23 +439,11 @@ export function AddressTransactionsTable({
               <X className="size-3 shrink-0" aria-hidden="true" />
             </button>
           )}
-          <fieldset
-            aria-label="Loading mode"
-            className="inline-flex shrink-0 rounded-xl bg-secondary p-1"
+          <TableViewToggle
+            value={mode}
+            onChange={changeMode}
             disabled={searching}
-          >
-            {(["pagination", "infinite"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={mode === value}
-                onClick={() => changeMode(value)}
-                className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground aria-pressed:bg-card aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                {value === "pagination" ? "Pages" : "Scroll"}
-              </button>
-            ))}
-          </fieldset>
+          />
         </div>
       </div>
       {activeQuery.isError &&

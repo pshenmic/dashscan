@@ -23,6 +23,7 @@ import { LoadMore } from "@/themes/dash/components/load-more";
 import { Pagination } from "@/themes/dash/components/pagination";
 import { PeerMapDetails } from "@/themes/dash/components/peer-map-details";
 import { PeersTable } from "@/themes/dash/components/peers-table";
+import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import {
   peerClientLabel,
   peerCountries,
@@ -382,25 +383,14 @@ export default function PeersListPage() {
                 )}
               </fieldset>
             )}
-            <fieldset
-              aria-label="Loading mode"
-              className="ml-auto inline-flex rounded-xl bg-secondary p-1"
-            >
-              {(["pagination", "infinite"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={mode === value}
-                  onClick={() => {
-                    setMode(value);
-                    setPage(1);
-                  }}
-                  className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground aria-pressed:bg-card aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  {value === "pagination" ? "Pages" : "Scroll"}
-                </button>
-              ))}
-            </fieldset>
+            <TableViewToggle
+              value={mode}
+              onChange={(value) => {
+                setMode(value);
+                setPage(1);
+              }}
+              className="ml-auto"
+            />
           </header>
           {isError && (
             <p role="alert" className="mb-2 text-sm text-destructive">
