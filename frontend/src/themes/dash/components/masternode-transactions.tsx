@@ -222,12 +222,9 @@ export function MasternodeTransactions({
       </div>
       {isInfinite && infinite.hasNextPage && (
         <LoadMore
-          loading={infinite.isFetching}
+          loading={infinite.isFetching || infinite.isPlaceholderData}
           failed={infinite.isFetchNextPageError}
-          onLoad={() => {
-            if (!infinite.isFetching && !infinite.isPlaceholderData)
-              void infinite.fetchNextPage();
-          }}
+          onLoad={infinite.fetchNextPage}
           errorMessage="Could not load more transactions."
         />
       )}

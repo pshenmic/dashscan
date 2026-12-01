@@ -10,7 +10,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { X } from "lucide-react";
-import { useCallback, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { searchQueryOptions } from "@/lib/api/search";
 import {
   transactionsInfiniteQueryOptions,
@@ -166,15 +166,6 @@ export function BlockTransactionsTable({
     getRowId: (row) => row.hash,
   });
   const pageCount = Math.max(1, Math.ceil(block.txCount / limit));
-  const loadMore = useCallback(() => {
-    if (hasMore && !infinite.isFetching && !infinite.isPlaceholderData)
-      void infinite.fetchNextPage();
-  }, [
-    hasMore,
-    infinite.isFetching,
-    infinite.isPlaceholderData,
-    infinite.fetchNextPage,
-  ]);
   const changeMode = (nextMode: TableViewMode) => {
     setMode(nextMode);
     if (page !== 1)
@@ -264,9 +255,9 @@ export function BlockTransactionsTable({
       )}
       {!searching && isInfinite && hasMore && (
         <LoadMore
-          loading={infinite.isFetching}
+          loading={infinite.isFetching || infinite.isPlaceholderData}
           failed={infinite.isFetchNextPageError}
-          onLoad={loadMore}
+          onLoad={infinite.fetchNextPage}
           errorMessage="Could not load more transactions."
         />
       )}

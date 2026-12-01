@@ -428,19 +428,6 @@ export function TransactionsListTable({
   const query = searching ? lookup : isInfinite ? infinite : paged;
   const isFetching = hydrated && query.isFetching;
   const hasNextPage = paged.data?.resultSet.length === search.limit;
-  const loadMore = useCallback(() => {
-    if (
-      infinite.hasNextPage &&
-      !infinite.isFetching &&
-      !infinite.isPlaceholderData
-    )
-      void infinite.fetchNextPage();
-  }, [
-    infinite.hasNextPage,
-    infinite.isFetching,
-    infinite.isPlaceholderData,
-    infinite.fetchNextPage,
-  ]);
   const changeMode = (next: TableViewMode) => {
     if (
       next === "infinite" &&
@@ -641,9 +628,9 @@ export function TransactionsListTable({
       </div>
       {!searching && isInfinite && infinite.hasNextPage && (
         <LoadMore
-          loading={isFetching}
+          loading={infinite.isFetching || infinite.isPlaceholderData}
           failed={infinite.isFetchNextPageError}
-          onLoad={loadMore}
+          onLoad={infinite.fetchNextPage}
           errorMessage="Could not load more transactions."
         />
       )}

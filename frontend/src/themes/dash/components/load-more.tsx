@@ -43,7 +43,7 @@ export function LoadMore({
       <button
         type="button"
         disabled={loading}
-        onClick={onLoad}
+        onClick={() => onLoad()}
         className="rounded-xl bg-secondary px-4 py-2 text-sm hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
       >
         {loading ? "Loading…" : failed ? "Try again" : "Load more"}

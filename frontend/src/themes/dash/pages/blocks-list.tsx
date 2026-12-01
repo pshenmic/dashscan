@@ -6,7 +6,7 @@ import {
 import { useHydrated, useNavigate } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { LoaderCircle, RefreshCw, X } from "lucide-react";
-import { useCallback, useId, useMemo } from "react";
+import { useId, useMemo } from "react";
 import {
   blockLookupQueryOptions,
   blocksInfiniteQueryOptions,
@@ -136,20 +136,6 @@ export default function BlocksListPage({
         : pagedQuery;
   const isFetching = hydrated && query.isFetching;
   const hasNextPage = pagedQuery.data?.resultSet.length === limit;
-  const loadMore = useCallback(() => {
-    if (
-      infiniteQuery.hasNextPage &&
-      !infiniteQuery.isFetching &&
-      !infiniteQuery.isPlaceholderData
-    ) {
-      void infiniteQuery.fetchNextPage();
-    }
-  }, [
-    infiniteQuery.hasNextPage,
-    infiniteQuery.isFetching,
-    infiniteQuery.isPlaceholderData,
-    infiniteQuery.fetchNextPage,
-  ]);
 
   const changeMode = (next: TableViewMode) => {
     setStoredMode(next);
@@ -335,9 +321,11 @@ export default function BlocksListPage({
           (isInfinite ? (
             infiniteQuery.hasNextPage && (
               <LoadMore
-                loading={isFetching}
+                loading={
+                  infiniteQuery.isFetching || infiniteQuery.isPlaceholderData
+                }
                 failed={infiniteQuery.isError}
-                onLoad={loadMore}
+                onLoad={infiniteQuery.fetchNextPage}
               />
             )
           ) : (

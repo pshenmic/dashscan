@@ -386,15 +386,6 @@ export function AddressTransactionsTable({
   const validCount = count != null && Number.isSafeInteger(count) && count >= 0;
   const pageCount = validCount ? Math.max(1, Math.ceil(count / limit)) : page;
   const hasMore = infinite.hasNextPage;
-  const loadMore = useCallback(() => {
-    if (hasMore && !infinite.isFetching && !infinite.isPlaceholderData)
-      void infinite.fetchNextPage();
-  }, [
-    hasMore,
-    infinite.isFetching,
-    infinite.isPlaceholderData,
-    infinite.fetchNextPage,
-  ]);
   const changeMode = (next: TableViewMode) => {
     setMode(next);
     if (page !== 1)
@@ -501,9 +492,9 @@ export function AddressTransactionsTable({
       </div>
       {!searching && isInfinite && hasMore && (
         <LoadMore
-          loading={infinite.isFetching}
+          loading={infinite.isFetching || infinite.isPlaceholderData}
           failed={infinite.isFetchNextPageError}
-          onLoad={loadMore}
+          onLoad={infinite.fetchNextPage}
           errorMessage="Could not load more transactions."
         />
       )}
