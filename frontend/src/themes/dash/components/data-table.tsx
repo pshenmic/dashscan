@@ -2,7 +2,7 @@ import { flexRender, type Table } from "@tanstack/react-table";
 import { cn } from "@/lib/utils";
 import { SkeletonRow } from "@/themes/dash/components/skeleton";
 
-export const blockListTableClassName =
+export const listTableClassName =
   "text-sm leading-5 font-medium [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_td]:tabular-nums";
 
 interface DataTableProps<T> {

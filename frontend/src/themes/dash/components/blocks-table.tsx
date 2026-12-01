@@ -8,8 +8,8 @@ import type { ApiBlock } from "@/lib/api/types";
 import { BlockAge } from "@/themes/dash/components/block-age";
 import { BlockColumnSearch } from "@/themes/dash/components/block-column-search";
 import {
-  blockListTableClassName,
   DataTable,
+  listTableClassName,
 } from "@/themes/dash/components/data-table";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
 import {
@@ -155,7 +155,7 @@ export function BlocksTable({
             ? "Indexed blocks, highest first"
             : "Indexed blocks, lowest first"
         }
-        className={`${blockListTableClassName} min-w-[960px] [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_[data-column=height]]:min-w-36 [&_[data-column=difficulty]]:min-w-44 [&_[data-column]:not([data-column=height]):not([data-column=hash])]:text-right`}
+        className={`${listTableClassName} min-w-[960px] [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_[data-column=height]]:min-w-36 [&_[data-column=difficulty]]:min-w-44 [&_[data-column]:not([data-column=height]):not([data-column=hash])]:text-right`}
       />
     </div>
   );

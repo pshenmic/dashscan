@@ -9,7 +9,7 @@ import {
 import { type ReactNode, useMemo, useState } from "react";
 import { useTableViewMode } from "@/lib/use-table-view-mode";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
-import { blockListTableClassName, DataTable } from "./data-table";
+import { DataTable, listTableClassName } from "./data-table";
 import { LoadMore } from "./load-more";
 import { Pagination } from "./pagination";
 
@@ -113,7 +113,7 @@ export function GovernanceTable<Row>({
         <DataTable
           table={table}
           variant="plain"
-          className={`${blockListTableClassName} min-w-[680px] [&_[data-column=paymentAmount]]:text-right [&_[data-column=absoluteYesCount]]:text-right [&_[data-column=yesCount]]:text-right [&_[data-column=noCount]]:text-right [&_[data-column=abstainCount]]:text-right`}
+          className={`${listTableClassName} min-w-[680px] [&_[data-column=paymentAmount]]:text-right [&_[data-column=absoluteYesCount]]:text-right [&_[data-column=yesCount]]:text-right [&_[data-column=noCount]]:text-right [&_[data-column=abstainCount]]:text-right`}
           caption={caption}
           growColumn={growColumn}
           isFetching={busy}

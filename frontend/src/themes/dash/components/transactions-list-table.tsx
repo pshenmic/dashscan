@@ -47,7 +47,7 @@ import { transactionAmount } from "@/themes/dash/lib/transaction-metrics";
 import type { TransactionsListSearch } from "@/themes/dash/pages/transactions-list";
 import { BlockAge } from "./block-age";
 import { ColumnSearch } from "./column-search";
-import { DataTable } from "./data-table";
+import { DataTable, listTableClassName } from "./data-table";
 import { FormattedAmount } from "./formatted-amount";
 import { IdentifierLink } from "./identifier-link";
 import { LoadMore } from "./load-more";
@@ -609,7 +609,7 @@ export function TransactionsListTable({
                 ? "Transactions unavailable"
                 : "No matching transactions."
           }
-          className="max-sm:w-max sm:min-w-[1120px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column]:not([data-column=hash]):not([data-column=type]):not([data-column=attributes])]:text-right [&_td]:tabular-nums"
+          className={`${listTableClassName} max-sm:w-max sm:min-w-[1120px] [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_[data-column]:not([data-column=hash]):not([data-column=type]):not([data-column=attributes])]:text-right`}
         />
       </div>
       {!searching && isInfinite && infinite.hasNextPage && (
