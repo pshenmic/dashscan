@@ -150,6 +150,12 @@ interface FetchTransactionInput {
   hash: string;
 }
 
+export class TransactionNotFoundError extends Error {
+  constructor() {
+    super("Transaction not found");
+  }
+}
+
 async function getTransaction(
   params: FetchTransactionInput,
   signal?: AbortSignal,
@@ -159,6 +165,7 @@ async function getTransaction(
     getBaseUrl(params.network),
   );
   const response = await apiFetch(url, { signal });
+  if (response.status === 404) throw new TransactionNotFoundError();
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }

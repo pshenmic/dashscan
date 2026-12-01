@@ -4,7 +4,10 @@ import { useStore } from "@tanstack/react-store";
 import type { ReactNode } from "react";
 import { RelativeTime } from "@/components/relative-time";
 import { Badge } from "@/components/ui/badge";
-import { transactionQueryOptions } from "@/lib/api/transactions";
+import {
+  TransactionNotFoundError,
+  transactionQueryOptions,
+} from "@/lib/api/transactions";
 import { formatDateTime } from "@/lib/format";
 import { appStore } from "@/lib/store";
 import { CopyButton } from "@/themes/dash/components/copy-button";
@@ -69,11 +72,14 @@ export default function TransactionDetailPage({ hash }: { hash: string }) {
     ...transactionQueryOptions({ network, hash }),
     enabled: validHash,
     refetchInterval: 30_000,
-    retry: 1,
+    retry: (count, error) =>
+      !(error instanceof TransactionNotFoundError) && count < 1,
   });
   if (!validHash) return <PageStatus message="Invalid transaction hash." />;
   if (query.isPending) return <TransactionDetailSkeleton />;
   const transaction = query.data;
+  if (!transaction && query.error instanceof TransactionNotFoundError)
+    return <PageStatus message="Transaction not found on this network." />;
   if (!transaction)
     return (
       <main className="mx-auto max-w-[1440px] px-4 py-16 text-center">
