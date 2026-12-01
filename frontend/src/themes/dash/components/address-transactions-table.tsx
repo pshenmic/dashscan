@@ -156,12 +156,7 @@ function transactionColumns(
         const timestamp = row.original.timestamp;
         if (!timestamp || !Number.isFinite(Date.parse(timestamp)))
           return row.original.confirmations === 0 ? "Pending" : "—";
-        return (
-          <BlockAge
-            timestamp={timestamp}
-            blockHeight={row.original.blockHeight}
-          />
-        );
+        return <BlockAge timestamp={timestamp} />;
       },
     },
   ];

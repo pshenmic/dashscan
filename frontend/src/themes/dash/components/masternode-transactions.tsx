@@ -76,12 +76,7 @@ const columns: ColumnDef<ApiTransaction>[] = [
         description="Time since the containing block was mined. Transactions in the same block share this time."
       />
     ),
-    cell: ({ row }) => (
-      <BlockAge
-        timestamp={row.original.timestamp}
-        blockHeight={row.original.blockHeight}
-      />
-    ),
+    cell: ({ row }) => <BlockAge timestamp={row.original.timestamp} />,
   },
 ];
 

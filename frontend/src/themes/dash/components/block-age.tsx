@@ -4,17 +4,25 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 
-export function BlockAge({
-  timestamp,
-  blockHeight,
-}: {
-  timestamp: string;
-  blockHeight?: number | null;
-}) {
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+const timeFormat = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: true,
+  timeZone: "UTC",
+  timeZoneName: "short",
+});
+
+export function BlockAge({ timestamp }: { timestamp: string }) {
+  const instant = Date.parse(timestamp);
   const seconds = useClockValue((value) => {
-    const elapsed = Math.max(0, (value - Date.parse(timestamp)) / 1000);
+    const elapsed = Math.max(0, (value - instant) / 1000);
     return elapsed < 60 ? Math.floor(elapsed) : Math.floor(elapsed / 60) * 60;
   });
   if (!Number.isFinite(seconds)) return "—";
@@ -37,14 +45,12 @@ export function BlockAge({
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-64">
-        <p>{formatDateTime(timestamp)}</p>
-        {blockHeight != null && <p>Block #{formatNumber(blockHeight)}</p>}
-        {blockHeight != null && (
-          <p>
-            Timestamp of the containing block, not when the transaction was
-            first seen.
-          </p>
-        )}
+        <time dateTime={timestamp}>
+          <span className="block">{dateFormat.format(instant)}</span>
+          <span className="block whitespace-nowrap tabular-nums">
+            {timeFormat.format(instant)}
+          </span>
+        </time>
       </TooltipContent>
     </Tooltip>
   );

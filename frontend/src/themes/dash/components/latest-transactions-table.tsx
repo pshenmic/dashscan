@@ -87,10 +87,7 @@ const columns: ColumnDef<ApiTransaction>[] = [
     ),
     cell: ({ row }) =>
       row.original.timestamp ? (
-        <BlockAge
-          timestamp={row.original.timestamp}
-          blockHeight={row.original.blockHeight}
-        />
+        <BlockAge timestamp={row.original.timestamp} />
       ) : (
         "—"
       ),

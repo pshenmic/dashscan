@@ -120,10 +120,7 @@ export function HomeCoinJoin() {
                 <IdentifierLink kind="transaction" value={transaction.hash} />
                 <span className="whitespace-nowrap text-xs text-muted-foreground">
                   {transaction.timestamp ? (
-                    <BlockAge
-                      timestamp={transaction.timestamp}
-                      blockHeight={transaction.blockHeight}
-                    />
+                    <BlockAge timestamp={transaction.timestamp} />
                   ) : (
                     "Pending"
                   )}

@@ -89,10 +89,7 @@ function TransferRow({
     <li className="grid min-h-[66px] min-w-0 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-2 rounded-xl bg-card px-3 py-[18px] text-sm ring-1 ring-border">
       <span className="text-muted-foreground">
         {transaction.timestamp ? (
-          <BlockAge
-            timestamp={transaction.timestamp}
-            blockHeight={transaction.blockHeight}
-          />
+          <BlockAge timestamp={transaction.timestamp} />
         ) : (
           "Pending"
         )}
