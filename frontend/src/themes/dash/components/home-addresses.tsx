@@ -16,6 +16,7 @@ import {
 import { addressHistoryQueryOptions } from "@/lib/api/stats";
 import { formatCompact } from "@/lib/format";
 import { appStore } from "@/lib/store";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { addressDistribution } from "@/themes/dash/lib/address-metrics";
 import {
   percentageChange,
@@ -349,12 +350,12 @@ export function HomeAddresses() {
           </div>
           <div className="flex min-h-[392px] min-w-0 flex-1 flex-col gap-6 rounded-3xl dash-home-panel p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-              <h3 className="dash-heading-section">Active Addresses List</h3>
-              <p className="dash-body-compact whitespace-nowrap text-muted-foreground">
-                {active.data && active.data.pagination.total >= 0
-                  ? `${metricNumber(active.data.pagination.total, 0)} · 24H`
-                  : "24H"}
-              </p>
+              <TableHeading
+                as="h3"
+                label="Active Addresses List"
+                count={active.data?.pagination.total}
+              />
+              <p className="dash-body-compact text-muted-foreground">24H</p>
             </div>
             {active.isError ? (
               <LoadError retry={() => void active.refetch()}>
@@ -441,7 +442,11 @@ export function HomeAddresses() {
           ) : null}
           <div className="flex min-h-0 flex-1 flex-col gap-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-              <h3 className="dash-heading-section">Addresses Rich List</h3>
+              <TableHeading
+                as="h3"
+                label="Addresses Rich List"
+                count={rich.data?.pagination.total}
+              />
               <p className="dash-body-compact whitespace-nowrap text-muted-foreground">
                 Top balances · 1m refresh
               </p>

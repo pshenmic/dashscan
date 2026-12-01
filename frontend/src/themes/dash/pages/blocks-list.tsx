@@ -22,6 +22,7 @@ import { BlocksOverview } from "@/themes/dash/components/blocks-overview";
 import { BlocksTable } from "@/themes/dash/components/blocks-table";
 import { LoadMore } from "@/themes/dash/components/load-more";
 import { Pagination } from "@/themes/dash/components/pagination";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import {
   newRowHashes,
   refreshListHead,
@@ -153,11 +154,29 @@ export default function BlocksListPage({
         className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
       >
         <div className="relative mb-4 flex flex-wrap items-center justify-between gap-4">
-          <h2
+          <TableHeading
             id={titleId}
-            className="flex items-center gap-2 text-sm font-medium text-muted-foreground"
+            label={superblock ? "Superblocks" : "Blocks"}
+            count={
+              query.isPlaceholderData
+                ? undefined
+                : lookup !== undefined
+                  ? filteredQuery.isSuccess
+                    ? blocks.length
+                    : undefined
+                  : superblock === false
+                    ? undefined
+                    : (isInfinite
+                        ? infiniteQuery.data?.pages[0]
+                        : pagedQuery.data
+                      )?.pagination.total
+            }
+            countTitle={
+              lookup === undefined && superblock == null
+                ? "Estimated total indexed blocks"
+                : undefined
+            }
           >
-            {superblock ? "Superblocks" : "Blocks"}
             <LoaderCircle
               aria-hidden="true"
               className={`size-3.5 motion-safe:animate-spin ${isFetching ? "" : "invisible"}`}
@@ -165,7 +184,7 @@ export default function BlocksListPage({
             <output className="sr-only">
               {isFetching ? "Updating blocks…" : ""}
             </output>
-          </h2>
+          </TableHeading>
           <div className="order-3 flex min-w-0 basis-full flex-wrap items-center gap-2 empty:hidden sm:order-none sm:flex-1 sm:basis-auto sm:justify-end sm:empty:flex">
             {order === "asc" && (
               <button

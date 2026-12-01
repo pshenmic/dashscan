@@ -26,6 +26,7 @@ import { BlockAge } from "@/themes/dash/components/block-age";
 import { GovernanceTable } from "@/themes/dash/components/governance-table";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
 import { NetYesBadge } from "@/themes/dash/components/net-yes-badge";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { VoteCountBadge } from "@/themes/dash/components/vote-count-badge";
 
 const number = (value: number | null) =>
@@ -333,7 +334,12 @@ export function ProposalsSection({
             initialSorting={[{ id: "absoluteYesCount", desc: true }]}
             storageKey="dao-proposals"
             filterKey={period}
-            controls={heading}
+            controls={<> {heading}
+              <TableHeading
+                label="Proposals"
+                count={query.data ? filtered.length : undefined}
+              /></>
+            }
             externalSearch={search}
             caption="Governance proposals and funding votes"
             growColumn="paymentAddress"

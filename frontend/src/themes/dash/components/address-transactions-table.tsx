@@ -25,6 +25,7 @@ import {
   type TableViewMode,
   useTableViewMode,
 } from "@/lib/use-table-view-mode";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { metricDuffs, metricNumber } from "@/themes/dash/lib/home-metrics";
 import { BlockAge } from "./block-age";
@@ -340,18 +341,15 @@ export function AddressTransactionsTable({
       className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2
+        <TableHeading
           id={headingId}
-          className="flex items-center gap-2 text-xl font-extrabold"
+          label="Transactions"
+          count={activeQuery.isPlaceholderData ? undefined : count}
         >
-          Transactions{" "}
-          <span className="text-muted-foreground">
-            {metricNumber(validCount ? count : null, 0)}
-          </span>
           <output className="sr-only">
             {activeQuery.isFetching ? "Updating transactions…" : ""}
           </output>
-        </h2>
+        </TableHeading>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {transactionType && (
             <button

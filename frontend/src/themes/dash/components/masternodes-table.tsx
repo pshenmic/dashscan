@@ -26,6 +26,7 @@ import {
 } from "@/lib/format";
 import type { PageSize } from "@/lib/pagination";
 import { useTableViewMode } from "@/lib/use-table-view-mode";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import { ColumnSearch } from "./column-search";
@@ -315,12 +316,13 @@ export function MasternodesTable({
       className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2 id={headingId} className="text-xl font-extrabold">
-          Masternodes{" "}
-          <span className="text-muted-foreground">
-            {failed ? "—" : metricNumber(nodes.length, 0)}
-          </span>
-        </h2>
+        <TableHeading
+          id={headingId}
+          label="Masternodes"
+          count={
+            failed || (fetching && !allNodes.length) ? undefined : nodes.length
+          }
+        />
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {activeFilters.map((filter) => (
             <button

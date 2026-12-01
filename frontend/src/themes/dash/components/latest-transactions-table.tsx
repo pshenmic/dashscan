@@ -6,6 +6,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { ApiTransaction } from "@/lib/api/types";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { transactionAmount } from "@/themes/dash/lib/transaction-metrics";
 import { BlockAge } from "./block-age";
 import { ColumnLabel } from "./column-label";
@@ -96,18 +97,25 @@ const columns: ColumnDef<ApiTransaction>[] = [
 
 export function LatestTransactionsTable({
   rows,
+  total,
   busy,
   error,
   onRetry,
 }: {
   rows: ApiTransaction[];
+  total?: number;
   busy: boolean;
   error: boolean;
   onRetry: () => void;
 }) {
   return (
     <div className="min-w-0 rounded-3xl dash-home-panel p-4 sm:p-6">
-      <h3 className="text-2xl font-medium leading-[1.1]">Transaction List</h3>
+      <TableHeading
+        as="h3"
+        label="Transaction List"
+        count={total}
+        countTitle="Estimated total indexed transactions"
+      />
       <p className="mt-2 text-sm font-medium leading-[1.1] text-muted-foreground">
         Latest indexed transactions · updates every 30 seconds
       </p>

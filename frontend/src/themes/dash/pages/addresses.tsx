@@ -18,6 +18,7 @@ import { AddressesOverview } from "@/themes/dash/components/addresses-overview";
 import { AddressesTable } from "@/themes/dash/components/addresses-table";
 import { LoadMore } from "@/themes/dash/components/load-more";
 import { Pagination } from "@/themes/dash/components/pagination";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 
 export default function AddressesPage() {
@@ -137,12 +138,19 @@ function AddressList() {
         className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-          <h2
+          <TableHeading
             id={titleId}
-            className="text-sm font-medium text-muted-foreground"
-          >
-            {address ? "Address search" : "Addresses by balance"}
-          </h2>
+            label={address ? "Address search" : "Addresses by balance"}
+            count={
+              address
+                ? detail.isSuccess
+                  ? rows.length
+                  : undefined
+                : query.isPlaceholderData
+                  ? undefined
+                  : total
+            }
+          />
           {address ? (
             <button
               type="button"

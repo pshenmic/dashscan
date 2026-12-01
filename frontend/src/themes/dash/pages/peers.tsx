@@ -24,6 +24,7 @@ import { LoadMore } from "@/themes/dash/components/load-more";
 import { Pagination } from "@/themes/dash/components/pagination";
 import { PeerMapDetails } from "@/themes/dash/components/peer-map-details";
 import { PeersTable } from "@/themes/dash/components/peers-table";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import {
   peerClientLabel,
@@ -271,13 +272,15 @@ export default function PeersListPage() {
           className="relative z-10 min-w-0 rounded-3xl bg-card p-4 sm:p-6"
         >
           <header className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="dash-heading-page flex flex-wrap items-baseline gap-x-[0.25em] sm:dash-heading-hero">
-              <span className="font-extrabold text-brand">Peers</span>{" "}
-              <span className="tabular-nums">
-                {allPeers && hasFilters ? `${formatNumber(total)} of ` : ""}
-                {allPeers ? formatNumber(allPeers.length) : "—"}
-              </span>
-            </h1>
+            <TableHeading as="h1"
+              label="Peers"
+              count={allPeers ? total : undefined}
+              countTitle={
+                allPeers && hasFilters
+                  ? `Matching peers out of ${formatNumber(allPeers.length)}`
+                  : undefined
+              }
+            />
             {hasFilters && (
               <fieldset
                 aria-label="Active filters"

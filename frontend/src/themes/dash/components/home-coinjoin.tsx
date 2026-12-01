@@ -6,6 +6,7 @@ import { transactionsBreakdown24hQueryOptions } from "@/lib/api/stats";
 import { transactionsQueryOptions } from "@/lib/api/transactions";
 import { appStore } from "@/lib/store";
 import { DAY_MS } from "@/lib/time";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import {
   percentageChange,
   useHistoryRange,
@@ -86,7 +87,11 @@ export function HomeCoinJoin() {
       </div>
       <div className="dash-home-panel flex min-w-0 flex-col gap-6 self-stretch rounded-3xl p-6 xl:order-1 xl:min-h-[316px]">
         <div>
-          <h3 className="dash-heading-section">Recent CoinJoin</h3>
+          <TableHeading
+            as="h3"
+            label="Recent CoinJoin"
+            count={transactions.data?.pagination.total}
+          />
         </div>
         {transactions.isPending ? (
           <output className="text-sm text-muted-foreground">

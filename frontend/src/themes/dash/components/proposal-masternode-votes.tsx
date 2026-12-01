@@ -15,7 +15,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import type { ApiProposalVote, ApiVoteOutcome } from "@/lib/api/types";
-import { formatNumber } from "@/lib/format";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { BlockAge } from "./block-age";
 import { CopyButton } from "./copy-button";
 import { GovernanceTable } from "./governance-table";
@@ -199,14 +199,10 @@ export function ProposalMasternodeVotes({
           columns={columns}
           caption={title}
           controls={
-            <h2 className="text-sm font-medium">
-              {title}
-              {votes != null && (
-                <span className="ml-2 text-muted-foreground tabular-nums">
-                  {formatNumber(rows.length)}
-                </span>
-              )}
-            </h2>
+            <TableHeading
+              label={title}
+              count={votes == null ? undefined : rows.length}
+            />
           }
           growColumn="masternode"
           storageKey="proposal-votes"

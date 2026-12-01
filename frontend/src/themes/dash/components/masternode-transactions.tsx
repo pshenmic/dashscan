@@ -21,6 +21,7 @@ import {
   type TableViewMode,
   useTableViewMode,
 } from "@/lib/use-table-view-mode";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import {
   metricBytes,
@@ -154,20 +155,16 @@ export function MasternodeTransactions({
       className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2
+        <TableHeading
           id={titleId}
-          className="flex items-center gap-2 text-xl font-extrabold"
-        >
-          <ColumnLabel
-            label="Related transactions"
-            description="Transactions involving the masternode’s current owner, voting, collateral or payout addresses."
-          />
-          {total != null && total >= 0 && (
-            <span className="tabular-nums text-muted-foreground">
-              {metricNumber(total, 0)}
-            </span>
-          )}
-        </h2>
+          label={
+            <ColumnLabel
+              label="Related transactions"
+              description="Transactions involving the masternode’s current owner, voting, collateral or payout addresses."
+            />
+          }
+          count={total}
+        />
         <TableViewToggle
           value={mode}
           onChange={changeMode}

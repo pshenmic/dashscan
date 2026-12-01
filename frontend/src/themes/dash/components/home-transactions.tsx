@@ -231,6 +231,7 @@ export function HomeTransactions() {
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2.7fr)_minmax(0,1fr)]">
         <LatestTransactionsTable
+          total={total}
           rows={rows}
           busy={transactions.isFetching}
           error={transactions.isError}

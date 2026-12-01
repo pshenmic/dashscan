@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { masternodeVotesQueryOptions } from "@/lib/api/masternodes";
 import type { ApiProposalVote } from "@/lib/api/types";
 import type { Network } from "@/lib/store";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { BlockAge } from "./block-age";
 import { CopyButton } from "./copy-button";
 import { DataTable } from "./data-table";
@@ -105,7 +106,7 @@ export function MasternodeVotes({
       aria-label="DAO votes"
       className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
-      <h2 className="mb-4 text-xl font-extrabold">DAO votes</h2>
+      <TableHeading className="mb-4" label="DAO votes" count={sorted.length} />
       {query.isError && (
         <p role="alert" className="mb-3 text-sm text-destructive">
           Could not load votes.{" "}

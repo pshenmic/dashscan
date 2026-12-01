@@ -30,6 +30,7 @@ import { HomeMapSurface } from "./home-map-surface";
 import { HomeMasternodeMap } from "./home-masternode-map";
 import { HomeMasternodesTable } from "./home-masternodes-table";
 import { InfoPopover } from "./info-popover";
+import { TableHeading } from "./table-heading";
 
 export function HomeMasternodes() {
   const network = useStore(appStore, (state) => state.network);
@@ -146,28 +147,25 @@ function MasternodesSection({ network }: { network: Network }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-2">
-              <h3 id={nodesTitleId} className="dash-heading-section">
-                <InfoPopover label="About masternodes" trigger="Masternodes">
-                  Locations are estimated from IP addresses. Nodes without
-                  coordinates appear only in the list. Country selection filters
-                  the list and highlights matching nodes on the map. Rows are
-                  ordered by last paid block, newest first.
-                </InfoPopover>
-              </h3>{" "}
-              <p
-                aria-live="polite"
-                aria-atomic="true"
-                className="whitespace-nowrap text-xl font-extrabold leading-tight tabular-nums"
+              <TableHeading
+                as="h3"
+                id={nodesTitleId}
+                count={nodes.data ? filtered.length : undefined}
+                label={
+                  <InfoPopover label="About masternodes" trigger="Masternodes">
+                    Locations are estimated from IP addresses. Nodes without
+                    coordinates appear only in the list. Country selection
+                    filters the list and highlights matching nodes on the map.
+                    Rows are ordered by last paid block, newest first.
+                  </InfoPopover>
+                }
               >
-                {number(nodes.data ? filtered.length : undefined)}{" "}
-                <span className="text-base font-medium text-muted-foreground">
-                  {selectedHashes ? (
-                    <>of {number(distribution?.total)} nodes</>
-                  ) : (
-                    "Nodes Total"
-                  )}
-                </span>
-              </p>
+                {selectedHashes && distribution?.total != null && (
+                  <span className="text-base font-medium text-muted-foreground">
+                    of {number(distribution.total)} nodes
+                  </span>
+                )}
+              </TableHeading>
             </div>
             <div className="relative w-full min-w-0 sm:w-48 sm:shrink-0">
               <label htmlFor={filterId} className="sr-only">

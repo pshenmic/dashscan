@@ -11,6 +11,7 @@ import { blockRewardQueryOptions } from "@/lib/api/blocks";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { homeBlocksQueryOptions, homeChainQueryOptions } from "@/lib/home";
 import { appStore } from "@/lib/store";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { useNewBlocks } from "@/themes/dash/hooks/use-new-blocks";
 import {
   metricBytes,
@@ -294,12 +295,12 @@ export function HomeBlocks() {
         <div className="min-w-0 rounded-3xl dash-home-panel p-4 sm:p-6">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h3 className="text-2xl font-medium leading-[1.1]">Block List</h3>
-              {indexedBlocks != null && indexedBlocks >= 0 && (
-                <span className="text-sm tabular-nums text-muted-foreground">
-                  ≈ {metricNumber(indexedBlocks, 0)} indexed blocks
-                </span>
-              )}
+              <TableHeading
+                as="h3"
+                label="Block List"
+                count={indexedBlocks}
+                countTitle="Estimated total indexed blocks"
+              />
             </div>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground">
               {averageTransactions != null && (

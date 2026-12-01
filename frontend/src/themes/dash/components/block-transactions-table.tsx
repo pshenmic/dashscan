@@ -23,12 +23,9 @@ import {
   type TableViewMode,
   useTableViewMode,
 } from "@/lib/use-table-view-mode";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
-import {
-  metricBytes,
-  metricDuffs,
-  metricNumber,
-} from "@/themes/dash/lib/home-metrics";
+import { metricBytes, metricDuffs } from "@/themes/dash/lib/home-metrics";
 import { ColumnSearch } from "./column-search";
 import { DataTable } from "./data-table";
 import { IdentifierLink } from "./identifier-link";
@@ -176,18 +173,21 @@ export function BlockTransactionsTable({
       className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2
+        <TableHeading
           id={`${inputId}-heading`}
-          className="flex items-center gap-2 text-xl font-extrabold"
+          label="Transactions"
+          count={
+            searching
+              ? lookup.isSuccess
+                ? rows.length
+                : undefined
+              : block.txCount
+          }
         >
-          Transactions{" "}
-          <span className="text-muted-foreground">
-            {metricNumber(block.txCount, 0)}
-          </span>
           <output className="sr-only">
             {activeQuery.isFetching ? "Updating transactions…" : ""}
           </output>
-        </h2>
+        </TableHeading>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {hash && (
             <button

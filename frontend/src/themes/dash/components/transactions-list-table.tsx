@@ -34,6 +34,7 @@ import {
   type TableViewMode,
   useTableViewMode,
 } from "@/lib/use-table-view-mode";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import {
   newRowHashes,
   refreshListHead,
@@ -454,27 +455,20 @@ export function TransactionsListTable({
       className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
       <div className="relative mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2
+        <TableHeading
           id={titleId}
-          className="flex items-center gap-2 text-xl font-extrabold"
+          label="Transactions"
+          count={query.isPlaceholderData ? undefined : resultCount}
+          countTitle={
+            estimated
+              ? "Estimated total indexed transactions"
+              : "Matching transactions"
+          }
         >
-          Transactions{" "}
-          {resultCount != null && resultCount >= 0 && (
-            <span
-              className="text-muted-foreground tabular-nums"
-              title={
-                estimated
-                  ? "Estimated total indexed transactions"
-                  : "Matching transactions"
-              }
-            >
-              {metricNumber(resultCount, 0)}
-            </span>
-          )}
           <output className="sr-only">
             {isFetching ? "Updating transactions…" : ""}
           </output>
-        </h2>
+        </TableHeading>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {filters.map((filter) => (
             <button

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { ApiGovernanceObject } from "@/lib/api/types";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { TableHeading } from "@/themes/dash/components/table-heading";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import { DaoHint } from "./dao-hint";
 import { FormattedAmount } from "./formatted-amount";
@@ -181,24 +182,28 @@ export function DaoProposalsTable({
   return (
     <div className="flex min-h-[528px] min-w-0 flex-col gap-6 rounded-3xl dash-home-panel p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <h3 className="dash-heading-section">
-          <InfoPopover
-            label="About proposal statuses"
-            trigger="Budget Proposals"
-          >
-            Check marks indicate the vote threshold has been reached, not that a
-            payout has occurred. A dash means the threshold has not yet been
-            reached, not that the proposal was rejected. This list shows active
-            payment periods, not just proposals eligible for the next
-            superblock. Dates are shown in UTC.
-          </InfoPopover>
-        </h3>
+        <TableHeading
+          as="h3"
+          count={loading || error ? undefined : rows.length}
+          label={
+            <InfoPopover
+              label="About proposal statuses"
+              trigger="Budget Proposals"
+            >
+              Check marks indicate the vote threshold has been reached, not that
+              a payout has occurred. A dash means the threshold has not yet been
+              reached, not that the proposal was rejected. This list shows
+              active payment periods, not just proposals eligible for the next
+              superblock. Dates are shown in UTC.
+            </InfoPopover>
+          }
+        />
         <p className="dash-body-compact whitespace-nowrap text-muted-foreground">
           {loading
             ? "Loading…"
             : error
               ? "Data unavailable"
-              : `${metricNumber(rows.length, 0)} active proposals`}
+              : "Active proposals"}
         </p>
       </div>
       {proposalState || (
