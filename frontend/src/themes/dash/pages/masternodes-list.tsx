@@ -1,29 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { allMasternodesQueryOptions } from "@/lib/api/masternodes";
 import type { PageSize } from "@/lib/pagination";
 import { appStore, type Network } from "@/lib/store";
-import { InfoPopover } from "@/themes/dash/components/info-popover";
-import { MasternodesOverview } from "@/themes/dash/components/masternodes-overview";
+import { HomeMasternodeMap } from "@/themes/dash/components/home-masternode-map";
 import {
   type MasternodeFilters,
   MasternodesTable,
 } from "@/themes/dash/components/masternodes-table";
-import { PageHeading } from "@/themes/dash/components/page-heading";
 import { SkeletonBar } from "@/themes/dash/components/skeleton";
-import { metricNumber } from "@/themes/dash/lib/home-metrics";
-import {
-  masternodeCountry,
-  masternodeDistribution,
-} from "@/themes/dash/lib/masternode-metrics";
+import { PageHeading } from "@/themes/dash/components/page-heading";
+import { masternodeCountry } from "@/themes/dash/lib/masternode-metrics";
 
-const MasternodeMap = lazy(() =>
-  import("@/themes/dash/components/home-masternode-map").then((module) => ({
-    default: module.HomeMasternodeMap,
-  })),
-);
 const emptyFilters: MasternodeFilters = {
   country: "all",
   ip: "",
@@ -57,7 +47,6 @@ function MasternodesList({
   const [group, setGroup] = useState<Set<string> | null>(null);
   const [filters, setFilters] = useState<MasternodeFilters>(emptyFilters);
   const nodes = query.data;
-  const distribution = useMemo(() => masternodeDistribution(nodes), [nodes]);
   const { country } = filters;
   const filtered = useMemo(
     () =>
@@ -84,8 +73,6 @@ function MasternodesList({
     () => (hasFilters ? new Set(filtered.map((node) => node.proTxHash)) : null),
     [hasFilters, filtered],
   );
-  const enabled = nodes?.filter((node) => node.status === "ENABLED").length;
-  const banned = nodes?.filter((node) => node.status === "POSE_BANNED").length;
   const resetPage = () => {
     if (page !== 1)
       void navigate({ search: { page: 1, limit }, resetScroll: false });
@@ -109,21 +96,9 @@ function MasternodesList({
     setGroup(selected);
     resetPage();
   };
-  const count = (value: number | undefined) =>
-    query.isPending ? (
-      <SkeletonBar className="inline-block w-12" />
-    ) : (
-      metricNumber(value, 0)
-    );
-
-  const collateral =
-    distribution &&
-    distribution.regular + distribution.evo === distribution.total
-      ? distribution.regular * 1_000 + distribution.evo * 4_000
-      : undefined;
 
   return (
-    <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-12">
+    <main className="mx-auto max-w-[1440px] isolate flex flex-col gap-6 px-4 pb-12 pt-6 sm:px-8 sm:pt-8">
       {query.isError && (
         <div
           role="alert"
@@ -143,95 +118,35 @@ function MasternodesList({
           </button>
         </div>
       )}
-      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <div className="flex min-w-0 flex-col gap-5 xl:row-span-2 xl:grid xl:grid-rows-subgrid">
-          <PageHeading label="Masternodes">Stats</PageHeading>
-          <div className="relative pt-3">
-            <dl className="absolute left-1/2 top-3 z-10 flex w-max max-w-full -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-xl dash-home-panel px-3 py-1 text-sm">
-              <dt className="text-muted-foreground">
-                <InfoPopover
-                  label="About masternode collateral"
-                  trigger="Collateral"
-                >
-                  Registered nodes across all statuses: 1 000 DASH per regular
-                  masternode and 4 000 DASH per Evonode.
-                </InfoPopover>
-              </dt>
-              <dd className="whitespace-nowrap font-semibold tabular-nums">
-                {count(collateral)} DASH
-              </dd>
-            </dl>
-            <MasternodesOverview network={network} />
+      <section
+        aria-label="Masternode locations"
+        className="relative isolate overflow-x-clip overflow-y-visible pt-[max(1rem,calc(15%_-_6.5rem))]"
+      >
+        <PageHeading
+          label="Masternodes"
+          className="pointer-events-none relative z-10 sm:absolute sm:top-0 sm:left-0"
+        >
+          Stats
+        </PageHeading>
+        <div className="relative h-[207px] [&_fieldset>svg]:overflow-visible">
+          <div className="absolute inset-0" aria-busy={query.isPending}>
+            {query.isPending ? (
+              <SkeletonBar className="h-full w-full" />
+            ) : nodes ? (
+              <HomeMasternodeMap
+                nodes={nodes}
+                selectedHashes={selectedHashes}
+                onSelect={selectGroup}
+                onSelectCountry={selectCountry}
+              />
+            ) : (
+              <p className="grid h-full place-items-center text-sm text-muted-foreground">
+                Map unavailable.
+              </p>
+            )}
           </div>
         </div>
-        <section
-          aria-label="Masternode map and network statistics"
-          className="relative isolate flex min-w-0 flex-col gap-2 xl:row-span-2 xl:grid xl:grid-rows-subgrid"
-        >
-          <div className="grid content-center gap-2">
-            <div className="relative flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 whitespace-nowrap text-xs xl:relative">
-                <span className="rounded-full dash-home-panel px-3 py-2 text-muted-foreground">
-                  Banned{" "}
-                  <span className="ml-2 font-semibold text-foreground tabular-nums">
-                    {count(banned)}
-                  </span>
-                </span>
-                <span className="rounded-full dash-home-panel px-3 py-2 text-muted-foreground">
-                  Enabled{" "}
-                  <span className="ml-2 font-semibold text-foreground tabular-nums">
-                    {count(enabled)}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="ml-2 inline-block size-1.5 rounded-full bg-positive-brand"
-                  />
-                </span>
-                <dl className="pointer-events-none absolute left-0 top-full mt-2 z-10 flex flex-col items-start gap-2 text-xs">
-                  {[
-                    {
-                      label: "Masternodes",
-                      value: distribution?.regular,
-                    },
-                    { label: "Evonodes", value: distribution?.evo },
-                  ].map(({ label, value }) => (
-                    <div
-                      key={label}
-                      className="flex items-baseline gap-2 rounded-full dash-home-panel px-3 py-2"
-                    >
-                      <dt className="text-muted-foreground">{label}</dt>
-                      <dd className="font-semibold tabular-nums">
-                        {count(value)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </div>
-          </div>
-          <div className="relative">
-            <div className="relative aspect-[2/1] overflow-hidden rounded-2xl xl:absolute xl:inset-0 xl:aspect-auto xl:[container-type:size] xl:[&>fieldset]:w-[min(100%,calc(220cqh+2rem))]">
-              {nodes ? (
-                <Suspense fallback={<SkeletonBar className="h-full w-full" />}>
-                  <MasternodeMap
-                    fitHeight
-                    nodes={nodes}
-                    selectedHashes={selectedHashes}
-                    onSelect={selectGroup}
-                    onSelectCountry={selectCountry}
-                  />
-                </Suspense>
-              ) : query.isPending ? (
-                <SkeletonBar className="h-full w-full" />
-              ) : (
-                <p className="p-6 text-sm text-muted-foreground">
-                  Map unavailable.
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
-      </div>
+      </section>
       <MasternodesTable
         nodes={filtered}
         allNodes={nodes ?? []}
