@@ -209,13 +209,13 @@ export default function PeersListPage() {
   }
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 pb-12 pt-8 sm:px-8 sm:pt-12">
+    <main className="mx-auto max-w-[1440px] px-4 pb-12 pt-6 sm:px-8 sm:pt-8">
       <div className="isolate flex flex-col gap-6">
         <section
           aria-label="Peer locations"
           ref={mapRef}
           tabIndex={-1}
-          className="relative overflow-x-clip overflow-y-visible pt-[max(1rem,calc(23%_-_11rem))]"
+          className="relative overflow-x-clip overflow-y-visible pt-[max(1rem,calc(15%_-_6.5rem))]"
         >
           <PageHeading
             label="Peers"
