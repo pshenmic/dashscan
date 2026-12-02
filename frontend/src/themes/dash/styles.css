@@ -508,3 +508,29 @@ tr:has([id^="peer-address-"]:focus) {
     box-shadow: inset 3px 0 var(--accent);
   }
 }
+
+@layer base {
+  :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6)) {
+    position: relative;
+    isolation: isolate;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6))::before {
+    content: "";
+    position: absolute;
+    inset: -0.5em clamp(-1em, -2vw, -0.25em);
+    z-index: -1;
+    pointer-events: none;
+    background: var(--background);
+    mask-image: radial-gradient(ellipse closest-side, black 52%, transparent 100%);
+  }
+
+  @supports (backdrop-filter: blur(4px)) {
+    :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6))::before {
+      background: color-mix(in srgb, var(--background) 94%, transparent);
+      backdrop-filter: blur(4px);
+    }
+  }
+}
