@@ -69,7 +69,7 @@ function NavigationLinks({
     `flex min-h-10 items-center rounded-lg text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
       mobile || nested
         ? "px-4 py-3 hover:bg-secondary"
-        : "py-2 hover:text-foreground"
+        : "px-2 py-2 hover:text-foreground"
     } ${active ? "text-accent underline decoration-2 underline-offset-8" : "text-muted-foreground"}`;
 
   const items = NAV_ITEMS.map((item) => {
@@ -177,9 +177,9 @@ function NavigationLinks({
       aria-label="Main navigation"
       delayDuration={150}
       skipDelayDuration={300}
-      className="relative hidden @min-[50rem]/header:block"
+      className="relative hidden min-w-0 flex-1 justify-center @min-[50rem]/header:flex"
     >
-      <NavigationMenu.List className="flex list-none items-center gap-6 whitespace-nowrap min-[1400px]:gap-10">
+      <NavigationMenu.List className="flex list-none items-center gap-[clamp(0.5rem,2cqw,2rem)] whitespace-nowrap">
         {items}
       </NavigationMenu.List>
     </NavigationMenu.Root>
@@ -228,29 +228,27 @@ export default function Header() {
       }}
       className="dash-header @container/header sticky top-0 z-40 mx-auto flex min-h-16 w-full max-w-[1440px] items-center justify-between gap-4 rounded-b-3xl border-x border-b border-border bg-card px-4 py-3 sm:min-h-[72px] sm:px-8"
     >
-      <div className="flex min-w-0 items-center gap-8 min-[1400px]:gap-[95px]">
-        <Link
-          to="/"
-          aria-label="DashScan home"
-          className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <img
-            src="/images/home/logo-light.svg"
-            alt="DashScan"
-            width="154"
-            height="24"
-            className="h-6 w-[130px] sm:w-[154px] dark:hidden"
-          />
-          <img
-            src="/images/home/logo-dark.svg"
-            alt="DashScan"
-            width="154"
-            height="24"
-            className="hidden h-6 w-[130px] sm:w-[154px] dark:block"
-          />
-        </Link>
-        <NavigationLinks onOpenChange={setNavigationOpen} />
-      </div>
+      <Link
+        to="/"
+        aria-label="DashScan home"
+        className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <img
+          src="/images/home/logo-light.svg"
+          alt="DashScan"
+          width="154"
+          height="24"
+          className="h-6 w-[130px] sm:w-[154px] dark:hidden"
+        />
+        <img
+          src="/images/home/logo-dark.svg"
+          alt="DashScan"
+          width="154"
+          height="24"
+          className="hidden h-6 w-[130px] sm:w-[154px] dark:block"
+        />
+      </Link>
+      <NavigationLinks onOpenChange={setNavigationOpen} />
       <div className="flex shrink-0 items-center gap-2">
         <HeaderSearch mode={searchMode} onModeChange={setSearchMode} />
         <ColorModeToggle />
