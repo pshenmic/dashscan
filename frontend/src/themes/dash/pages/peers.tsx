@@ -232,7 +232,7 @@ export default function PeersListPage() {
                 <HomeNodeMap
                   key={network}
                   nodes={mapPeers}
-                  getAvailability={peerAvailable}
+                  getStatusMatch={peerAvailable}
                   focusLocation={target ?? undefined}
                   selectedHashes={highlighted ?? selectedIds}
                   onClearHighlight={() => {

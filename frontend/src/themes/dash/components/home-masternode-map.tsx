@@ -24,18 +24,13 @@ import type { ApiMasternode } from "@/lib/api/types";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import {
   masternodeCountries,
-  masternodeDistribution,
+  masternodeLocation,
 } from "@/themes/dash/lib/masternode-metrics";
 
 const initialCenter: [number, number] = [0, 25];
-const worldCenter: [number, number] = [0, 0];
 
 function getMasternodeId(node: ApiMasternode) {
   return node.proTxHash;
-}
-
-function getMasternodeLocation(node: ApiMasternode) {
-  return masternodeDistribution([node])?.locations[0];
 }
 
 function FixedSizeMarker({ children }: { children: ReactNode }) {
@@ -43,14 +38,20 @@ function FixedSizeMarker({ children }: { children: ReactNode }) {
   return <g transform={`scale(${1 / zoom})`}>{children}</g>;
 }
 
+function isPoSeBanned(node: ApiMasternode) {
+  if (node.status === "POSE_BANNED") return true;
+  if (node.status === "ENABLED") return false;
+  return null;
+}
+
 export function HomeMasternodeMap({
-  fitHeight,
+  showBans = false,
   nodes,
   onSelect,
   selectedHashes,
   onSelectCountry,
 }: {
-  fitHeight?: boolean;
+  showBans?: boolean;
   nodes: ApiMasternode[];
   onSelect: (hashes: string[]) => void;
   selectedHashes: Set<string> | null;
@@ -58,23 +59,24 @@ export function HomeMasternodeMap({
 }) {
   return (
     <HomeNodeMap
-      fitHeight={fitHeight}
       nodes={nodes}
+      markerStatus={showBans ? "banned" : undefined}
+      getStatusMatch={showBans ? isPoSeBanned : undefined}
       onSelect={onSelect}
       selectedHashes={selectedHashes}
       onSelectCountry={onSelectCountry}
       label="masternodes"
       getId={getMasternodeId}
-      getLocation={getMasternodeLocation}
+      getLocation={masternodeLocation}
       getCountries={masternodeCountries}
     />
   );
 }
 
 export function HomeNodeMap<Node>({
-  fitHeight = false,
+  markerStatus = "available",
   renderDetails,
-  getAvailability,
+  getStatusMatch,
   focusLocation,
   onClearHighlight,
   nodes,
@@ -86,14 +88,14 @@ export function HomeNodeMap<Node>({
   getLocation,
   getCountries,
 }: {
-  fitHeight?: boolean;
+  markerStatus?: "available" | "banned";
   renderDetails?: (
     nodes: Node[],
     close: (afterClose?: () => void) => void,
   ) => ReactNode;
   focusLocation?: { lat: number; lng: number };
   onClearHighlight?: () => void;
-  getAvailability?: (node: Node) => boolean;
+  getStatusMatch?: (node: Node) => boolean | null;
   nodes: Node[];
   onSelect?: (ids: string[]) => void;
   selectedHashes?: Set<string> | null;
@@ -106,11 +108,10 @@ export function HomeNodeMap<Node>({
   ) => { code: string; name: string; nodes: Node[] }[];
 }) {
   const container = useRef<HTMLFieldSetElement>(null);
-  const [{ width, height }, setSize] = useState({ width: 742, height: 207 });
-  const defaultCenter = fitHeight ? worldCenter : initialCenter;
+  const [width, setWidth] = useState(742);
   const afterDetailsClose = useRef<(() => void) | undefined>(undefined);
   const [position, setPosition] = useState({
-    coordinates: defaultCenter,
+    coordinates: initialCenter,
     zoom: 1,
   });
   const [active, setActive] = useState<string | null>(null);
@@ -125,27 +126,27 @@ export function HomeNodeMap<Node>({
   useEffect(() => {
     if (!container.current) return;
     const observer = new ResizeObserver(([entry]) => {
-      const width = Math.max(1, entry.contentRect.width);
-      const height = fitHeight ? Math.max(1, entry.contentRect.height) : 207;
-      setSize((size) =>
-        size.width === width && size.height === height
-          ? size
-          : { width, height },
-      );
+      setWidth(Math.max(1, entry.contentRect.width));
     });
     observer.observe(container.current);
     return () => observer.disconnect();
-  }, [fitHeight]);
+  }, []);
   const index = useMemo(() => {
-    const cluster = new Supercluster<{ node: Node }, { available: number }>({
+    type StatusCounts = { matched: number; other: number };
+    const cluster = new Supercluster<{ node: Node }, StatusCounts>({
       radius: 48,
       maxZoom: 16,
-      ...(getAvailability && {
-        map: ({ node }: { node: Node }) => ({
-          available: Number(getAvailability(node)),
-        }),
-        reduce: (sum: { available: number }, next: { available: number }) => {
-          sum.available += next.available;
+      ...(getStatusMatch && {
+        map: ({ node }: { node: Node }) => {
+          const status = getStatusMatch(node);
+          return {
+            matched: Number(status === true),
+            other: Number(status === null),
+          };
+        },
+        reduce: (sum: StatusCounts, next: StatusCounts) => {
+          sum.matched += next.matched;
+          sum.other += next.other;
         },
       }),
     });
@@ -167,7 +168,7 @@ export function HomeNodeMap<Node>({
       }),
     );
     return cluster;
-  }, [nodes, getLocation, getAvailability]);
+  }, [nodes, getLocation, getStatusMatch]);
   const zoomLevel = Math.max(
     0,
     Math.min(16, Math.floor(Math.log2((width * position.zoom) / 512))),
@@ -192,11 +193,11 @@ export function HomeNodeMap<Node>({
     >
       <ComposableMap
         width={width}
-        height={fitHeight ? Math.min(height, width / 2) : height}
-        preserveAspectRatio={fitHeight ? "xMidYMin meet" : "xMidYMid meet"}
+        height={207}
+        preserveAspectRatio="xMidYMid meet"
         projection="geoEqualEarth"
         projectionConfig={{
-          scale: fitHeight ? Math.min(width / 5.5, height / 2.7) : width / 5.8,
+          scale: width / 5.8,
         }}
         className="h-full w-full"
         role="group"
@@ -257,14 +258,14 @@ export function HomeNodeMap<Node>({
           if (["+", "=", "-", "0"].includes(event.key)) {
             event.preventDefault();
             if (event.key === "0") {
-              setPosition({ coordinates: defaultCenter, zoom: 1 });
+              setPosition({ coordinates: initialCenter, zoom: 1 });
               setActive(null);
             } else changeZoom(event.key === "-" ? 0.5 : 2);
           }
         }}
       >
         <ZoomableGroup
-          key={`${width}:${height}`}
+          key={width}
           center={position.coordinates}
           zoom={position.zoom}
           minZoom={0.6}
@@ -320,19 +321,28 @@ export function HomeNodeMap<Node>({
               "point_count" in feature.properties
                 ? feature.properties.point_count
                 : 1;
-            const available = getAvailability
+            const matched = getStatusMatch
               ? "cluster_id" in feature.properties
-                ? feature.properties.available
-                : Number(getAvailability(feature.properties.node))
+                ? feature.properties.matched
+                : Number(getStatusMatch(feature.properties.node))
               : null;
+            const banned = markerStatus === "banned";
+            const other = !banned
+              ? 0
+              : "cluster_id" in feature.properties
+                ? feature.properties.other
+                : Number(getStatusMatch?.(feature.properties.node) === null);
+            const enabled = banned ? count - (matched ?? 0) - other : 0;
             const statusLabel =
-              available === null
+              matched === null
                 ? ""
-                : count === 1
-                  ? available
-                    ? "Available"
-                    : "Unconfirmed"
-                  : `${metricNumber(available, 0)} available · ${metricNumber(count - available, 0)} unconfirmed`;
+                : banned
+                  ? `${metricNumber(matched, 0)} PoSe-banned · ${metricNumber(enabled, 0)} enabled${other ? ` · ${metricNumber(other, 0)} other` : ""}`
+                  : count === 1
+                    ? matched
+                      ? "Available"
+                      : "Unconfirmed"
+                    : `${metricNumber(matched, 0)} available · ${metricNumber(count - matched, 0)} unconfirmed`;
             const matching = selectedHashes
               ? members.filter((node) => selectedHashes.has(getId(node))).length
               : 0;
@@ -369,12 +379,11 @@ export function HomeNodeMap<Node>({
                           aria-label={`${renderDetails && count === 1 ? "Inspect peer" : `Inspect group of ${metricNumber(count, 0)} ${label}`}${statusLabel ? `; ${statusLabel}` : ""}${selectedHashes ? `; ${metricNumber(matching, 0)} match the filter` : ""}`}
                           title={statusLabel || undefined}
                           style={
-                            available === null || count === 1
+                            matched === null
                               ? undefined
                               : ({
-                                  "--peer-share": `${(100 * available) / count}%`,
-                                  background:
-                                    "conic-gradient(var(--success) var(--peer-share), var(--peer-map-track) 0)",
+                                  "--green-start": `${banned ? (100 * matched) / count : 0}%`,
+                                  "--green-end": `${(100 * (matched + enabled)) / count}%`,
                                 } as CSSProperties)
                           }
                           data-filter-match={
@@ -383,30 +392,26 @@ export function HomeNodeMap<Node>({
                           data-located={
                             focusLocation && matching > 0 ? true : undefined
                           }
-                          data-peer-marker={getAvailability ? true : undefined}
-                          data-peer-pulse={available ? true : undefined}
-                          className={`flex size-11 items-center justify-center rounded-full text-xs font-extrabold tabular-nums focus-visible:outline-2 focus-visible:outline-ring data-[filter-match=false]:opacity-40 ${available === null ? "border-[5px] border-brand/20 bg-action-solid bg-clip-padding text-primary-foreground hover:bg-action-solid" : "text-foreground"} ${active === key || matching > 0 ? "ring-2 ring-brand shadow-md shadow-brand/25" : available !== null && count === 1 ? "" : "shadow-sm"}`}
+                          data-marker-status={
+                            getStatusMatch ? markerStatus : undefined
+                          }
+                          data-peer-marker={getStatusMatch ? true : undefined}
+                          data-peer-pulse={
+                            (banned ? enabled : matched) ? true : undefined
+                          }
+                          className={`flex size-11 items-center justify-center rounded-full text-xs font-extrabold tabular-nums focus-visible:outline-2 focus-visible:outline-ring data-[filter-match=false]:opacity-40 ${matched === null ? "border-[5px] border-brand/20 bg-action-solid bg-clip-padding text-primary-foreground hover:bg-action-solid" : "text-foreground"} ${active === key || matching > 0 ? "ring-2 ring-brand shadow-md shadow-brand/25" : matched !== null && count === 1 ? "" : "shadow-sm"}`}
                         >
-                          {available !== null && count === 1 ? (
-                            <span
-                              aria-hidden="true"
-                              className={`grid size-full place-items-center rounded-full shadow-sm ${available ? "border-2 border-card bg-success text-success-foreground" : "border-[3px] border-muted-foreground bg-card"}`}
-                            >
-                              {count}
-                            </span>
-                          ) : (
-                            <span
-                              className={
-                                available !== null
-                                  ? "grid size-8 place-items-center rounded-full bg-card"
-                                  : undefined
-                              }
-                            >
-                              {count > 999
-                                ? `${Math.floor(count / 1000)}k+`
-                                : metricNumber(count, 0)}
-                            </span>
-                          )}
+                          <span
+                            className={
+                              matched !== null
+                                ? "grid size-9 place-items-center rounded-full bg-card"
+                                : undefined
+                            }
+                          >
+                            {!banned && count > 999
+                              ? `${Math.floor(count / 1000)}k+`
+                              : metricNumber(count, 0)}
+                          </span>
                         </button>
                       </PopoverTrigger>
                       {renderDetails ? (
@@ -440,6 +445,9 @@ export function HomeNodeMap<Node>({
                           <p className="mt-1 text-xs text-muted-foreground">
                             Geographic group · approximate IP locations
                           </p>
+                          {banned && (
+                            <p className="mt-1 text-xs">{statusLabel}</p>
+                          )}
                           {selectedHashes && (
                             <p className="mt-2 text-xs text-accent">
                               {metricNumber(matching, 0)} of{" "}

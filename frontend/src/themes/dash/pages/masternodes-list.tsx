@@ -134,6 +134,7 @@ function MasternodesList({
               <SkeletonBar className="h-full w-full" />
             ) : nodes ? (
               <HomeMasternodeMap
+                showBans
                 nodes={nodes}
                 selectedHashes={selectedHashes}
                 onSelect={selectGroup}

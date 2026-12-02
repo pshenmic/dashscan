@@ -40,6 +40,18 @@ export function masternodeCountries(nodes: ApiMasternode[] | undefined) {
     );
 }
 
+export function masternodeLocation(node: ApiMasternode) {
+  const lat = node.geoIpInfo?.latitude;
+  const lng = node.geoIpInfo?.longitude;
+  if (
+    typeof lat === "number" &&
+    Math.abs(lat) <= 90 &&
+    typeof lng === "number" &&
+    Math.abs(lng) <= 180
+  )
+    return { lat, lng };
+}
+
 export function masternodeDistribution(nodes: ApiMasternode[] | undefined) {
   if (!nodes) return null;
   const locations = new Map<
@@ -53,17 +65,9 @@ export function masternodeDistribution(nodes: ApiMasternode[] | undefined) {
     const type = node.type.toLowerCase();
     if (type === "regular") regular += 1;
     if (["evo", "evolution", "highperformance"].includes(type)) evo += 1;
-    const lat = node.geoIpInfo?.latitude;
-    const lng = node.geoIpInfo?.longitude;
-    if (
-      typeof lat !== "number" ||
-      typeof lng !== "number" ||
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lng) ||
-      Math.abs(lat) > 90 ||
-      Math.abs(lng) > 180
-    )
-      continue;
+    const coordinates = masternodeLocation(node);
+    if (!coordinates) continue;
+    const { lat, lng } = coordinates;
     located += 1;
     const key = `${lat},${lng}`;
     const location = locations.get(key);

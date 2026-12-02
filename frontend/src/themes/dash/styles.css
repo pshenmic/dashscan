@@ -179,8 +179,13 @@ tr:has([id^="peer-address-"]:focus) {
   }
 }
 
+[data-peer-marker] {
+  background: conic-gradient(var(--destructive) var(--green-start), var(--positive-brand) 0 var(--green-end), var(--peer-map-track) 0);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  [data-peer-marker][data-located]::after {
+  [data-peer-marker][data-located]::after,
+  [data-marker-status="banned"][data-state="open"]::after {
     content: "";
     position: absolute;
     inset: -3px;
@@ -196,9 +201,9 @@ tr:has([id^="peer-address-"]:focus) {
     content: "";
     position: absolute;
     inset: -2px;
-    border: 2px solid var(--success);
+    border: 2px solid var(--positive-brand);
     border-radius: 50%;
-    mask-image: conic-gradient(black var(--peer-share, 100%), transparent 0);
+    mask-image: conic-gradient(transparent var(--green-start), black 0 var(--green-end), transparent 0);
     pointer-events: none;
     animation: dash-peer-pulse 2.8s ease-out infinite;
   }
