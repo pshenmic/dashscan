@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useStore } from "@tanstack/react-store";
-import { LoaderCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { countryName } from "@/components/explorer/geo/iso-codes";
 import {
@@ -21,6 +21,7 @@ import { appStore } from "@/lib/store";
 import { useTableViewMode } from "@/lib/use-table-view-mode";
 import { HomeNodeMap } from "@/themes/dash/components/home-masternode-map";
 import { LoadMore } from "@/themes/dash/components/load-more";
+import { NodeMapLegend } from "@/themes/dash/components/node-map-legend";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { Pagination } from "@/themes/dash/components/pagination";
 import { PeerMapDetails } from "@/themes/dash/components/peer-map-details";
@@ -208,6 +209,7 @@ export default function PeersListPage() {
     });
   }
 
+  const hasLocations = mapPeers.some(peerLocation);
   return (
     <main className="mx-auto max-w-[1440px] px-4 pb-12 pt-6 sm:px-8 sm:pt-8">
       <div className="isolate flex flex-col gap-6">
@@ -228,7 +230,7 @@ export default function PeersListPage() {
               aria-busy={loadingPeerLocations}
               className="absolute inset-0 [&_fieldset>svg]:overflow-visible"
             >
-              {loadingPeerLocations || mapPeers.some(peerLocation) ? (
+              {loadingPeerLocations || hasLocations ? (
                 <HomeNodeMap
                   key={network}
                   nodes={mapPeers}
@@ -260,17 +262,9 @@ export default function PeersListPage() {
                 </p>
               )}
             </div>
-            <output className="pointer-events-none absolute bottom-2 left-4 flex sm:left-6">
-              {loadingPeerLocations && (
-                <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-sm">
-                  <LoaderCircle
-                    aria-hidden="true"
-                    className="size-4 text-accent motion-safe:animate-spin"
-                  />
-                  Loading peer locations…
-                </span>
-              )}
-            </output>
+            {(loadingPeerLocations || hasLocations) && (
+              <NodeMapLegend peers loading={loadingPeerLocations} />
+            )}
           </div>
         </section>
 

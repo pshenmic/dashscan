@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { useMemo, useState } from "react";
 import { allMasternodesQueryOptions } from "@/lib/api/masternodes";
+import type { ApiMasternode } from "@/lib/api/types";
 import type { PageSize } from "@/lib/pagination";
 import { appStore, type Network } from "@/lib/store";
 import { HomeMasternodeMap } from "@/themes/dash/components/home-masternode-map";
@@ -10,10 +11,14 @@ import {
   type MasternodeFilters,
   MasternodesTable,
 } from "@/themes/dash/components/masternodes-table";
-import { SkeletonBar } from "@/themes/dash/components/skeleton";
+import { NodeMapLegend } from "@/themes/dash/components/node-map-legend";
 import { PageHeading } from "@/themes/dash/components/page-heading";
-import { masternodeCountry } from "@/themes/dash/lib/masternode-metrics";
+import {
+  masternodeCountry,
+  masternodeLocation,
+} from "@/themes/dash/lib/masternode-metrics";
 
+const EMPTY_NODES: ApiMasternode[] = [];
 const emptyFilters: MasternodeFilters = {
   country: "all",
   ip: "",
@@ -47,6 +52,7 @@ function MasternodesList({
   const [group, setGroup] = useState<Set<string> | null>(null);
   const [filters, setFilters] = useState<MasternodeFilters>(emptyFilters);
   const nodes = query.data;
+  const hasLocations = useMemo(() => nodes?.some(masternodeLocation), [nodes]);
   const { country } = filters;
   const filtered = useMemo(
     () =>
@@ -130,22 +136,23 @@ function MasternodesList({
         </PageHeading>
         <div className="relative h-[207px] [&_fieldset>svg]:overflow-visible">
           <div className="absolute inset-0" aria-busy={query.isPending}>
-            {query.isPending ? (
-              <SkeletonBar className="h-full w-full" />
-            ) : nodes ? (
+            {query.isPending || hasLocations ? (
               <HomeMasternodeMap
                 showBans
-                nodes={nodes}
+                nodes={nodes ?? EMPTY_NODES}
                 selectedHashes={selectedHashes}
                 onSelect={selectGroup}
                 onSelectCountry={selectCountry}
               />
             ) : (
               <p className="grid h-full place-items-center text-sm text-muted-foreground">
-                Map unavailable.
+                {nodes ? "No masternode locations" : "Map unavailable"}
               </p>
             )}
           </div>
+          {(query.isPending || hasLocations) && (
+            <NodeMapLegend loading={query.isPending} />
+          )}
         </div>
       </section>
       <MasternodesTable
