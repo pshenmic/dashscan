@@ -16,24 +16,18 @@ import { HeaderSearch, type HeaderSearchMode } from "./header-search";
 import NetworkSelector from "./network-selector";
 
 const NAV_ITEMS = [
-  { to: "/", label: "Home" },
-  {
-    label: "Blockchain",
-    items: [
-      { to: "/transactions", label: "Transactions" },
-      { to: "/blocks", label: "Blocks" },
-      { to: "/addresses", label: "Addresses" },
-    ],
-  },
+  { to: "/blocks", label: "Blocks" },
+  { to: "/transactions", label: "Transactions" },
+  { to: "/dao", label: "DAO" },
   {
     label: "Network",
     items: [
       { to: "/masternodes", label: "Masternodes" },
       { to: "/peers", label: "Peers" },
+      { to: "/addresses", label: "Address rankings" },
       { to: "/dashboard", label: "Statistics" },
     ],
   },
-  { to: "/dao", label: "DAO" },
 ] as const;
 
 function isActiveRoute(pathname: string, destination: string) {
@@ -183,7 +177,7 @@ function NavigationLinks({
       aria-label="Main navigation"
       delayDuration={150}
       skipDelayDuration={300}
-      className="relative hidden @min-[76rem]/header:block"
+      className="relative hidden @min-[50rem]/header:block"
     >
       <NavigationMenu.List className="flex list-none items-center gap-6 whitespace-nowrap min-[1400px]:gap-10">
         {items}
@@ -260,7 +254,7 @@ export default function Header() {
       <div className="flex shrink-0 items-center gap-2">
         <HeaderSearch mode={searchMode} onModeChange={setSearchMode} />
         <ColorModeToggle />
-        <div className="hidden items-center gap-2 @min-[76rem]/header:flex">
+        <div className="hidden items-center gap-2 @min-[50rem]/header:flex">
           <NetworkSelector onOpenChange={setNetworkOpen} />
         </div>
         <Sheet open={open} onOpenChange={setOpen}>
@@ -268,7 +262,7 @@ export default function Header() {
             <Button
               variant="outline"
               size="icon"
-              className="size-10 rounded-xl border-input bg-transparent text-foreground shadow-none hover:bg-secondary hover:text-foreground @min-[76rem]/header:hidden dark:bg-transparent dark:hover:bg-secondary"
+              className="size-10 rounded-xl border-input bg-transparent text-foreground shadow-none hover:bg-secondary hover:text-foreground @min-[50rem]/header:hidden dark:bg-transparent dark:hover:bg-secondary"
               aria-label="Open navigation menu"
             >
               <Menu aria-hidden="true" className="size-4" />
