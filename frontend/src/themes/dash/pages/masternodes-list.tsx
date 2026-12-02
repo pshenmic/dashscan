@@ -2,13 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { lazy, Suspense, useMemo, useState } from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { allMasternodesQueryOptions } from "@/lib/api/masternodes";
 import type { PageSize } from "@/lib/pagination";
 import { appStore, type Network } from "@/lib/store";
@@ -22,7 +15,6 @@ import { PageHeading } from "@/themes/dash/components/page-heading";
 import { SkeletonBar } from "@/themes/dash/components/skeleton";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import {
-  masternodeCountries,
   masternodeCountry,
   masternodeDistribution,
 } from "@/themes/dash/lib/masternode-metrics";
@@ -33,6 +25,7 @@ const MasternodeMap = lazy(() =>
   })),
 );
 const emptyFilters: MasternodeFilters = {
+  country: "all",
   ip: "",
   hash: undefined,
   type: "all",
@@ -61,12 +54,11 @@ function MasternodesList({
     ...allMasternodesQueryOptions({ network }),
     refetchInterval: 60_000,
   });
-  const [country, setCountry] = useState("all");
   const [group, setGroup] = useState<Set<string> | null>(null);
   const [filters, setFilters] = useState<MasternodeFilters>(emptyFilters);
   const nodes = query.data;
   const distribution = useMemo(() => masternodeDistribution(nodes), [nodes]);
-  const countries = useMemo(() => masternodeCountries(nodes), [nodes]);
+  const { country } = filters;
   const filtered = useMemo(
     () =>
       (nodes ?? []).filter(
@@ -99,7 +91,7 @@ function MasternodesList({
       void navigate({ search: { page: 1, limit }, resetScroll: false });
   };
   const selectCountry = (value: string) => {
-    setCountry(value);
+    setFilters((current) => ({ ...current, country: value }));
     setGroup(null);
     resetPage();
   };
@@ -110,15 +102,11 @@ function MasternodesList({
         ?.filter((node) => selected.has(node.proTxHash))
         .map(masternodeCountry),
     );
-    setCountry(codes.size === 1 ? [...codes][0] : "all");
+    setFilters({
+      ...emptyFilters,
+      country: codes.size === 1 ? [...codes][0] : "all",
+    });
     setGroup(selected);
-    setFilters(emptyFilters);
-    resetPage();
-  };
-  const clear = () => {
-    setCountry("all");
-    setGroup(null);
-    setFilters(emptyFilters);
     resetPage();
   };
   const count = (value: number | undefined) =>
@@ -219,47 +207,6 @@ function MasternodesList({
                   ))}
                 </dl>
               </div>
-              <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">
-                <Select
-                  value={country}
-                  onValueChange={selectCountry}
-                  disabled={!nodes}
-                >
-                  <SelectTrigger
-                    aria-label="Country"
-                    className="w-48 max-w-full rounded-xl bg-card"
-                  >
-                    <SelectValue placeholder="All countries" />
-                  </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    className="max-h-72 w-[var(--radix-select-trigger-width)] rounded-xl"
-                  >
-                    <SelectItem value="all">All countries</SelectItem>
-                    {countries.map((item) => (
-                      <SelectItem
-                        key={item.code}
-                        value={item.code}
-                        textValue={item.name}
-                      >
-                        <span className="truncate">{item.name}</span>
-                        <span className="ml-2 text-muted-foreground tabular-nums">
-                          {metricNumber(item.nodes.length, 0)}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {hasFilters && (
-                  <button
-                    type="button"
-                    onClick={clear}
-                    className="rounded-lg px-2 py-1 text-xs text-accent hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    Clear filters
-                  </button>
-                )}
-              </div>
             </div>
           </div>
           <div className="relative">
@@ -293,7 +240,10 @@ function MasternodesList({
         fetching={query.isFetching}
         failed={!nodes && query.isError}
         filters={filters}
-        selectionKey={`${country}:${group ? [...group].join(",") : ""}`}
+        selectionKey={group ? [...group].join(",") : ""}
+        onClearGroup={() => {
+          selectCountry("all");
+        }}
         onFiltersChange={(value) => {
           setFilters(value);
           setGroup(null);

@@ -29,7 +29,9 @@ import { useTableViewMode } from "@/lib/use-table-view-mode";
 import { TableHeading } from "@/themes/dash/components/table-heading";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
+import { masternodeCountries } from "@/themes/dash/lib/masternode-metrics";
 import { ColumnSearch } from "./column-search";
+import { CountryCell } from "./country-cell";
 import { DataTable } from "./data-table";
 import { IdentifierLink } from "./identifier-link";
 import { LoadMore } from "./load-more";
@@ -40,6 +42,7 @@ import {
 import { Pagination } from "./pagination";
 
 export interface MasternodeFilters {
+  country: string;
   ip: string;
   hash: string | undefined;
   type: string;
@@ -116,6 +119,7 @@ export function MasternodesTable({
   failed,
   filters,
   selectionKey,
+  onClearGroup,
   onFiltersChange,
 }: {
   nodes: ApiMasternode[];
@@ -126,6 +130,7 @@ export function MasternodesTable({
   failed: boolean;
   filters: MasternodeFilters;
   selectionKey: string;
+  onClearGroup: () => void;
   onFiltersChange: (filters: MasternodeFilters) => void;
 }) {
   const navigate = useNavigate({ from: "/masternodes/" });
@@ -169,8 +174,30 @@ export function MasternodesTable({
         .map((value) => ({ value, label: getMnStatusLabel(value) })),
     [allNodes],
   );
+  const countries = useMemo(() => masternodeCountries(allNodes), [allNodes]);
+  const countryNames = useMemo(
+    () => new Map(countries.map(({ code, name }) => [code, name])),
+    [countries],
+  );
   const columns = useMemo<ColumnDef<ApiMasternode>[]>(
     () => [
+      {
+        id: "country",
+        header: () => (
+          <ColumnFilter label="Country" active={filters.country !== "all"}>
+            <FilterOptions
+              label="Country"
+              value={filters.country}
+              options={countries.map(({ code, name, nodes }) => ({
+                value: code,
+                label: `${name} · ${metricNumber(nodes.length, 0)}`,
+              }))}
+              onChange={(country) => onFiltersChange({ ...filters, country })}
+            />
+          </ColumnFilter>
+        ),
+        cell: ({ row }) => <CountryCell geo={row.original.geoIpInfo} />,
+      },
       {
         accessorKey: "address",
         header: () => (
@@ -278,7 +305,7 @@ export function MasternodesTable({
         },
       },
     ],
-    [filters, onFiltersChange, types, statuses],
+    [filters, onFiltersChange, types, statuses, countries],
   );
   const table = useReactTable({
     data: rows,
@@ -289,6 +316,12 @@ export function MasternodesTable({
     manualFiltering: true,
   });
   const activeFilters = [
+    {
+      key: "country" as const,
+      label: "Country",
+      value: countryNames.get(filters.country),
+      clear: "all",
+    },
     { key: "ip" as const, value: filters.ip, label: "IP", clear: "" },
     {
       key: "hash" as const,
@@ -313,7 +346,7 @@ export function MasternodesTable({
   return (
     <section
       aria-labelledby={headingId}
-      className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
+      className="relative z-10 min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <TableHeading
@@ -324,6 +357,16 @@ export function MasternodesTable({
           }
         />
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+          {selectionKey && (
+            <button
+              type="button"
+              onClick={onClearGroup}
+              aria-label="Clear map group"
+              className="inline-flex items-center gap-2 rounded-lg bg-action-subtle px-3 py-1 text-xs text-accent"
+            >
+              Map group <X className="size-3" aria-hidden="true" />
+            </button>
+          )}
           {activeFilters.map((filter) => (
             <button
               key={filter.key}
@@ -364,7 +407,15 @@ export function MasternodesTable({
           growColumn="proTxHash"
           caption="Masternodes matching the map and column filters"
           skeletonRows={limit}
-          skeletonWidths={["w-28", "w-52", "w-20", "w-24", "w-14", "w-24"]}
+          skeletonWidths={[
+            "w-24",
+            "w-28",
+            "w-52",
+            "w-20",
+            "w-24",
+            "w-14",
+            "w-24",
+          ]}
           emptyMessage={
             failed ? "Masternodes unavailable." : "No matching masternodes."
           }
