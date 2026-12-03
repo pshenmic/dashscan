@@ -181,7 +181,7 @@ export default function BudgetPage() {
       </PageHeading>
       <header className="grid items-center gap-4 sm:px-3 lg:grid-cols-[minmax(0,2fr)_minmax(25rem,1fr)] lg:grid-rows-[auto_auto] lg:gap-y-0 lg:px-5 lg:py-2">
         <ol
-          className="relative flex min-w-0 gap-6 overflow-x-auto px-1 py-2 lg:row-span-2 lg:grid lg:grid-cols-3 lg:grid-rows-subgrid lg:gap-y-0 lg:py-0"
+          className="relative flex min-w-0 gap-6 overflow-x-auto scrollbar-hidden px-1 py-2 lg:row-span-2 lg:grid lg:grid-cols-3 lg:grid-rows-subgrid lg:gap-y-0 lg:py-0"
           aria-label="Budget cycle"
         >
           {[
@@ -292,7 +292,7 @@ export default function BudgetPage() {
               />
             </span>
           </label>
-          <div className="mt-2 flex items-center gap-1.5 overflow-x-auto py-1">
+          <div className="mt-2 flex items-center gap-1.5 overflow-x-auto scrollbar-hidden py-1">
             <Badge variant="soft-accent" className="bg-card">
               Requested{" "}
               <strong className="tabular-nums">

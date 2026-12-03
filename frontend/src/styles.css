@@ -133,6 +133,16 @@
     0 24px 64px -12px hsla(215, 62%, 12%, 0.18);
 }
 
+@utility scrollbar-hidden {
+  @media not (forced-colors: active) {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
 @layer base {
   :root {
     --scrollbar-thumb: var(--muted-foreground);

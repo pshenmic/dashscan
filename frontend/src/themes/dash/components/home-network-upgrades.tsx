@@ -235,7 +235,7 @@ export function HomeNetworkUpgrades({ network }: { network: Network }) {
           )}
           <ul
             aria-label="Network deployments"
-            className="flex gap-6 overflow-x-auto pb-2"
+            className="flex gap-6 overflow-x-auto scrollbar-hidden pb-2"
           >
             {upgrades.map((upgrade) => (
               <li key={upgrade.id} className="group shrink-0">
