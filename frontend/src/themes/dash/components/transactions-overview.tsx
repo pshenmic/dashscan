@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ChartLine } from "lucide-react";
 import { useId, useState } from "react";
 import { useClockValue } from "@/components/render-clock";
@@ -10,7 +9,6 @@ import {
 import { homeChainQueryOptions } from "@/lib/home";
 import type { Network } from "@/lib/store";
 import { DAY_MS, utcDayStart } from "@/lib/time";
-import { getTxTypeLabel, TRANSACTION_TYPES } from "@/lib/transaction-types";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import {
   metricDuffs,
@@ -22,17 +20,10 @@ import { ChartDateRange, type ChartPeriod } from "./chart-date-range";
 import { InfoPopover } from "./info-popover";
 import { SkeletonBar } from "./skeleton";
 import { TransactionHistoryPanel } from "./transaction-history-panel";
+import { TransactionTypeCatalog } from "./transaction-type-catalog";
 
-import { TransactionTypeBadge } from "./transaction-type-badge";
-
-const specialTypes = TRANSACTION_TYPES.filter((type) => type.id !== 0);
 
 export function TransactionsOverview({ network }: { network: Network }) {
-  const navigate = useNavigate({ from: "/transactions/" });
-  const selectedType = useSearch({
-    from: "/transactions/",
-    select: (search) => search.transaction_type,
-  });
   const titleId = useId();
   const chain = useQuery(homeChainQueryOptions(network));
   const today = useClockValue(utcDayStart);
@@ -51,20 +42,6 @@ export function TransactionsOverview({ network }: { network: Network }) {
     ...transactionsBreakdown24hQueryOptions({ network }),
     refetchInterval: 60_000,
   });
-  const total = breakdown.data?.total;
-  const special = breakdown.data?.special;
-  const validComposition =
-    total != null &&
-    special != null &&
-    total >= 0 &&
-    special >= 0 &&
-    special <= total;
-  const types = validComposition
-    ? [
-        { name: getTxTypeLabel(0), count: total - special },
-        { name: "Special", count: special },
-      ]
-    : [];
   return (
     <section
       aria-labelledby={titleId}
@@ -140,91 +117,7 @@ export function TransactionsOverview({ network }: { network: Network }) {
         </dl>
       </div>
       <div className="flex min-w-0 flex-col gap-3">
-        <div className="@container">
-          <div className="flex flex-col items-start gap-2 @[32rem]:flex-row @[32rem]:items-end">
-            <div className="grid w-fit min-w-0 max-w-full shrink-0 gap-2">
-              <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <InfoPopover label="About transaction types" trigger="Types">
-                  Normal (type 0) and special (nonzero type) transactions
-                  confirmed in the last 24 hours.
-                </InfoPopover>
-                <span className="rounded-lg bg-card px-2 py-1 text-xs">
-                  24H
-                </span>
-              </h2>
-
-              <dl className="flex flex-wrap items-center gap-2 py-1 text-xs">
-                {types.map((type) => {
-                  const isSpecial = type.name === "Special";
-                  return (
-                    <div
-                      key={type.name}
-                      data-special={isSpecial}
-                      className="relative inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full border border-border bg-card px-2 py-1 @[32rem]:data-[special=true]:rounded-r-none @[32rem]:data-[special=true]:border-r-transparent"
-                    >
-                      <dt className="font-medium text-muted-foreground">
-                        {type.name}
-                      </dt>
-                      <dd className="flex items-baseline gap-1.5 font-semibold tabular-nums">
-                        {metricNumber(type.count, 0)}
-                        {total != null && total > 0 && (
-                          <span className="font-medium text-muted-foreground">
-                            {metricNumber((type.count / total) * 100, 1)}%
-                          </span>
-                        )}
-                        {isSpecial && (
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute -inset-y-px left-full z-10 hidden w-[calc(0.5rem+1.25rem)] border-y border-border bg-card [mask-image:linear-gradient(to_right,black_0.5rem,transparent)] @[32rem]:block"
-                          />
-                        )}
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </div>
-            <section
-              aria-label="Known special types"
-              className="flex w-full min-w-0 flex-1 items-center gap-1"
-            >
-              <div className="dash-types-strip min-w-0 flex-1">
-                <div className="dash-types-track flex w-max">
-                  {[false, true].map((copy) => (
-                    <ul
-                      key={String(copy)}
-                      aria-hidden={copy || undefined}
-                      data-copy={copy || undefined}
-                      className="flex shrink-0 gap-1.5 py-1 pr-1.5"
-                    >
-                      {specialTypes.map((entry) => (
-                        <li key={entry.id} className="shrink-0">
-                          <TransactionTypeBadge
-                            type={entry.name}
-                            size="stat"
-                            filter={{
-                              duplicate: copy,
-                              selected: selectedType === entry.name,
-                              apply: () =>
-                                void navigate({
-                                  search: (previous) => ({
-                                    ...previous,
-                                    page: 1,
-                                    transaction_type: entry.name,
-                                  }),
-                                  resetScroll: false,
-                                }),
-                            }}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  ))}
-                </div>
-              </div>
-            </section>
-          </div>
-        </div>
+        <TransactionTypeCatalog />
         <div className="isolate grid min-w-0 gap-2 sm:gap-0 xl:mt-auto">
           <div className="relative z-10 grid gap-2 sm:flex sm:flex-wrap sm:justify-center">
             {[

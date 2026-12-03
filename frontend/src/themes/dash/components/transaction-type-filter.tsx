@@ -46,13 +46,18 @@ export function TransactionTypeFilter({
         align="start"
         collisionPadding={8}
         aria-label="Transaction type"
-        className="w-52 max-h-[min(20rem,var(--radix-select-content-available-height))] rounded-xl [&_[data-slot=select-item]]:h-9 [&_[data-slot=select-item]:focus]:bg-action-subtle [&_[data-slot=select-item]:focus]:text-foreground"
+        className="w-80 max-w-[var(--radix-select-content-available-width)] max-h-[min(20rem,var(--radix-select-content-available-height))] rounded-xl [&_[data-slot=select-item]]:min-h-9 [&_[data-slot=select-item]:focus]:bg-action-subtle [&_[data-slot=select-item]:focus]:text-foreground"
       >
         <SelectItem value="all">All types</SelectItem>
         <SelectSeparator />
         {TRANSACTION_TYPES.map((type) => (
           <SelectItem key={type.name} value={type.name} textValue={type.label}>
-            <TransactionTypeBadge type={type.name} withTooltip={false} />
+            <span className="grid justify-items-start gap-1 py-1">
+              <TransactionTypeBadge type={type.name} withTooltip={false} />
+              <span className="text-xs leading-snug text-muted-foreground">
+                {type.description}
+              </span>
+            </span>
           </SelectItem>
         ))}
       </SelectContent>

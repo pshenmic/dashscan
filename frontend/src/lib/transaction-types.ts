@@ -132,5 +132,11 @@ export function getTxTypeLabel(type: TransactionType): string {
 }
 
 export function getTxTypeBadgeStyle(type: TransactionType): string {
-  return FAMILY_STYLES[getTransactionType(type)?.family ?? "neutral"];
+  return getTxFamilyBadgeStyle(getTransactionType(type)?.family ?? "neutral");
+}
+
+export function getTxFamilyBadgeStyle(
+  family: keyof typeof FAMILY_STYLES,
+): string {
+  return FAMILY_STYLES[family];
 }
