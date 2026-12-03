@@ -1,3 +1,4 @@
+import { Globe, Network } from "lucide-react";
 import { countryFlagEmoji } from "@/components/explorer/geo/iso-codes";
 import {
   Tooltip,
@@ -12,23 +13,38 @@ const regionNames = new Intl.DisplayNames("en", {
 
 export function CountryCell({
   geo,
+  host,
 }: {
   geo: { countryCode: string; city?: string | null } | null;
+  host: string;
 }) {
   const code = geo?.countryCode?.trim().toUpperCase() ?? "";
   const name =
     /^[A-Z]{2}$/.test(code) && code !== "ZZ" ? regionNames.of(code) : undefined;
-  if (!name)
+  if (!name) {
+    const privateNetwork =
+      /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host) ||
+      /^\[?f[cd][0-9a-f]{2}:/i.test(host);
+    const Icon = privateNetwork ? Network : Globe;
     return (
-      <>
-        <span aria-hidden="true">—</span>
-        <span className="sr-only">Unknown country</span>
-      </>
+      <span className="inline-flex max-w-full items-center gap-2 whitespace-nowrap text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className="grid w-5 shrink-0 place-items-center"
+        >
+          <Icon className="size-4" />
+        </span>
+        {privateNetwork ? "Private network" : "Unknown country"}
+      </span>
     );
+  }
   const city = geo?.city?.trim();
   const country = (
     <span className="inline-flex min-w-0 max-w-full items-center gap-2 whitespace-nowrap">
-      <span aria-hidden="true" className="text-lg leading-none">
+      <span
+        aria-hidden="true"
+        className="grid w-5 shrink-0 place-items-center text-lg leading-none"
+      >
         {countryFlagEmoji(code)}
       </span>
       <span className="truncate" title={name}>

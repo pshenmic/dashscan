@@ -156,7 +156,9 @@ const columns: ColumnDef<ApiPeer>[] = [
   {
     id: "country",
     header: () => <ChoiceHeader country />,
-    cell: ({ row }) => <CountryCell geo={row.original.geo} />,
+    cell: ({ row }) => (
+      <CountryCell geo={row.original.geo} host={row.original.host} />
+    ),
   },
   {
     accessorKey: "address",

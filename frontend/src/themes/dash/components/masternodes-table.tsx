@@ -196,7 +196,12 @@ export function MasternodesTable({
             />
           </ColumnFilter>
         ),
-        cell: ({ row }) => <CountryCell geo={row.original.geoIpInfo} />,
+        cell: ({ row }) => (
+          <CountryCell
+            geo={row.original.geoIpInfo}
+            host={getIp(row.original.address)}
+          />
+        ),
       },
       {
         accessorKey: "address",
