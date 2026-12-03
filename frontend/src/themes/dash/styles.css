@@ -161,6 +161,29 @@
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
+@media not (forced-colors: active) {
+  @supports (backdrop-filter: blur(4px)) {
+    .dash-stats-overview .dash-home-panel {
+      position: relative;
+      isolation: isolate;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .dash-stats-overview .dash-home-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -11;
+      pointer-events: none;
+      border-radius: inherit;
+      background: color-mix(in srgb, var(--background) 86%, transparent);
+      backdrop-filter: blur(4px);
+      mask-image: radial-gradient(ellipse farthest-side, black 68%, transparent);
+    }
+  }
+}
+
 :root[data-theme="dash"] .dash-node-map-geography {
   fill: color-mix(in srgb, var(--foreground) 20%, var(--card));
   stroke: var(--card);
