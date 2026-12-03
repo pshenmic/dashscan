@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChartLine } from "lucide-react";
-import { useState } from "react";
 import { useClockValue } from "@/components/render-clock";
 import { transactionsStatsQueryOptions } from "@/lib/api/stats";
 import { formatDateTime } from "@/lib/format";
@@ -12,7 +11,6 @@ import {
   transactionHistorySummary,
 } from "@/themes/dash/lib/transaction-metrics";
 import { AreaChart } from "./area-chart";
-import { ChartDateRange, type ChartPeriod } from "./chart-date-range";
 import { SkeletonBar } from "./skeleton";
 
 export function TransactionHistoryPanel({
@@ -23,35 +21,31 @@ export function TransactionHistoryPanel({
   title: string;
 }) {
   const day = useClockValue(utcDayStart);
-  const [period, setPeriod] = useState<ChartPeriod>({ days: 30 });
-  const range = transactionHistoryRange(period.end ?? day, period.days);
+  const days = 7;
+  const range = transactionHistoryRange(day, days);
   const midpoint = new Date(
-    Date.parse(range.timestampEnd) - period.days * DAY_MS,
+    Date.parse(range.timestampEnd) - days * DAY_MS,
   ).toISOString();
   const history = useQuery(
     transactionsStatsQueryOptions({
       network,
-      timestampStart: period.days === 1 ? range.timestampStart : midpoint,
+      timestampStart: midpoint,
       timestampEnd: range.timestampEnd,
-      intervalsCount: Math.max(2, period.days),
+      intervalsCount: days,
     }),
   );
-  const previousHistory = useQuery({
-    ...transactionsStatsQueryOptions({
+  const previousHistory = useQuery(
+    transactionsStatsQueryOptions({
       network,
       timestampStart: range.timestampStart,
       timestampEnd: midpoint,
-      intervalsCount: Math.max(2, period.days),
+      intervalsCount: days,
     }),
-    enabled: period.days > 1,
-  });
+  );
   const summary = transactionHistorySummary(
-    [
-      ...(period.days > 1 ? (previousHistory.data ?? []) : []),
-      ...(history.data ?? []),
-    ],
+    [...(previousHistory.data ?? []), ...(history.data ?? [])],
     range.timestampEnd,
-    period.days,
+    days,
   );
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-3xl dash-home-panel p-4 sm:p-5">
@@ -82,7 +76,7 @@ export function TransactionHistoryPanel({
               {summary.change != null && (
                 <span
                   className="whitespace-nowrap rounded-full bg-action-subtle px-2 py-1 text-xs text-accent"
-                  title={`Compared with the preceding ${period.days} complete UTC days`}
+                  title={`Compared with the preceding ${days} complete UTC days`}
                 >
                   {summary.change > 0 ? "↑" : summary.change < 0 ? "↓" : ""}{" "}
                   {metricNumber(Math.abs(summary.change))}%
@@ -91,7 +85,7 @@ export function TransactionHistoryPanel({
             </p>
           </div>
         </div>
-        <ChartDateRange value={period} today={day} onChange={setPeriod} />
+        <span className="text-xs text-muted-foreground">7D</span>
       </div>
       <div className="grid h-[156px] min-w-0 place-items-center">
         {history.isPending ? (
