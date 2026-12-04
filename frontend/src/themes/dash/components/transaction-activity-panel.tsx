@@ -5,6 +5,7 @@ import {
   Bar,
   CartesianGrid,
   ComposedChart,
+  LabelList,
   ReferenceArea,
   XAxis,
   YAxis,
@@ -81,6 +82,8 @@ export function TransactionActivityPanel({
     };
   });
   const hasFees = data.some((row) => row.fees != null);
+  const peakFee = Math.max(...data.map((row) => row.fees ?? 0));
+  const peakIndex = data.findIndex((row) => row.fees === peakFee);
   const feeBands: { start: number; end: number; label: string }[] = [];
   for (const [index, row] of data.entries()) {
     const label =
@@ -156,7 +159,12 @@ export function TransactionActivityPanel({
                     syncId={syncId}
                     accessibilityLayer
                     aria-label={label}
-                    margin={{ top: 6, right: 12, bottom: 0, left: 0 }}
+                    margin={{
+                      top: 20,
+                      right: 12,
+                      bottom: confirmed ? 8 : 0,
+                      left: 0,
+                    }}
                   >
                     {!confirmed && feeBands.length > 0 && (
                       <defs>
@@ -243,6 +251,7 @@ export function TransactionActivityPanel({
                     />
                     <YAxis
                       width={48}
+                      interval="preserveStartEnd"
                       tickCount={3}
                       allowDecimals={!confirmed}
                       tickFormatter={(value) =>
@@ -299,7 +308,45 @@ export function TransactionActivityPanel({
                         maxBarSize={18}
                         radius={[2, 2, 0, 0]}
                         isAnimationActive={false}
-                      />
+                      >
+                        <LabelList
+                          dataKey="fees"
+                          content={({ index, viewBox }) => {
+                            const value =
+                              index == null ? null : data[index]?.fees;
+                            if (
+                              value == null ||
+                              !viewBox ||
+                              !("width" in viewBox)
+                            )
+                              return null;
+                            const { x, y, width } = viewBox;
+                            if (x == null || y == null || width == null)
+                              return null;
+                            return (
+                              <text
+                                x={x + width / 2}
+                                y={y - 4}
+                                textAnchor="middle"
+                                className={`pointer-events-none fill-foreground text-[11px] tabular-nums ${index === peakIndex ? "font-semibold" : "hidden @sm:block"}`}
+                              >
+                                {value === 0
+                                  ? "0"
+                                  : value < 0.01
+                                    ? "<0.01"
+                                    : formatNumber(value, {
+                                        notation:
+                                          value >= 1000
+                                            ? "compact"
+                                            : "standard",
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2,
+                                      })}
+                              </text>
+                            );
+                          }}
+                        />
+                      </Bar>
                     )}
                   </ComposedChart>
                 </ChartContainer>
