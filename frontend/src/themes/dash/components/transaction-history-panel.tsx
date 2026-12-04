@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChartLine } from "lucide-react";
 import { useClockValue } from "@/components/render-clock";
 import { transactionsStatsQueryOptions } from "@/lib/api/stats";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import type { Network } from "@/lib/store";
 import { DAY_MS, utcDayStart } from "@/lib/time";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
@@ -12,6 +11,8 @@ import {
 } from "@/themes/dash/lib/transaction-metrics";
 import { AreaChart } from "./area-chart";
 import { SkeletonBar } from "./skeleton";
+
+const plotHeight = 120;
 
 export function TransactionHistoryPanel({
   network,
@@ -48,53 +49,45 @@ export function TransactionHistoryPanel({
     days,
   );
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-3xl dash-home-panel p-4 sm:p-5">
+    <div className="grid min-w-0 gap-1 rounded-3xl dash-home-panel px-4 py-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 max-w-full items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-action-subtle text-accent">
-            <ChartLine
-              aria-hidden="true"
-              className="size-4"
-              strokeWidth={1.75}
-            />
-          </span>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 className="text-sm font-medium text-muted-foreground">
-              {title}
-            </h2>
-            <p className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-2xl font-semibold leading-tight tabular-nums text-foreground">
-              <span className="whitespace-nowrap">
-                {history.isPending ? (
-                  <SkeletonBar className="inline-block h-7 w-32" />
-                ) : (
-                  metricNumber(summary.currentTotal, 0)
-                )}{" "}
-                <span className="text-base font-medium text-muted-foreground">
-                  Txs
-                </span>
-              </span>
-              {summary.change != null && (
-                <span
-                  className="whitespace-nowrap rounded-full bg-action-subtle px-2 py-1 text-xs text-accent"
-                  title={`Compared with the preceding ${days} complete UTC days`}
-                >
-                  {summary.change > 0 ? "↑" : summary.change < 0 ? "↓" : ""}{" "}
-                  {metricNumber(Math.abs(summary.change))}%
-                </span>
+        <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+          <h2 className="dash-heading-scrim text-base font-medium text-muted-foreground">
+            {title}
+          </h2>
+          <p className="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-secondary px-3 py-1 text-foreground">
+              {history.isPending ? (
+                <SkeletonBar className="h-4 w-12" />
+              ) : (
+                metricNumber(summary.currentTotal, 0)
               )}
-            </p>
-          </div>
+              <span className="font-medium">Txs</span>
+            </span>
+            {summary.change != null && (
+              <span
+                className="whitespace-nowrap rounded-full bg-action-subtle px-2 py-1 text-xs text-accent"
+                title={`Compared with the preceding ${days} complete UTC days`}
+              >
+                {summary.change > 0 ? "↑" : summary.change < 0 ? "↓" : ""}{" "}
+                {metricNumber(Math.abs(summary.change))}%
+              </span>
+            )}
+          </p>
         </div>
         <span className="text-xs text-muted-foreground">7D</span>
       </div>
-      <div className="grid h-[156px] min-w-0 place-items-center">
+      <div
+        className="grid min-w-0 place-items-center"
+        style={{ height: plotHeight }}
+      >
         {history.isPending ? (
           <section
             aria-busy="true"
             aria-label="Loading transaction history"
             className="w-full space-y-3"
           >
-            <SkeletonBar className="h-28 w-full" />
+            <SkeletonBar className="h-20 w-full" />
             <div className="flex justify-between gap-6">
               <SkeletonBar className="w-16" />
               <SkeletonBar className="w-16" />
@@ -104,7 +97,8 @@ export function TransactionHistoryPanel({
         ) : summary.currentComplete ? (
           <AreaChart
             data={summary.current}
-            height={156}
+            height={plotHeight}
+            tightAxes
             minimumMax={3}
             tooltipPlacement="point"
             getValue={(entry) => entry.data.count}
@@ -131,7 +125,9 @@ export function TransactionHistoryPanel({
               </>
             )}
             ariaLabel="Daily confirmed transactions"
-            formatYLabel={(value) => metricNumber(value, 0)}
+            formatYLabel={(value) =>
+              formatNumber(value, { notation: "compact" })
+            }
           />
         ) : history.isError ? (
           <p className="text-sm text-muted-foreground">History unavailable.</p>

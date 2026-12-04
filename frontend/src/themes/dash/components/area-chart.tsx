@@ -21,6 +21,7 @@ type AreaChartProps<T> = {
   fillFadeStart?: number;
   getValueText?: (item: T) => string;
   formatYLabel?: (value: number) => string;
+  tightAxes?: boolean;
 };
 
 export function AreaChart<T>({
@@ -41,6 +42,7 @@ export function AreaChart<T>({
   fillFadeStart = 0,
   getValueText,
   formatYLabel = String,
+  tightAxes = false,
 }: AreaChartProps<T>) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -50,8 +52,8 @@ export function AreaChart<T>({
   const width = compact ? 245 : containerWidth;
   const height = compact ? compactHeight : fullHeight;
   const paddingRight = compact ? 0.5 : 20;
-  const paddingTop = compact ? 4 : 24;
-  const paddingBottom = compact ? 4 : 32;
+  const paddingTop = compact ? 4 : tightAxes ? 12 : 24;
+  const paddingBottom = compact ? 4 : tightAxes ? 24 : 32;
   const chartHeight = height - paddingTop - paddingBottom;
 
   const hasData = data.length > 0;
@@ -102,8 +104,10 @@ export function AreaChart<T>({
     const paddingLeft = compact
       ? 0.5
       : Math.max(
-          48,
-          ...yTicks.map((tick) => formatYLabel(tick).length * 7 + 16),
+          tightAxes ? 24 : 48,
+          ...yTicks.map(
+            (tick) => formatYLabel(tick).length * 7 + (tightAxes ? 8 : 16),
+          ),
         );
     const chartWidth = Math.max(1, width - paddingLeft - paddingRight);
 
@@ -165,6 +169,7 @@ export function AreaChart<T>({
     paddingRight,
     paddingTop,
     formatYLabel,
+    tightAxes,
   ]);
 
   if (!geometry) return null;
@@ -247,11 +252,11 @@ export function AreaChart<T>({
               />
               {!compact && (
                 <text
-                  x={paddingLeft - 8}
+                  x={tightAxes ? 0 : paddingLeft - 8}
                   y={y + 4}
-                  textAnchor="end"
-                  className="fill-muted-foreground"
-                  fontSize="11"
+                  textAnchor={tightAxes ? "start" : "end"}
+                  className="fill-muted-foreground tabular-nums"
+                  fontSize={tightAxes ? 12 : 11}
                 >
                   {formatYLabel(tick)}
                 </text>

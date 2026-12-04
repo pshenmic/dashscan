@@ -25,7 +25,7 @@ export function MetricCard({
       aria-labelledby={labelId}
       className={cn(
         "@container relative isolate flex min-h-[164px] min-w-0 flex-col gap-4 overflow-hidden rounded-3xl dash-home-panel p-4 sm:p-5",
-        compact && "min-h-[112px] justify-between gap-3 sm:p-4",
+        compact && "min-h-28 justify-between gap-1 p-3 sm:p-3",
       )}
     >
       <CardDecoration icon={Icon} />
