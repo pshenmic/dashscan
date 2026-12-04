@@ -22,6 +22,7 @@ import { homeChainQueryOptions } from "@/lib/home";
 import { appStore } from "@/lib/store";
 import { BlockAge } from "@/themes/dash/components/block-age";
 import { PageHeading } from "@/themes/dash/components/page-heading";
+import { TableRefresh } from "@/themes/dash/components/table-refresh";
 import { ProposalsSection, useListedProposals } from "./proposals";
 
 const estimateDateOptions = {
@@ -136,6 +137,13 @@ export default function BudgetPage() {
     refetchInterval: false,
   });
   const end = chain.data?.nextSuperblockHeight;
+  const pageQueries = [
+    budget,
+    proposals.query,
+    chain,
+    ...(start != null ? [history, lastReward] : []),
+    ...(previous != null ? [previousReward] : []),
+  ];
   const lastTime = Date.parse(lastBlock?.timestamp ?? "");
   const previousTime = Date.parse(previousBlock?.timestamp ?? "");
   const nextTime =
@@ -342,20 +350,27 @@ export default function BudgetPage() {
           </div>
         </div>
       </header>
-      {budget.isError && (
-        <p role="alert">
-          Budget unavailable.{" "}
-          <button
-            type="button"
-            className="text-accent underline"
-            onClick={() => void budget.refetch()}
-          >
-            Try again
-          </button>
-        </p>
-      )}
       <ProposalsSection
         {...proposals}
+        refresh={
+          <TableRefresh
+            key={network}
+            live={false}
+            label="Refresh DAO page"
+            busy={pageQueries.some((query) => query.isFetching)}
+            failedQuery={pageQueries.some((query) => query.isError)}
+            onRefresh={async () => {
+              const results = await Promise.allSettled(
+                pageQueries.map((query) =>
+                  query.refetch({ throwOnError: true, cancelRefetch: false }),
+                ),
+              );
+              for (const result of results) {
+                if (result.status === "rejected") throw result.reason;
+              }
+            }}
+          />
+        }
         search={search}
         threshold={data?.requiredVotes}
       />

@@ -107,7 +107,7 @@ export function GovernanceTable<Row>({
             setMode(value);
             setPage(1);
           }}
-          className="ml-auto"
+          className={externalSearch == null ? "ml-auto" : undefined}
         />
       </div>
       <div className="relative overflow-x-auto">

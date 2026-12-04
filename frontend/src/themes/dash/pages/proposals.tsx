@@ -249,7 +249,9 @@ export function ProposalsSection({
   network,
   search,
   threshold,
+  refresh,
 }: ReturnType<typeof useListedProposals> & {
+  refresh: ReactNode;
   search: string;
   threshold: number | null | undefined;
 }) {
@@ -312,49 +314,41 @@ export function ProposalsSection({
       aria-label="Listed proposals"
       className="min-w-0 scroll-mt-24 rounded-3xl bg-card p-4 sm:p-6 [&_thead_th]:py-2"
     >
-      {query.isError && (
-        <p role="alert">
-          Could not load proposals.{" "}
-          <button
-            type="button"
-            className="text-accent underline"
-            onClick={() => void query.refetch()}
-          >
-            Try again
-          </button>
-        </p>
-      )}
-      {(!query.isError || query.data) && (
-        <PeriodHeaderContext.Provider value={periodHeader}>
-          <GovernanceTable
-            key={network}
-            initialSorting={[{ id: "absoluteYesCount", desc: true }]}
-            storageKey="dao-proposals"
-            filterKey={period}
-            controls={
+      <PeriodHeaderContext.Provider value={periodHeader}>
+        <GovernanceTable
+          key={network}
+          initialSorting={[{ id: "absoluteYesCount", desc: true }]}
+          storageKey="dao-proposals"
+          filterKey={period}
+          controls={
+            <>
               <TableHeading
+                className="mr-auto"
                 label="Proposals"
                 count={query.data ? filtered.length : undefined}
               />
-            }
-            externalSearch={search}
-            caption="Governance proposals and funding votes"
-            growColumn="paymentAddress"
-            rows={filtered}
-            columns={columns}
-            searchLabel="Name, hash or address"
-            searchText={searchText}
-            busy={query.isPending}
-            emptyMessage={
-              search.trim()
+              {refresh}
+            </>
+          }
+          externalSearch={search}
+          caption="Governance proposals and funding votes"
+          growColumn="paymentAddress"
+          rows={filtered}
+          columns={columns}
+          searchLabel="Name, hash or address"
+          searchText={searchText}
+          busy={query.isPending}
+          emptyMessage={
+            query.isError && !query.data
+              ? "Proposals unavailable."
+              : search.trim()
                 ? "No matching results."
                 : period === "all"
                   ? "No proposals reported."
                   : "No proposals for this payment period."
-            }
-          />
-        </PeriodHeaderContext.Provider>
-      )}
+          }
+        />
+      </PeriodHeaderContext.Provider>
     </section>
   );
 }
