@@ -307,7 +307,7 @@ export function PeersTable({
           isEmpty={!rows.length}
           skeletonWidths={["w-24", "w-40", "w-20", "w-32", "w-16", "w-16"]}
           emptyMessage={emptyMessage}
-          className="min-w-[62rem] table-fixed text-sm font-medium leading-5 [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_th[data-column=country]]:w-[22%] [&_th[data-column=available]]:w-32 [&_th[data-column=userAgent]]:w-[18%] [&_th[data-column=protocolVersion]]:w-40 [&_th[data-column=lastSeen]]:w-28 [&_[data-column=protocolVersion]]:text-right [&_[data-column=lastSeen]]:text-right [&_td]:tabular-nums"
+          className="min-w-[62rem] table-fixed text-sm font-medium leading-5 [&_th]:h-12 [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_th[data-column=country]]:w-[22%] [&_th[data-column=available]]:w-32 [&_th[data-column=userAgent]]:w-[18%] [&_th[data-column=protocolVersion]]:w-40 [&_th[data-column=lastSeen]]:w-28 [&_[data-column=protocolVersion]]:text-right [&_[data-column=lastSeen]]:text-right [&_td]:tabular-nums"
         />
       </div>
     </FilterContext.Provider>

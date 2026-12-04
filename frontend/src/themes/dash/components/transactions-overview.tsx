@@ -25,7 +25,7 @@ export function TransactionsOverview({ network }: { network: Network }) {
   return (
     <section
       aria-labelledby={titleId}
-      className="dash-stats-overview grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+      className="dash-list-overview dash-stats-overview grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
       <div className="flex min-w-0 flex-col gap-2 xl:self-stretch xl:pb-5">
         <div>

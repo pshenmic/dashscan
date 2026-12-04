@@ -188,7 +188,7 @@ export function AddressesOverview({ network }: { network: Network }) {
   return (
     <section
       aria-label="Address statistics"
-      className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+      className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
       <div className="flex min-w-0 flex-col gap-2 sm:gap-0">
         <div className="flex min-w-0 flex-col sm:mr-16">

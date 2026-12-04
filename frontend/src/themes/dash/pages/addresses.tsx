@@ -129,9 +129,11 @@ function AddressList() {
     update({ view: next });
   };
   return (
-    <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-12">
-      <PageHeading label="Addresses">Stats</PageHeading>
-      <AddressesOverview network={network} />
+    <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-8">
+      <div className="dash-list-overview space-y-6">
+        <PageHeading label="Addresses">Stats</PageHeading>
+        <AddressesOverview network={network} />
+      </div>
       <section
         aria-labelledby={titleId}
         className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"

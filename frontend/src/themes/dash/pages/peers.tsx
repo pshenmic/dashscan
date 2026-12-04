@@ -217,7 +217,7 @@ export default function PeersListPage() {
           aria-label="Peer locations"
           ref={mapRef}
           tabIndex={-1}
-          className="relative overflow-x-clip overflow-y-visible pt-[max(1rem,calc(15%_-_6.5rem))]"
+          className="dash-list-overview relative overflow-x-clip overflow-y-visible pt-[max(1rem,calc(15%_-_6.5rem))]"
         >
           <PageHeading
             label="Peers"

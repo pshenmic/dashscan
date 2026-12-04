@@ -137,9 +137,9 @@ export function AddressesTable({
     <div className="overflow-x-auto">
       <DataTable
         table={table}
-        variant="lined"
+        variant="plain"
         growColumn="address"
-        className="min-w-[640px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_a.dash-data-mono]:text-accent [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column]:not([data-column=address])]:text-right [&_td]:tabular-nums"
+        className="min-w-[640px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_a.dash-data-mono]:text-accent [&_th]:h-12 [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column]:not([data-column=address])]:text-right [&_td]:tabular-nums"
         caption={
           onOrderChange
             ? "Addresses ranked by balance"
