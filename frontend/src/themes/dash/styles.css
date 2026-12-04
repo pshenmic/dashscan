@@ -467,6 +467,30 @@ tr:has([id^="peer-address-"]:focus) {
   }
 }
 
+.dash-header-search[data-state] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dash-header-search[data-state="open"] {
+    animation: dash-search-open 180ms ease-out;
+  }
+
+  .dash-header-search[data-state="closed"] {
+    animation: dash-search-close 120ms ease-in;
+  }
+}
+
+@keyframes dash-search-open {
+  from { clip-path: inset(0 0 0 calc(100% - 2.5rem) round 0.75rem); }
+  to { clip-path: inset(0 round 0.75rem); }
+}
+
+@keyframes dash-search-close {
+  from { clip-path: inset(0 round 0.75rem); }
+  to { clip-path: inset(0 0 0 calc(100% - 2.5rem) round 0.75rem); }
+}
+
 @keyframes dash-timeline-arrival {
   from { opacity: 0.7; }
   to { opacity: 0; }

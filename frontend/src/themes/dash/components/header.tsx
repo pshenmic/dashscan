@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import { useAutoHideHeader } from "../hooks/use-auto-hide-header";
 import { ColorModeToggle } from "./color-mode-toggle";
-import { HeaderSearch, type HeaderSearchMode } from "./header-search";
+import { HeaderSearch } from "./header-search";
 import NetworkSelector from "./network-selector";
 
 const NAV_ITEMS = [
@@ -190,14 +190,14 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [networkOpen, setNetworkOpen] = useState(false);
-  const [searchMode, setSearchMode] = useState<HeaderSearchMode>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
   const previousPathname = useRef(pathname);
   const hidden = useAutoHideHeader(
-    open || navigationOpen || networkOpen || searchMode !== null || focused,
+    open || navigationOpen || networkOpen || searchOpen || focused,
     pathname,
   );
 
@@ -205,7 +205,7 @@ export default function Header() {
     if (previousPathname.current !== pathname) {
       previousPathname.current = pathname;
       setOpen(false);
-      setSearchMode(null);
+      setSearchOpen(false);
     }
   }, [pathname]);
 
@@ -250,7 +250,7 @@ export default function Header() {
       </Link>
       <NavigationLinks onOpenChange={setNavigationOpen} />
       <div className="flex shrink-0 items-center gap-2">
-        <HeaderSearch mode={searchMode} onModeChange={setSearchMode} />
+        <HeaderSearch open={searchOpen} onOpenChange={setSearchOpen} />
         <ColorModeToggle />
         <div className="hidden items-center gap-2 @min-[50rem]/header:flex">
           <NetworkSelector onOpenChange={setNetworkOpen} />
