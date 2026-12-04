@@ -112,7 +112,7 @@ export function TransactionsOverview({ network }: { network: Network }) {
           </div>
         }
         feeSummary={
-          <dl className="flex flex-wrap items-center justify-between gap-2">
+          <dl className="flex flex-col items-start gap-2 [&>:last-child]:self-end @sm:flex-row @sm:flex-wrap @sm:items-center @sm:justify-between">
             {[
               {
                 label: "Total fees · 24H",
@@ -162,21 +162,6 @@ export function TransactionsOverview({ network }: { network: Network }) {
           </dl>
         }
       />
-      {(chain.isError || breakdown.isError) && (
-        <p role="alert" className="col-span-full text-sm text-destructive">
-          Could not refresh transaction statistics.{" "}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => {
-              void chain.refetch();
-              void breakdown.refetch();
-            }}
-          >
-            Retry
-          </button>
-        </p>
-      )}
     </section>
   );
 }

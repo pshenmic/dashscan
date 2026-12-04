@@ -110,9 +110,9 @@ export function TransactionActivityPanel({
         const label = confirmed ? "Confirmed per day" : "Fees per day · DASH";
         const color = confirmed ? "var(--chart-1)" : "var(--chart-2)";
         return (
-          <div key={key} className="min-w-0">
+          <div key={key} className="@container min-w-0">
             {confirmed ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col items-start gap-2 @sm:flex-row @sm:flex-wrap @sm:items-center">
                 <div className="inline-flex min-h-6 max-w-full flex-wrap items-center gap-x-1.5 rounded-full border border-border bg-card px-2 text-xs">
                   <h2 className="font-medium text-muted-foreground">
                     Confirmed &amp; fees
@@ -137,177 +137,174 @@ export function TransactionActivityPanel({
             ) : (
               feeSummary
             )}
-            {query.isPending ? (
-              <SkeletonBar className="my-2 h-20 w-full" />
-            ) : query.isError ? (
-              <button
-                type="button"
-                className="text-xs text-destructive underline"
-                onClick={() => void query.refetch()}
-              >
-                Retry {confirmed ? "confirmed transactions" : "fees"}
-              </button>
-            ) : !(confirmed ? countIndex.size > 0 : hasFees) ? (
-              <p className="grid h-24 place-items-center text-xs text-muted-foreground">
-                No data for this period.
-              </p>
-            ) : (
-              <ChartContainer
-                config={{}}
-                className={`${confirmed ? "h-24" : "h-[116px]"} w-full aspect-auto [&_:focus:not(:focus-visible)]:outline-none [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-ring [&_.recharts-cartesian-axis-tick_text]:fill-foreground/80 [&_.recharts-cartesian-axis-tick_text]:tabular-nums [&:not(:hover):not(:focus-within)_.recharts-tooltip-wrapper]:invisible`}
-              >
-                <ComposedChart
-                  data={data}
-                  syncId={syncId}
-                  accessibilityLayer
-                  aria-label={label}
-                  margin={{ top: 6, right: 12, bottom: 0, left: 0 }}
+            <div className={confirmed ? "h-24" : "h-[116px]"}>
+              {query.isPending ? (
+                <SkeletonBar className="h-full w-full" />
+              ) : !(confirmed ? countIndex.size > 0 : hasFees) ? (
+                <p className="grid h-full place-items-center text-xs text-muted-foreground">
+                  {query.isError
+                    ? "Chart unavailable."
+                    : "No data for this period."}
+                </p>
+              ) : (
+                <ChartContainer
+                  config={{}}
+                  className={`h-full w-full aspect-auto [&_:focus:not(:focus-visible)]:outline-none [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-ring [&_.recharts-cartesian-axis-tick_text]:fill-foreground/80 [&_.recharts-cartesian-axis-tick_text]:tabular-nums [&:not(:hover):not(:focus-within)_.recharts-tooltip-wrapper]:invisible`}
                 >
-                  {!confirmed && feeBands.length > 0 && (
-                    <defs>
-                      <pattern
-                        id={`${syncId}-fee-missing`}
-                        width="6"
-                        height="6"
-                        patternUnits="userSpaceOnUse"
-                      >
-                        <path
-                          d="M-1 1L1 -1M0 6L6 0M5 7L7 5"
-                          stroke="var(--muted-foreground)"
-                          opacity={0.4}
+                  <ComposedChart
+                    data={data}
+                    syncId={syncId}
+                    accessibilityLayer
+                    aria-label={label}
+                    margin={{ top: 6, right: 12, bottom: 0, left: 0 }}
+                  >
+                    {!confirmed && feeBands.length > 0 && (
+                      <defs>
+                        <pattern
+                          id={`${syncId}-fee-missing`}
+                          width="6"
+                          height="6"
+                          patternUnits="userSpaceOnUse"
+                        >
+                          <path
+                            d="M-1 1L1 -1M0 6L6 0M5 7L7 5"
+                            stroke="var(--muted-foreground)"
+                            opacity={0.4}
+                          />
+                        </pattern>
+                        <pattern
+                          id={`${syncId}-fee-zero`}
+                          width="4"
+                          height="4"
+                          patternUnits="userSpaceOnUse"
+                        >
+                          <circle
+                            cx="2"
+                            cy="2"
+                            r="0.85"
+                            fill="var(--muted-foreground)"
+                            opacity={0.45}
+                          />
+                        </pattern>
+                      </defs>
+                    )}
+                    {!confirmed &&
+                      feeBands.map((band) => (
+                        <ReferenceArea
+                          key={band.start}
+                          x1={band.start}
+                          x2={band.end}
+                          fill={`url(#${syncId}-fee-${band.label === "No data" ? "missing" : "zero"})`}
+                          fillOpacity={1}
+                          stroke="none"
+                          pointerEvents="none"
+                          label={{
+                            content: ({ viewBox }) => {
+                              if (!viewBox || !("width" in viewBox))
+                                return null;
+                              const { x, y, width, height } = viewBox;
+                              if (
+                                x == null ||
+                                y == null ||
+                                height == null ||
+                                width == null ||
+                                width < band.label.length * 7 + 12
+                              )
+                                return null;
+                              return (
+                                <text
+                                  x={x + width / 2}
+                                  y={y + height / 2}
+                                  textAnchor="middle"
+                                  dominantBaseline="middle"
+                                  className="pointer-events-none fill-muted-foreground text-xs"
+                                >
+                                  {band.label}
+                                </text>
+                              );
+                            },
+                          }}
                         />
-                      </pattern>
-                      <pattern
-                        id={`${syncId}-fee-zero`}
-                        width="4"
-                        height="4"
-                        patternUnits="userSpaceOnUse"
-                      >
-                        <circle
-                          cx="2"
-                          cy="2"
-                          r="0.85"
-                          fill="var(--muted-foreground)"
-                          opacity={0.45}
-                        />
-                      </pattern>
-                    </defs>
-                  )}
-                  {!confirmed &&
-                    feeBands.map((band) => (
-                      <ReferenceArea
-                        key={band.start}
-                        x1={band.start}
-                        x2={band.end}
-                        fill={`url(#${syncId}-fee-${band.label === "No data" ? "missing" : "zero"})`}
-                        fillOpacity={1}
-                        stroke="none"
-                        pointerEvents="none"
-                        label={{
-                          content: ({ viewBox }) => {
-                            if (!viewBox || !("width" in viewBox)) return null;
-                            const { x, y, width, height } = viewBox;
-                            if (
-                              x == null ||
-                              y == null ||
-                              height == null ||
-                              width == null ||
-                              width < band.label.length * 7 + 12
-                            )
-                              return null;
-                            return (
-                              <text
-                                x={x + width / 2}
-                                y={y + height / 2}
-                                textAnchor="middle"
-                                dominantBaseline="middle"
-                                className="pointer-events-none fill-muted-foreground text-xs"
-                              >
-                                {band.label}
-                              </text>
-                            );
-                          },
-                        }}
+                      ))}
+                    <CartesianGrid
+                      vertical={false}
+                      stroke="var(--border)"
+                      strokeDasharray="3 3"
+                    />
+                    <XAxis
+                      dataKey="time"
+                      scale="band"
+                      hide={confirmed && hasFees}
+                      tickFormatter={tickDate}
+                      tickLine={false}
+                      axisLine={false}
+                      minTickGap={12}
+                      height={20}
+                    />
+                    <YAxis
+                      width={48}
+                      tickCount={3}
+                      allowDecimals={!confirmed}
+                      tickFormatter={(value) =>
+                        formatNumber(value, {
+                          notation: "compact",
+                          maximumSignificantDigits: 2,
+                        })
+                      }
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <ChartTooltip
+                      filterNull={false}
+                      content={({ active, label: time }) => {
+                        const row = active
+                          ? data.find((entry) => entry.time === Number(time))
+                          : undefined;
+                        return row ? (
+                          <div className="grid gap-1 rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-sm">
+                            <strong>
+                              {formatDateTime(row.time, {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}{" "}
+                              UTC
+                            </strong>
+                            {confirmed ? (
+                              <span>
+                                Confirmed: {metricNumber(row.confirmed, 0)} TX
+                              </span>
+                            ) : (
+                              <span>Fees: {metricDuffs(row.duffs)} DASH</span>
+                            )}
+                          </div>
+                        ) : null;
+                      }}
+                    />
+                    {confirmed ? (
+                      <Area
+                        type="linear"
+                        dataKey={key}
+                        stroke={color}
+                        fill={color}
+                        fillOpacity={0.12}
+                        isAnimationActive={false}
+                        connectNulls={false}
                       />
-                    ))}
-                  <CartesianGrid
-                    vertical={false}
-                    stroke="var(--border)"
-                    strokeDasharray="3 3"
-                  />
-                  <XAxis
-                    dataKey="time"
-                    scale="band"
-                    hide={confirmed && hasFees && !fees.isError}
-                    tickFormatter={tickDate}
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={12}
-                    height={20}
-                  />
-                  <YAxis
-                    width={48}
-                    tickCount={3}
-                    allowDecimals={!confirmed}
-                    tickFormatter={(value) =>
-                      formatNumber(value, {
-                        notation: "compact",
-                        maximumSignificantDigits: 2,
-                      })
-                    }
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <ChartTooltip
-                    filterNull={false}
-                    content={({ active, label: time }) => {
-                      const row = active
-                        ? data.find((entry) => entry.time === Number(time))
-                        : undefined;
-                      return row ? (
-                        <div className="grid gap-1 rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-sm">
-                          <strong>
-                            {formatDateTime(row.time, {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}{" "}
-                            UTC
-                          </strong>
-                          {confirmed ? (
-                            <span>
-                              Confirmed: {metricNumber(row.confirmed, 0)} TX
-                            </span>
-                          ) : (
-                            <span>Fees: {metricDuffs(row.duffs)} DASH</span>
-                          )}
-                        </div>
-                      ) : null;
-                    }}
-                  />
-                  {confirmed ? (
-                    <Area
-                      type="linear"
-                      dataKey={key}
-                      stroke={color}
-                      fill={color}
-                      fillOpacity={0.12}
-                      isAnimationActive={false}
-                      connectNulls={false}
-                    />
-                  ) : (
-                    <Bar
-                      dataKey="fees"
-                      fill={color}
-                      fillOpacity={0.65}
-                      maxBarSize={18}
-                      radius={[2, 2, 0, 0]}
-                      isAnimationActive={false}
-                    />
-                  )}
-                </ComposedChart>
-              </ChartContainer>
-            )}
+                    ) : (
+                      <Bar
+                        dataKey="fees"
+                        fill={color}
+                        fillOpacity={0.65}
+                        maxBarSize={18}
+                        radius={[2, 2, 0, 0]}
+                        isAnimationActive={false}
+                      />
+                    )}
+                  </ComposedChart>
+                </ChartContainer>
+              )}
+            </div>
           </div>
         );
       })}

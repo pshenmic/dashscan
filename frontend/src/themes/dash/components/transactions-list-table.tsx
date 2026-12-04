@@ -1,4 +1,5 @@
 import {
+  type QueryFilters,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -10,7 +11,14 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { ChevronDown, LockKeyhole, X } from "lucide-react";
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -71,6 +79,26 @@ export function TransactionsListTable({
   const typeTrigger = useRef<HTMLButtonElement>(null);
   const [attributesOpen, setAttributesOpen] = useState(false);
   const queryClient = useQueryClient();
+  const statsFilters: QueryFilters = {
+    type: "active",
+    predicate: ({ queryKey: [resource, chain] }) =>
+      chain === network &&
+      [
+        "chainStats",
+        "transactionsBreakdown24h",
+        "transactionsStats",
+        "chainHistory",
+      ].includes(String(resource)),
+  };
+  const cache = queryClient.getQueryCache();
+  const statsFailed = useSyncExternalStore(
+    cache.subscribe,
+    () =>
+      cache
+        .findAll(statsFilters)
+        .some((entry) => entry.state.status === "error"),
+    () => false,
+  );
   const [storedMode, setMode] = useTableViewMode("dash-transactions");
   const mode = search.view ?? (search.page > 1 ? "pagination" : storedMode);
   const isInfinite = mode === "infinite";
@@ -380,6 +408,9 @@ export function TransactionsListTable({
     getRowId: (row) => row.hash,
   });
   const query = searching ? lookup : isInfinite ? infinite : paged;
+  const tableFailed =
+    query.isError &&
+    !(isInfinite && !searching && infinite.isFetchNextPageError);
   const isFetching = hydrated && query.isFetching;
   const hasNextPage = paged.data?.resultSet.length === search.limit;
   const changeMode = (next: TableViewMode) => {
@@ -454,7 +485,7 @@ export function TransactionsListTable({
       aria-labelledby={titleId}
       className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
-      <div className="relative mb-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="relative mb-4 flex flex-wrap items-center justify-between gap-4 max-sm:[&>h2]:basis-full">
         <TableHeading
           id={titleId}
           label="Transactions"
@@ -464,11 +495,7 @@ export function TransactionsListTable({
               ? "Estimated total indexed transactions"
               : "Matching transactions"
           }
-        >
-          <output className="sr-only">
-            {isFetching ? "Updating transactions…" : ""}
-          </output>
-        </TableHeading>
+        />
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {filters.map((filter) => (
             <button
@@ -496,20 +523,23 @@ export function TransactionsListTable({
               <X className="size-3 shrink-0" aria-hidden="true" />
             </button>
           )}
-          {!searching && (
-            <TableRefresh
-              key={JSON.stringify([
-                infiniteOptions.queryKey,
-                mode,
-                search.page,
-              ])}
-              live={
-                search.order === "desc" &&
-                search.block_height === undefined &&
-                (isInfinite || search.page === 1)
-              }
-              busy={query.isFetching || query.isPlaceholderData}
-              onRefresh={async (canApply) => {
+          <TableRefresh
+            label="Refresh transactions page"
+            failedQuery={tableFailed || statsFailed}
+            key={JSON.stringify([infiniteOptions.queryKey, mode, search.page])}
+            live={
+              !searching &&
+              search.order === "desc" &&
+              search.block_height === undefined &&
+              (isInfinite || search.page === 1)
+            }
+            busy={query.isFetching || query.isPlaceholderData}
+            onRefresh={async (canApply, manual) => {
+              const refreshTable = async () => {
+                if (searching || tableFailed) {
+                  await query.refetch({ throwOnError: true });
+                  return;
+                }
                 const before = (
                   isInfinite ? infinite.data?.pages[0] : paged.data
                 )?.resultSet;
@@ -529,34 +559,30 @@ export function TransactionsListTable({
                 if (before && updated && canApply()) {
                   setArrivals(newRowHashes(before, updated));
                 }
-              }}
-            />
-          )}
+              };
+              if (!manual) return refreshTable();
+              const results = await Promise.allSettled([
+                refreshTable(),
+                queryClient.refetchQueries(statsFilters, {
+                  throwOnError: true,
+                  cancelRefetch: false,
+                }),
+              ]);
+              for (const result of results) {
+                if (result.status === "rejected") throw result.reason;
+              }
+            }}
+          />
           <TableViewToggle value={mode} onChange={changeMode} className="h-9" />
         </div>
       </div>
-      {query.isError &&
-        !(isInfinite && !searching && infinite.isFetchNextPageError) && (
-          <p role="alert" className="mb-4 text-sm text-destructive">
-            {rows.length
-              ? "Could not refresh transactions. Showing previous data."
-              : "Could not load transactions."}{" "}
-            <button
-              type="button"
-              className="underline"
-              onClick={() => void query.refetch()}
-            >
-              Retry
-            </button>
-          </p>
-        )}
       <div className="overflow-x-auto">
         <DataTable
           getRowProps={(row) => ({
             "data-arrival": arrivals.has(row.hash) || undefined,
           })}
           table={table}
-          isFetching={isFetching}
+          isFetching={query.isPending || isFetching}
           isEmpty={!rows.length}
           variant="plain"
           growColumn="hash"
