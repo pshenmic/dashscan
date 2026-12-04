@@ -48,16 +48,22 @@ function MetricValue({ value, unit }: { value: string; unit?: string }) {
   );
 }
 
-function Height({ value }: { value: number | null | undefined }) {
+function Height({
+  value,
+  className = "",
+}: {
+  value: number | null | undefined;
+  className?: string;
+}) {
   return value == null ? (
     "—"
   ) : (
     <Link
       to="/blocks/$hashOrHeight"
       params={{ hashOrHeight: String(value) }}
-      className="hover:text-accent focus-visible:outline-2 focus-visible:outline-ring"
+      className={`underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-ring ${className}`}
     >
-      {metricNumber(value, 0)}
+      #{metricNumber(value, 0)}
     </Link>
   );
 }
@@ -114,22 +120,18 @@ export function BlocksOverview({ network }: { network: Network }) {
   return (
     <section
       aria-labelledby={titleId}
-      className="dash-stats-overview grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+      className="dash-list-overview dash-stats-overview grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
-      <div className="flex min-w-0 flex-col gap-6">
-        <div>
-          <div className="mb-4 flex flex-wrap gap-3 text-xs">
-            <span className="inline-flex items-baseline gap-1 whitespace-nowrap rounded-full bg-positive-brand/12 px-3 py-1 text-success">
-              Latest Superblock ·{" "}
-              <Height value={chain.data?.latestSuperblockHeight} />
-            </span>
-          </div>
-          <PageHeading id={titleId} label="Blocks">
-            Stats
-          </PageHeading>
-        </div>
-        <div className="grid min-w-0 auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-3 xl:gap-2">
+        <PageHeading id={titleId} label="Blocks" className="dash-heading-scrim">
+          Stats{" "}
+          <span className="inline-block whitespace-nowrap text-base font-medium text-muted-foreground">
+            &amp; Timeline
+          </span>
+        </PageHeading>
+        <div className="grid min-w-0 auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2">
           <MetricCard
+            compact
             label="Blockchain Size"
             icon={Database}
             description="Disk space used by this node’s block and undo files, not the total storage used by the network."
@@ -154,6 +156,7 @@ export function BlocksOverview({ network }: { network: Network }) {
             <MetricValue value={chainSize} unit={chainSizeUnit} />
           </MetricCard>
           <MetricCard
+            compact
             label="Difficulty"
             icon={Gauge}
             description="Current mining difficulty reported by Dash Core. Difficulty has no unit."
@@ -184,6 +187,7 @@ export function BlocksOverview({ network }: { network: Network }) {
             ] as const
           ).map(([label, field, icon]) => (
             <MetricCard
+              compact
               key={field}
               label={label}
               icon={icon}
@@ -250,8 +254,18 @@ export function BlocksOverview({ network }: { network: Network }) {
           ))}
         </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-3 xl:gap-2">
+        <div className="dash-heading-scrim ml-4 flex flex-wrap items-baseline gap-2 text-base font-medium text-muted-foreground">
+          <InfoPopover label="Latest Superblock" trigger="Latest Superblock">
+            A Dash block that pays funded proposals.
+          </InfoPopover>
+          <Height
+            value={chain.data?.latestSuperblockHeight}
+            className="whitespace-nowrap rounded-xl bg-positive-brand/12 px-3 py-1 text-xs font-semibold tabular-nums text-success"
+          />
+        </div>
         <BlocksTimeline
+          compact
           blocks={blocks}
           blockTime={chain.data?.blockTime}
           newHashes={newHashes}

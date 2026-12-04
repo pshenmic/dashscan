@@ -539,14 +539,14 @@ tr:has([id^="peer-address-"]:focus) {
 }
 
 @layer base {
-  :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6)) {
+  :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6, .dash-heading-scrim)) {
     position: relative;
     isolation: isolate;
     width: fit-content;
     max-width: 100%;
   }
 
-  :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6))::before {
+  :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6, .dash-heading-scrim))::before {
     content: "";
     position: absolute;
     inset: -0.5em clamp(-1em, -2vw, -0.25em);
@@ -557,9 +557,13 @@ tr:has([id^="peer-address-"]:focus) {
   }
 
   @supports (backdrop-filter: blur(4px)) {
-    :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6))::before {
+    :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6, .dash-heading-scrim))::before {
       background: color-mix(in srgb, var(--background) 94%, transparent);
       backdrop-filter: blur(4px);
     }
+  }
+
+  :where([data-theme="dash"] main .dash-heading-scrim)::before {
+    mask-image: radial-gradient(ellipse farthest-side, black 74%, transparent 100%);
   }
 }
