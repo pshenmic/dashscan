@@ -10,19 +10,20 @@ import type { Network } from "@/lib/store";
 import { transactionAmount } from "@/themes/dash/lib/transaction-metrics";
 import { FormattedAmount } from "./formatted-amount";
 
-export function useAddressUsdPrice(network: Network, enabled = true) {
-  const price = useQuery({
+export function useAddressUsdPriceQuery(network: Network, enabled = true) {
+  return useQuery({
     ...priceQueryOptions({ network, currency: "usd" }),
     enabled,
+    select: (data) => {
+      const usd = data?.usd;
+      return usd != null && Number.isFinite(usd) && usd > 0 ? usd : null;
+    },
   });
-  const usd = price.data?.usd;
-  return enabled &&
-    !price.isError &&
-    usd != null &&
-    Number.isFinite(usd) &&
-    usd > 0
-    ? usd
-    : null;
+}
+
+export function useAddressUsdPrice(network: Network, enabled = true) {
+  const price = useAddressUsdPriceQuery(network, enabled);
+  return enabled ? (price.data ?? null) : null;
 }
 
 export function AddressBalance({

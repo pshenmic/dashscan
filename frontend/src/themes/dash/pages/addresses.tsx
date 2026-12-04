@@ -13,13 +13,17 @@ import {
 import { lookupAddress } from "@/lib/api/addresses";
 import { appStore } from "@/lib/store";
 import { useTableViewMode } from "@/lib/use-table-view-mode";
-import { useAddressUsdPrice } from "@/themes/dash/components/address-balance";
-import { AddressesOverview } from "@/themes/dash/components/addresses-overview";
+import { useAddressUsdPriceQuery } from "@/themes/dash/components/address-balance";
+import {
+  AddressesOverview,
+  useAddressesOverview,
+} from "@/themes/dash/components/addresses-overview";
 import { AddressesTable } from "@/themes/dash/components/addresses-table";
 import { LoadMore } from "@/themes/dash/components/load-more";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { Pagination } from "@/themes/dash/components/pagination";
 import { TableHeading } from "@/themes/dash/components/table-heading";
+import { TableRefresh } from "@/themes/dash/components/table-refresh";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 
 export default function AddressesPage() {
@@ -31,7 +35,8 @@ function AddressList() {
   const titleId = useId();
   const queryClient = useQueryClient();
   const network = useStore(appStore, (state) => state.network);
-  const usdPrice = useAddressUsdPrice(network);
+  const price = useAddressUsdPriceQuery(network);
+  const overview = useAddressesOverview(network);
   const search = useSearch({ from: "/addresses" });
   const navigate = useNavigate({ from: "/addresses" });
   const page = search.page ?? 1;
@@ -72,6 +77,13 @@ function AddressList() {
     enabled: !address && infinite,
   });
   const query = address ? detail : infinite ? scrolling : paged;
+  const pageQueries = [
+    query,
+    overview.rich,
+    overview.activity,
+    overview.history,
+    price,
+  ];
   const data = infinite ? scrolling.data?.pages[0] : paged.data;
   const rows = useMemo(() => {
     if (address)
@@ -132,7 +144,7 @@ function AddressList() {
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-8">
       <div className="dash-list-overview space-y-6">
         <PageHeading label="Addresses">Stats</PageHeading>
-        <AddressesOverview network={network} />
+        <AddressesOverview {...overview} />
       </div>
       <section
         aria-labelledby={titleId}
@@ -152,41 +164,53 @@ function AddressList() {
                   : total
             }
           />
-          {address ? (
-            <button
-              type="button"
-              className="rounded-lg bg-secondary px-3 py-1.5 text-xs hover:text-accent focus-visible:outline-2 focus-visible:outline-ring"
-              onClick={() =>
-                void navigate({
-                  search: (previous) => ({ ...previous, address: undefined }),
-                  replace: true,
-                  resetScroll: false,
-                })
-              }
-            >
-              Clear filter
-            </button>
-          ) : (
-            <TableViewToggle value={mode} onChange={changeMode} />
-          )}
+          <div className="flex items-center gap-2">
+            <TableRefresh
+              live={false}
+              label="Refresh addresses page"
+              busy={pageQueries.some((item) => item.isFetching)}
+              failedQuery={pageQueries.some((item) => item.isError)}
+              onRefresh={async () => {
+                const results = await Promise.allSettled(
+                  pageQueries.map((item) =>
+                    item === scrolling && scrolling.isFetchNextPageError
+                      ? scrolling.fetchNextPage({
+                          throwOnError: true,
+                          cancelRefetch: false,
+                        })
+                      : item.refetch({
+                          throwOnError: true,
+                          cancelRefetch: false,
+                        }),
+                  ),
+                );
+                for (const result of results) {
+                  if (result.status === "rejected") throw result.reason;
+                }
+              }}
+            />
+            {address ? (
+              <button
+                type="button"
+                className="rounded-lg bg-secondary px-3 py-1.5 text-xs hover:text-accent focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() =>
+                  void navigate({
+                    search: (previous) => ({ ...previous, address: undefined }),
+                    replace: true,
+                    resetScroll: false,
+                  })
+                }
+              >
+                Clear filter
+              </button>
+            ) : (
+              <TableViewToggle value={mode} onChange={changeMode} />
+            )}
+          </div>
         </div>
-        {query.isError && (
-          <p role="alert" className="mb-3 text-sm text-destructive">
-            {rows.length
-              ? "Could not update addresses."
-              : "Could not load addresses."}{" "}
-            <button
-              type="button"
-              onClick={() => void query.refetch()}
-              className="underline"
-            >
-              Try again
-            </button>
-          </p>
-        )}
         <AddressesTable
           rows={rows}
-          usdPrice={usdPrice}
+          usdPrice={price.data ?? null}
           order={order}
           onOrderChange={address ? undefined : (order) => update({ order })}
           busy={query.isFetching}
@@ -202,7 +226,8 @@ function AddressList() {
         {address
           ? null
           : infinite
-            ? scrolling.hasNextPage && (
+            ? scrolling.hasNextPage &&
+              !scrolling.isFetchNextPageError && (
                 <LoadMore
                   errorMessage="Could not load more addresses."
                   loading={scrolling.isFetching}

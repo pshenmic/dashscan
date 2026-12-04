@@ -46,7 +46,7 @@ function MetricHint({
   );
 }
 
-export function AddressesOverview({ network }: { network: Network }) {
+export function useAddressesOverview(network: Network) {
   const [days, setDays] = useState(30);
   const range = useHistoryRange(days, days);
   const history = useQuery(addressHistoryQueryOptions({ network, ...range }));
@@ -63,6 +63,28 @@ export function AddressesOverview({ network }: { network: Network }) {
   const rich = useQuery(
     richListQueryOptions({ network, page: 1, limit: 11, order: "desc" }),
   );
+  return {
+    network,
+    days,
+    setDays,
+    range,
+    activityRange,
+    history,
+    activity,
+    rich,
+  };
+}
+
+export function AddressesOverview({
+  activityRange,
+  network,
+  days,
+  setDays,
+  range,
+  history,
+  activity,
+  rich,
+}: ReturnType<typeof useAddressesOverview>) {
   const balances = rich.data?.resultSet;
   const ranked = balances?.filter(
     (entry) => entry.address && entry.address !== "others",
@@ -247,17 +269,11 @@ export function AddressesOverview({ network }: { network: Network }) {
                     />
                   </div>
                 </>
-              ) : rich.isError ? (
-                <button
-                  type="button"
-                  className="text-sm text-destructive underline"
-                  onClick={() => void rich.refetch()}
-                >
-                  Retry distribution
-                </button>
               ) : (
                 <output className="w-full text-center text-sm text-muted-foreground">
-                  No distribution data
+                  {rich.isError
+                    ? "Distribution unavailable"
+                    : "No distribution data"}
                 </output>
               )}
             </div>
@@ -271,21 +287,6 @@ export function AddressesOverview({ network }: { network: Network }) {
             {renderMetric(metrics[1], true)}
             {renderMetric(metrics[2])}
           </div>
-          {(activity.isError || rich.isError) && (
-            <p role="alert" className="text-sm text-destructive">
-              Could not refresh address statistics.{" "}
-              <button
-                type="button"
-                className="underline"
-                onClick={() => {
-                  void activity.refetch();
-                  void rich.refetch();
-                }}
-              >
-                Retry
-              </button>
-            </p>
-          )}
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-3">
@@ -331,17 +332,11 @@ export function AddressesOverview({ network }: { network: Network }) {
         <div className="flex min-h-40 items-center justify-center">
           {history.isPending ? (
             <SkeletonBar className="h-40 w-full" />
-          ) : history.isError && !validSeries ? (
-            <button
-              type="button"
-              className="text-sm text-destructive underline"
-              onClick={() => void history.refetch()}
-            >
-              Retry history
-            </button>
           ) : !validSeries ? (
             <output className="text-sm text-muted-foreground">
-              No history data for this period
+              {history.isError
+                ? "History unavailable"
+                : "No history data for this period"}
             </output>
           ) : (
             <AreaChart
@@ -382,18 +377,6 @@ export function AddressesOverview({ network }: { network: Network }) {
             />
           )}
         </div>
-        {history.isError && validSeries && (
-          <p role="alert" className="text-sm text-destructive">
-            Could not refresh history.{" "}
-            <button
-              type="button"
-              className="underline"
-              onClick={() => void history.refetch()}
-            >
-              Retry
-            </button>
-          </p>
-        )}
       </div>
     </section>
   );
