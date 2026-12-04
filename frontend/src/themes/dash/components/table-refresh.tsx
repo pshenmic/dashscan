@@ -3,7 +3,7 @@ import type {
   QueryClient,
   QueryKey,
 } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { CircleAlert, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { PaginatedResponse } from "@/lib/api/types";
 
@@ -44,16 +44,21 @@ export async function refreshListHead<Row extends { hash: string }>(
 export function TableRefresh({
   live,
   busy,
+  failedQuery = false,
+  label = "Refresh table",
   onRefresh,
 }: {
   live: boolean;
   busy: boolean;
-  onRefresh: (canApply: () => boolean) => Promise<void>;
+  failedQuery?: boolean;
+  label?: string;
+  onRefresh: (canApply: () => boolean, manual: boolean) => Promise<void>;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const [visible, setVisible] = useState(false);
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
   useEffect(() => {
     const element = button.current;
     if (!element) return;
@@ -91,11 +96,14 @@ export function TableRefresh({
     };
     if (!busy && !running && canApply()) {
       setRunning(true);
+      if (manual) setAnnouncement("");
       try {
-        await onRefresh(canApply);
+        await onRefresh(canApply, manual);
         setFailed(false);
+        if (manual) setAnnouncement("Updated.");
       } catch {
         setFailed(true);
+        if (manual) setAnnouncement("Update failed. Try again.");
       } finally {
         setRunning(false);
       }
@@ -105,6 +113,7 @@ export function TableRefresh({
   useEffect(() => {
     tick.current = () => void refresh(false);
   });
+  const Icon = !running && (failed || failedQuery) ? CircleAlert : RefreshCw;
   const counting = live && visible && !running && !busy;
   useEffect(() => {
     if (!counting) return;
@@ -116,22 +125,19 @@ export function TableRefresh({
       <button
         ref={button}
         type="button"
-        aria-label="Refresh table"
-        title="Refresh table"
-        disabled={busy || running}
+        aria-label={failed || failedQuery ? `${label}: retry` : label}
+        title={failed || failedQuery ? "Update failed. Click to retry." : label}
+        data-error={failed || failedQuery}
+        aria-disabled={busy || running}
         onClick={() => void refresh(true)}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-accent disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-ring"
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-accent data-[error=true]:text-destructive aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <RefreshCw
+        <Icon
           aria-hidden="true"
           className={running ? "size-3.5 motion-safe:animate-spin" : "size-3.5"}
         />
       </button>
-      {failed && (
-        <output className="text-xs text-muted-foreground">
-          Refresh failed
-        </output>
-      )}
+      <output className="sr-only">{announcement}</output>
       {counting && (
         <span
           aria-hidden="true"
