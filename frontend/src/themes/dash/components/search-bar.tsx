@@ -1,16 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
-import {
-  ArrowRightLeft,
-  Box,
-  History,
-  Loader2,
-  Server,
-  Trash2,
-  Wallet,
-  X,
-} from "lucide-react";
+import { ArrowRightLeft, Box, Loader2, Server, Wallet, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   Popover,
@@ -59,7 +50,6 @@ export default function SearchBar({
   const setQuery = onValueChange ?? setLocalQuery;
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [localOpen, setLocalOpen] = useState(false);
-  const open = controlledOpen ?? localOpen;
   const setOpen = useCallback(
     (next: boolean) => {
       if (controlledOpen === undefined) setLocalOpen(next);
@@ -79,13 +69,17 @@ export default function SearchBar({
   const trimmedQuery = query.trim();
   const hint = searchHint(trimmedQuery, network);
   const showingHistory = trimmedQuery.length === 0;
+  const open =
+    (controlledOpen ?? localOpen) &&
+    (!showingHistory || history.entries.length > 0);
 
   useEffect(() => {
     if (!open) return;
     const onScroll = (event: Event) => {
       if (
         event.target instanceof Node &&
-        contentRef.current?.contains(event.target)
+        (contentRef.current?.contains(event.target) ||
+          inputRef.current?.form?.contains(event.target))
       )
         return;
       setOpen(false);
@@ -241,13 +235,28 @@ export default function SearchBar({
                   );
                 }
               }}
-              className={`min-w-0 flex-1 bg-transparent font-medium text-foreground outline-none placeholder:text-muted-foreground ${compact ? "text-sm" : "text-lg"}`}
+              className={`min-w-0 flex-1 bg-transparent font-medium text-foreground outline-none placeholder:text-muted-foreground ${compact ? "text-sm [&::-webkit-search-cancel-button]:appearance-none" : "text-lg"}`}
             />
             <span id={instructionsId} className="sr-only">
               Enter an address, transaction or block hash, block height, or
               masternode ProTxHash. Use arrow keys to choose a result, Enter to
               open it, and Escape to close suggestions.
             </span>
+            {compact && query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => {
+                  setQuery("");
+                  setDebouncedQuery("");
+                  setActiveIndex(-1);
+                  inputRef.current?.focus();
+                }}
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            )}
             <button
               type="submit"
               aria-label="Search"
@@ -281,55 +290,7 @@ export default function SearchBar({
         }}
       >
         <div aria-live="polite" className="text-sm text-muted-foreground">
-          {showingHistory ? (
-            <div className="p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-medium text-foreground">Recent searches</p>
-                {history.available && (
-                  <div className="flex shrink-0 items-center gap-1">
-                    {history.enabled && options.length > 0 && (
-                      <button
-                        type="button"
-                        aria-label="Clear history"
-                        title="Clear history"
-                        className="flex size-8 items-center justify-center rounded-lg hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                        onClick={() => {
-                          history.clear();
-                          setActiveIndex(-1);
-                        }}
-                      >
-                        <Trash2 aria-hidden="true" className="size-4" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      aria-label="Save recent searches"
-                      aria-pressed={history.enabled}
-                      title={
-                        history.enabled
-                          ? "Turn off and clear history"
-                          : "Turn on history"
-                      }
-                      className="flex size-8 items-center justify-center rounded-lg hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:text-accent"
-                      onClick={() => {
-                        history.toggle();
-                        setActiveIndex(-1);
-                      }}
-                    >
-                      <History aria-hidden="true" className="size-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-              {!history.available ? (
-                <p>Local history is unavailable in this browser.</p>
-              ) : !history.enabled ? (
-                <p>Search history is off.</p>
-              ) : !options.length ? (
-                <p>No recent searches.</p>
-              ) : null}
-            </div>
-          ) : hint ? (
+          {showingHistory ? null : hint ? (
             <p className="p-3">{hint}</p>
           ) : pending ? (
             <p className="p-3">Searching…</p>
@@ -354,6 +315,15 @@ export default function SearchBar({
             <p className="sr-only">{results.length} results available.</p>
           )}
         </div>
+        {!showingHistory && history.available && !history.enabled && (
+          <button
+            type="button"
+            className="rounded-lg px-3 py-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            onClick={history.toggle}
+          >
+            Enable recent searches
+          </button>
+        )}
         <div className="flex">
           <div
             id={listId}
