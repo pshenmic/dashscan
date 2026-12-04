@@ -1,291 +1,178 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  getFilteredRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
-import {
-  ChartPie,
-  ChevronDown,
-  Server,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
 import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { masternodesQueryOptions } from "@/lib/api/masternodes";
+import { allMasternodesQueryOptions } from "@/lib/api/masternodes";
 import type { ApiMasternode } from "@/lib/api/types";
+import type { PageSize } from "@/lib/pagination";
+import { appStore, type Network } from "@/lib/store";
+import { HomeMasternodeMap } from "@/themes/dash/components/home-masternode-map";
 import {
-  formatCompact,
-  formatRelativeTime,
-  getIp,
-  getMnStatusBadgeStyle,
-  getMnStatusLabel,
-  getMnTypeBadgeStyle,
-  getMnTypeLabel,
-} from "@/lib/format";
-import { getPageCount } from "@/lib/pagination";
-import { appStore } from "@/lib/store";
-import { CopyButton } from "@/themes/dash/components/copy-button";
-import { DataTable } from "@/themes/dash/components/data-table";
-import { HashCell } from "@/themes/dash/components/hash-cell";
-import { Pagination } from "@/themes/dash/components/pagination";
-import { SearchInput } from "@/themes/dash/components/search-input";
-import { StatCard } from "@/themes/dash/components/stat-card";
+  type MasternodeFilters,
+  MasternodesTable,
+} from "@/themes/dash/components/masternodes-table";
+import { NodeMapLegend } from "@/themes/dash/components/node-map-legend";
+import { PageHeading } from "@/themes/dash/components/page-heading";
+import {
+  masternodeCountry,
+  masternodeLocation,
+} from "@/themes/dash/lib/masternode-metrics";
 
-const columns: ColumnDef<ApiMasternode>[] = [
-  {
-    accessorKey: "address",
-    header: "IP",
-    cell: ({ row }) => {
-      const ip = getIp(row.original.address);
-      return (
-        <div className="flex items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded-full border border-accent/12 text-accent">
-            <Server className="size-3.5" />
-          </div>
-          <span className="font-mono font-medium">{ip}</span>
-        </div>
-      );
-    },
-  },
-  {
-    accessorKey: "proTxHash",
-    header: "ProTX Hash",
-    cell: ({ row }) => (
-      <div className="flex items-center gap-1.5">
-        <Link
-          to="/masternodes/$hash"
-          params={{ hash: row.original.proTxHash }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <HashCell hash={row.original.proTxHash} />
-        </Link>
-        <CopyButton value={row.original.proTxHash} />
-      </div>
-    ),
-  },
-  {
-    accessorKey: "type",
-    header: "Type",
-    cell: ({ getValue }) => {
-      const type = getValue<string>();
-      return (
-        <Badge className={`h-6 font-medium ${getMnTypeBadgeStyle(type)}`}>
-          {getMnTypeLabel(type)}
-        </Badge>
-      );
-    },
-  },
-  {
-    accessorKey: "status",
-    header: "Status",
-    cell: ({ getValue }) => {
-      const status = getValue<string>();
-      return (
-        <Badge className={`h-6 font-medium ${getMnStatusBadgeStyle(status)}`}>
-          {getMnStatusLabel(status)}
-        </Badge>
-      );
-    },
-  },
-  {
-    accessorKey: "posPenaltyScore",
-    header: "PoSe Score",
-    cell: ({ getValue }) => {
-      const score = getValue<number>();
-      const isZero = score === 0;
-      return (
-        <span
-          className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-semibold ${
-            isZero ? "bg-[#4C7EFF1F] text-accent" : "bg-red-500/12 text-red-500"
-          }`}
-        >
-          {score}
-        </span>
-      );
-    },
-  },
-  {
-    accessorKey: "lastPaidTime",
-    header: "Last Paid",
-    cell: ({ getValue }) => (
-      <span className="text-muted-foreground">
-        {formatRelativeTime(getValue<string>())}
-      </span>
-    ),
-  },
-];
+const EMPTY_NODES: ApiMasternode[] = [];
+const emptyFilters: MasternodeFilters = {
+  country: "all",
+  ip: "",
+  hash: undefined,
+  type: "all",
+  status: "all",
+};
 
-const skeletonWidths = ["w-28", "w-44", "w-20", "w-20", "w-14", "w-20"];
-
-interface ClassicMasternodesListPageProps {
+export default function MasternodesListPage(props: {
   page: number;
-  limit: number;
+  limit: PageSize;
+}) {
+  const network = useStore(appStore, (state) => state.network);
+  return <MasternodesList key={network} network={network} {...props} />;
 }
 
-export default function ClassicMasternodesListPage({
+function MasternodesList({
+  network,
   page,
   limit,
-}: ClassicMasternodesListPageProps) {
-  const network = useStore(appStore, (state) => state.network);
+}: {
+  network: Network;
+  page: number;
+  limit: PageSize;
+}) {
   const navigate = useNavigate({ from: "/masternodes/" });
-  const [globalFilter, setGlobalFilter] = useState("");
-
-  const { data, isFetching } = useQuery(
-    masternodesQueryOptions({ network, page, limit, order: "desc" }),
-  );
-
-  const { data: statsData } = useQuery(
-    masternodesQueryOptions({ network, page: 1, limit: 100, order: "desc" }),
-  );
-
-  const masternodes = data?.resultSet ?? [];
-  const pageCount = getPageCount(data?.pagination);
-
-  const stats = useMemo(() => {
-    const all = statsData?.resultSet ?? [];
-    const total = statsData?.pagination?.total ?? null;
-    const bannedCount = all.filter((n) =>
-      n.status.toUpperCase().includes("BANNED"),
-    ).length;
-
-    return { total, bannedCount };
-  }, [statsData]);
-
-  const table = useReactTable({
-    data: masternodes,
-    columns,
-    state: { globalFilter },
-    onGlobalFilterChange: setGlobalFilter,
-    globalFilterFn: "includesString",
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    manualPagination: true,
-    pageCount,
+  const query = useQuery({
+    ...allMasternodesQueryOptions({ network }),
+    refetchInterval: 60_000,
   });
+  const [group, setGroup] = useState<Set<string> | null>(null);
+  const [filters, setFilters] = useState<MasternodeFilters>(emptyFilters);
+  const nodes = query.data;
+  const hasLocations = useMemo(() => nodes?.some(masternodeLocation), [nodes]);
+  const { country } = filters;
+  const filtered = useMemo(
+    () =>
+      (nodes ?? []).filter(
+        (node) =>
+          (country === "all" || masternodeCountry(node) === country) &&
+          (!group || group.has(node.proTxHash)) &&
+          (!filters.hash || node.proTxHash.toLowerCase() === filters.hash) &&
+          (!filters.ip ||
+            node.address.toLowerCase().includes(filters.ip.toLowerCase())) &&
+          (filters.type === "all" || node.type === filters.type) &&
+          (filters.status === "all" || node.status === filters.status),
+      ),
+    [nodes, country, group, filters],
+  );
+  const hasFilters =
+    country !== "all" ||
+    group !== null ||
+    filters.ip !== "" ||
+    filters.hash !== undefined ||
+    filters.type !== "all" ||
+    filters.status !== "all";
+  const selectedHashes = useMemo(
+    () => (hasFilters ? new Set(filtered.map((node) => node.proTxHash)) : null),
+    [hasFilters, filtered],
+  );
+  const resetPage = () => {
+    if (page !== 1)
+      void navigate({ search: { page: 1, limit }, resetScroll: false });
+  };
+  const selectCountry = (value: string) => {
+    setFilters((current) => ({ ...current, country: value }));
+    setGroup(null);
+    resetPage();
+  };
+  const selectGroup = (hashes: string[]) => {
+    const selected = new Set(hashes);
+    const codes = new Set(
+      nodes
+        ?.filter((node) => selected.has(node.proTxHash))
+        .map(masternodeCountry),
+    );
+    setFilters({
+      ...emptyFilters,
+      country: codes.size === 1 ? [...codes][0] : "all",
+    });
+    setGroup(selected);
+    resetPage();
+  };
 
   return (
-    <main className="mx-auto max-w-[1440px] px-6 py-10">
-      <div className="mb-6 grid gap-6 lg:grid-cols-[1fr_2fr] rounded-[24px] shadow-card [&>*]:min-w-0 animate-fade-in-up">
-        <div className="grid gap-4 [&>*]:min-w-0">
-          <StatCard
-            icon={<ChartPie className="size-5" strokeWidth={1.75} />}
-            label="Enabled Nodes"
-            value={
-              stats.total != null
-                ? formatCompact(stats.total - stats.bannedCount)
-                : "—"
-            }
-            bgImage="/images/masternodes/enabled-nodes.png"
-          />
-          <StatCard
-            icon={
-              <img src="/icons/block-reward.svg" alt="" className="size-5" />
-            }
-            label="Banned Nodes"
-            value={formatCompact(stats.bannedCount)}
-            bgImage="/images/masternodes/banned-nodes.png"
-          />
+    <main className="mx-auto max-w-[1440px] isolate flex flex-col gap-6 px-4 pb-12 pt-6 sm:px-8 sm:pt-8">
+      {query.isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-card p-4 text-sm"
+        >
+          <p>
+            {nodes
+              ? "Updates are unavailable. Showing the last loaded data."
+              : "Could not load masternodes."}
+          </p>
+          <button
+            type="button"
+            onClick={() => void query.refetch()}
+            className="text-accent underline"
+          >
+            Retry
+          </button>
         </div>
-
-        <Card className="relative overflow-hidden rounded-[24px] border-0 bg-white shadow-none">
-          <CardHeader className="relative px-5 pb-2 sm:px-6">
-            <div className="flex items-start gap-4">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-accent/20 text-accent">
-                <Wallet className="size-5" strokeWidth={1.75} />
-              </div>
-              <div>
-                <p className="text-[15px] font-medium text-muted-foreground">
-                  Current Masternodes (Total)
-                </p>
-                <CardTitle className="mt-1 text-[34px] font-medium tracking-[-0.03em]">
-                  <span className="font-extrabold text-[#21314d]">
-                    {stats.total != null ? stats.total.toLocaleString() : "—"}
-                  </span>{" "}
-                  <span className="text-muted-foreground">Nodes</span>
-                </CardTitle>
-              </div>
-            </div>
-            <CardAction>
-              <div className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-[#EAF0FF] px-1.5 text-[12px] font-medium">
-                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-white px-2 text-accent">
-                  <span className="font-semibold">3</span>
-                  <TrendingUp className="size-3" strokeWidth={2.75} />
-                  <span className="font-semibold">2.5%</span>
-                </span>
-                <span className="text-muted-foreground">Compared to</span>
-                <button
-                  type="button"
-                  className="inline-flex h-6 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-medium text-foreground"
-                >
-                  24h
-                  <ChevronDown className="size-3 text-muted-foreground" />
-                </button>
-              </div>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="relative flex min-h-[200px] items-center justify-center px-3 pb-3 sm:px-4 sm:pb-4">
-            <p className="text-sm text-muted-foreground">
-              Historical data coming soon
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card
-        className="border-0 shadow-none animate-fade-in-up"
-        style={{ animationDelay: "150ms" }}
+      )}
+      <section
+        aria-label="Masternode locations"
+        className="dash-list-overview relative isolate overflow-x-clip overflow-y-visible pt-[max(1rem,calc(15%_-_6.5rem))]"
       >
-        <CardHeader>
-          <CardTitle className="text-sm font-medium text-muted-foreground">
-            Masternodes
-          </CardTitle>
-          <CardAction>
-            <SearchInput
-              value={globalFilter}
-              onChange={setGlobalFilter}
-              placeholder="Search by IP or ProTX Hash..."
-            />
-          </CardAction>
-        </CardHeader>
-        <CardContent className="overflow-x-auto px-3">
-          <DataTable
-            table={table}
-            isFetching={isFetching}
-            isEmpty={masternodes.length === 0}
-            skeletonWidths={skeletonWidths}
-            skeletonRows={limit}
-            emptyMessage="No masternodes found."
-            borderless
-            onRowClick={(node) =>
-              navigate({
-                to: "/masternodes/$hash",
-                params: { hash: node.proTxHash },
-              })
-            }
-          />
-        </CardContent>
-        <Pagination
-          page={page}
-          pageCount={pageCount}
-          onPageChange={(p) => navigate({ search: { page: p, limit } })}
-          pageSize={limit}
-          onPageSizeChange={(size) =>
-            navigate({ search: { page: 1, limit: size } })
-          }
-        />
-      </Card>
+        <PageHeading
+          label="Masternodes"
+          className="pointer-events-none relative z-10 sm:absolute sm:top-0 sm:left-0"
+        >
+          Stats
+        </PageHeading>
+        <div className="relative h-[207px] [&_fieldset>svg]:overflow-visible">
+          <div className="absolute inset-0" aria-busy={query.isPending}>
+            {query.isPending || hasLocations ? (
+              <HomeMasternodeMap
+                showBans
+                nodes={nodes ?? EMPTY_NODES}
+                selectedHashes={selectedHashes}
+                onSelect={selectGroup}
+                onSelectCountry={selectCountry}
+              />
+            ) : (
+              <p className="grid h-full place-items-center text-sm text-muted-foreground">
+                {nodes ? "No masternode locations" : "Map unavailable"}
+              </p>
+            )}
+          </div>
+          {(query.isPending || hasLocations) && (
+            <NodeMapLegend loading={query.isPending} />
+          )}
+        </div>
+      </section>
+      <MasternodesTable
+        nodes={filtered}
+        allNodes={nodes ?? []}
+        page={page}
+        limit={limit}
+        fetching={query.isFetching}
+        failed={!nodes && query.isError}
+        filters={filters}
+        selectionKey={group ? [...group].join(",") : ""}
+        onClearGroup={() => {
+          selectCountry("all");
+        }}
+        onFiltersChange={(value) => {
+          setFilters(value);
+          setGroup(null);
+          resetPage();
+        }}
+      />
     </main>
   );
 }

@@ -1,6 +1,8 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
+import { nextPageByHash } from "@/lib/pagination";
 import type { Network } from "@/lib/store";
+import type { TransactionTypeFilter } from "@/lib/transaction-types";
 import { apiFetch, getBaseUrl } from "./client";
 import type {
   ApiTransaction,
@@ -8,20 +10,10 @@ import type {
   PaginationParams,
 } from "./types";
 
-export const TRANSACTION_TYPE_VALUES = [
-  "CLASSIC",
-  "PROVIDER_REGISTRATION",
-  "PROVIDER_UPDATE_SERVICE",
-  "PROVIDER_UPDATE_REGISTRAR",
-  "PROVIDER_UPDATE_REVOCATION",
-  "COINBASE",
-  "QUORUM_COMMITMENT",
-  "MASTERNODE_HARD_FORK_SIGNAL",
-  "ASSET_LOCK",
-  "ASSET_UNLOCK",
-] as const;
-
-export type TransactionTypeFilter = (typeof TRANSACTION_TYPE_VALUES)[number];
+export {
+  TRANSACTION_TYPE_VALUES,
+  type TransactionTypeFilter,
+} from "@/lib/transaction-types";
 
 interface TransactionsFilterParams {
   transactionType?: TransactionTypeFilter;
@@ -51,7 +43,10 @@ function applyTxFilters(url: URL, params: TransactionsFilterParams) {
   }
 }
 
-async function getTransactions(params: FetchTransactionsInput) {
+async function getTransactions(
+  params: FetchTransactionsInput,
+  signal?: AbortSignal,
+) {
   const url = new URL("/transactions", getBaseUrl(params.network));
   if (params.page !== undefined)
     url.searchParams.set("page", String(params.page));
@@ -60,7 +55,7 @@ async function getTransactions(params: FetchTransactionsInput) {
   if (params.order !== undefined) url.searchParams.set("order", params.order);
   applyTxFilters(url, params);
 
-  const response = await apiFetch(url);
+  const response = await apiFetch(url, { signal });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -84,7 +79,7 @@ export function transactionsQueryOptions(params: FetchTransactionsInput) {
       params.multisig ?? null,
       params.blockHeight ?? null,
     ],
-    queryFn: () => getTransactions(params),
+    queryFn: ({ signal }) => getTransactions(params, signal),
   });
 }
 
@@ -110,22 +105,22 @@ export function transactionsInfiniteQueryOptions(
       params.multisig ?? null,
       params.blockHeight ?? null,
     ],
-    queryFn: ({ pageParam }) =>
-      getTransactions({
-        network: params.network,
-        page: pageParam,
-        limit,
-        order,
-        transactionType: params.transactionType,
-        coinjoin: params.coinjoin,
-        multisig: params.multisig,
-        blockHeight: params.blockHeight,
-      }),
+    queryFn: ({ pageParam, signal }) =>
+      getTransactions(
+        {
+          network: params.network,
+          page: pageParam,
+          limit,
+          order,
+          transactionType: params.transactionType,
+          coinjoin: params.coinjoin,
+          multisig: params.multisig,
+          blockHeight: params.blockHeight,
+        },
+        signal,
+      ),
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const { page, limit: pageLimit, total } = lastPage.pagination;
-      return page * pageLimit < total ? page + 1 : undefined;
-    },
+    getNextPageParam: nextPageByHash(limit),
   });
 }
 
@@ -134,12 +129,22 @@ interface FetchTransactionInput {
   hash: string;
 }
 
-async function getTransaction(params: FetchTransactionInput) {
+export class TransactionNotFoundError extends Error {
+  constructor() {
+    super("Transaction not found");
+  }
+}
+
+async function getTransaction(
+  params: FetchTransactionInput,
+  signal?: AbortSignal,
+) {
   const url = new URL(
     `/transaction/${params.hash}`,
     getBaseUrl(params.network),
   );
-  const response = await apiFetch(url);
+  const response = await apiFetch(url, { signal });
+  if (response.status === 404) throw new TransactionNotFoundError();
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -153,7 +158,7 @@ export const fetchTransaction = createServerFn({ method: "POST" })
 export function transactionQueryOptions(params: FetchTransactionInput) {
   return queryOptions({
     queryKey: ["transaction", params.network, params.hash],
-    queryFn: () => getTransaction(params),
+    queryFn: ({ signal }) => getTransaction(params, signal),
   });
 }
 

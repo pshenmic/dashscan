@@ -1,11 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { allPeersQueryOptions } from "@/lib/api/peers";
-import { paginationSearchSchema } from "@/lib/pagination";
+import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import RedesignPeersListPage from "@/themes/neo/pages/peers";
+import PeersListPage from "@/themes/dash/pages/peers";
 
 export const Route = createFileRoute("/peers/")({
+  search: {
+    middlewares: [stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE })],
+  },
   validateSearch: paginationSearchSchema,
   component: PeersListRoute,
   head: () => ({
@@ -21,5 +24,5 @@ export const Route = createFileRoute("/peers/")({
 });
 
 function PeersListRoute() {
-  return <RedesignPeersListPage />;
+  return <PeersListPage />;
 }

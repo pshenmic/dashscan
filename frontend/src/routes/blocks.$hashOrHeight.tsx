@@ -1,17 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { blockQueryOptions } from "@/lib/api/blocks";
+import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import { useActiveTheme } from "@/themes/active";
-import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
-import RedesignBlockDetailPage from "@/themes/neo/pages/block-detail";
+import { BlockDetailSkeleton } from "@/themes/dash/components/block-detail-skeleton";
 
 const ClassicBlockDetailPage = lazy(
   () => import("@/themes/dash/pages/block-detail"),
 );
 
 export const Route = createFileRoute("/blocks/$hashOrHeight")({
+  search: {
+    middlewares: [stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE })],
+  },
+  validateSearch: paginationSearchSchema,
   component: BlockDetailRoute,
   head: ({ params }) => ({
     meta: [
@@ -38,13 +41,16 @@ export const Route = createFileRoute("/blocks/$hashOrHeight")({
 });
 
 function BlockDetailRoute() {
-  const theme = useActiveTheme();
   const { hashOrHeight } = Route.useParams();
-  if (theme === "neo")
-    return <RedesignBlockDetailPage hashOrHeight={hashOrHeight} />;
+  const { page, limit } = Route.useSearch();
   return (
-    <Suspense fallback={<LazyThemePageFallback />}>
-      <ClassicBlockDetailPage hashOrHeight={hashOrHeight} />
+    <Suspense fallback={<BlockDetailSkeleton />}>
+      <ClassicBlockDetailPage
+        key={hashOrHeight}
+        hashOrHeight={hashOrHeight}
+        page={page}
+        limit={limit}
+      />
     </Suspense>
   );
 }
