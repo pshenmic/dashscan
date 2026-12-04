@@ -40,9 +40,9 @@ export function HomeHero() {
   return (
     <section
       aria-labelledby={titleId}
-      className="dash-home-hero relative isolate py-12 lg:pb-16 lg:pt-20"
+      className="dash-home-hero relative isolate py-8 sm:py-12 lg:pb-16 lg:pt-20"
     >
-      <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-16 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:gap-32">
+      <div className="grid items-start gap-6 sm:gap-12 lg:grid-cols-2 lg:gap-16 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:gap-32">
         <div>
           <p className="mb-3 text-xl font-medium text-muted-foreground">
             Welcome to #1
@@ -54,7 +54,7 @@ export function HomeHero() {
             Explore blocks, transactions, masternodes and governance proposals
             on the Dash network.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-8">
             <Link
               to="/dashboard"
               className="dash-home-action dash-home-action-subtle flex min-h-12 items-center gap-3 rounded-full px-5 text-base font-medium text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -72,7 +72,7 @@ export function HomeHero() {
             </Link>
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-6 lg:self-center xl:pr-24">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-6 lg:self-center xl:pr-24">
           <div className="dash-label-small flex flex-wrap items-center gap-2">
             <span
               className={
