@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { Search } from "lucide-react";
@@ -80,7 +80,7 @@ function NextPayoutHeight({
         <button
           type="button"
           aria-label={`Estimated date for superblock #${formatNumber(height)}`}
-          className="ms-auto rounded-sm text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+          className="ms-auto rounded-sm text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-accent focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-ring"
         >
           #{formatNumber(height)}
         </button>
@@ -110,7 +110,7 @@ export default function BudgetPage() {
   const historyOptions = blocksQueryOptions({
     network,
     superblock: true,
-    limit: 2,
+    limit: 6,
     order: "desc",
   });
   const history = useQuery({
@@ -121,17 +121,21 @@ export default function BudgetPage() {
     refetchInterval: (query) =>
       query.state.data?.resultSet[0]?.height === start ? false : 30_000,
   });
-  const previousBlock = history.data?.resultSet.find(
-    (block) => start != null && block.height < start,
-  );
+  const pastBlocks =
+    history.data?.resultSet
+      .filter((block) => start != null && block.height < start)
+      .slice(0, 5) ?? [];
+  const previousBlock = pastBlocks[0];
   const previous = previousBlock?.height;
+  const pastRewards = useQueries({
+    queries: pastBlocks.map(({ height }) => ({
+      ...blockRewardQueryOptions({ network, height }),
+      refetchInterval: false as const,
+    })),
+  });
   const lastBlock = history.data?.resultSet.find(
     (block) => block.height === start,
   );
-  const previousReward = useQuery({
-    ...blockRewardQueryOptions({ network, height: previous }),
-    refetchInterval: false,
-  });
   const lastReward = useQuery({
     ...blockRewardQueryOptions({ network, height: start }),
     refetchInterval: false,
@@ -142,7 +146,7 @@ export default function BudgetPage() {
     proposals.query,
     chain,
     ...(start != null ? [history, lastReward] : []),
-    ...(previous != null ? [previousReward] : []),
+    ...pastRewards,
   ];
   const lastTime = Date.parse(lastBlock?.timestamp ?? "");
   const previousTime = Date.parse(previousBlock?.timestamp ?? "");
@@ -156,200 +160,279 @@ export default function BudgetPage() {
         ((lastTime - previousTime) * (end - start)) / (start - previous)
       : Number.NaN;
   return (
-    <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-      <PageHeading
-        className="flex flex-wrap items-baseline gap-x-[0.25em]"
-        label="Budget"
-      >
-        <span className="tabular-nums">
-          {data?.totalBudget == null ? (
-            "—"
-          ) : (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`Total cycle budget: ${funds(data.totalBudget, 8)}`}
-                  className="inline-flex items-baseline gap-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  {formatNumber(data.totalBudget, {
-                    maximumFractionDigits: 2,
-                  })}
-                  <span className="text-sm font-medium text-muted-foreground">
-                    DASH
-                  </span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>
-                Total cycle budget: {funds(data.totalBudget, 8)}
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </span>
-      </PageHeading>
-      <header className="grid items-center gap-4 sm:px-3 lg:grid-cols-[minmax(0,2fr)_minmax(25rem,1fr)] lg:grid-rows-[auto_auto] lg:gap-y-0 lg:px-5 lg:py-2">
-        <ol
-          className="relative flex min-w-0 gap-6 overflow-x-auto scrollbar-hidden px-1 py-2 lg:row-span-2 lg:grid lg:grid-cols-3 lg:grid-rows-subgrid lg:gap-y-0 lg:py-0"
-          aria-label="Budget cycle"
-        >
-          {[
-            {
-              label: "Previous payout",
-              height: previous,
-              treasury: previousReward.data?.treasury,
-              timestamp: previousBlock?.timestamp,
-            },
-            {
-              label: "Last payout",
-              height: start,
-              treasury: lastReward.data?.treasury,
-              timestamp: lastBlock?.timestamp,
-            },
-            { label: "Next payout", height: end, upcoming: true },
-          ].map(({ label, height, treasury, timestamp, upcoming }) => (
-            <li
-              key={label}
-              className="min-w-max flex-1 lg:row-span-2 lg:grid lg:grid-rows-subgrid"
-            >
-              <div className="flex min-h-[74px] flex-col justify-between gap-2 rounded-xl bg-card p-3 tabular-nums text-foreground shadow-card">
-                <span className="flex items-center gap-2 whitespace-nowrap text-xs font-medium">
-                  <span
-                    aria-hidden="true"
-                    className="h-[11px] w-[10px] bg-current [mask:url('/icons/home/timeline-block.svg')_center/contain_no-repeat]"
-                  />
-                  {label}
-                  {!upcoming && height != null ? (
-                    <Link
-                      to="/blocks/$hashOrHeight"
-                      params={{ hashOrHeight: String(height) }}
-                      aria-label={`View block #${formatNumber(height)}`}
-                      className="ms-auto rounded-sm text-accent no-underline focus-visible:outline-2 focus-visible:outline-current"
+    <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-8">
+      <div className="dash-list-overview relative flex flex-col justify-between">
+        <div className="flex min-w-0 flex-1 flex-col items-start">
+          <PageHeading
+            className="flex flex-wrap items-baseline gap-x-[0.25em]"
+            label="Budget"
+          >
+            <span className="tabular-nums">
+              {data?.totalBudget == null ? (
+                "—"
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={`Total cycle budget: ${funds(data.totalBudget, 8)}`}
+                      className="inline-flex items-baseline gap-1.5 rounded-sm hover:underline decoration-dotted decoration-1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
                     >
-                      #{formatNumber(height)}
-                    </Link>
-                  ) : upcoming && height != null ? (
-                    <NextPayoutHeight height={height} timestamp={nextTime} />
-                  ) : (
-                    <span className="ms-auto text-muted-foreground">
-                      {height == null ? "—" : `#${formatNumber(height)}`}
-                    </span>
-                  )}
-                </span>
-                {!upcoming ? (
-                  <p className="flex items-baseline justify-between gap-2 text-xs">
-                    <strong className="text-sm font-semibold">
-                      {funds(
-                        treasury == null ? null : treasury / DUFFS_PER_DASH,
-                        8,
-                      )}
-                    </strong>
-                  </p>
-                ) : (
-                  <p className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
-                    <strong className="text-sm font-semibold text-foreground">
-                      <span className="sr-only">Projected payout: </span>
-                      {funds(data?.enoughVotesAndFundsTotal)}
-                    </strong>
-                    {projectedCount != null && (
-                      <span>
-                        {formatNumber(projectedCount)}{" "}
-                        {projectedCount === 1 ? "proposal" : "proposals"}
+                      {formatNumber(data.totalBudget, {
+                        maximumFractionDigits: 2,
+                      })}
+                      <span className="text-sm font-medium text-muted-foreground">
+                        DASH
                       </span>
-                    )}
-                  </p>
-                )}
-              </div>
-              <div
-                data-upcoming={upcoming || undefined}
-                className="dash-timeline-track relative mt-2 pt-3 text-center text-[10px] text-muted-foreground after:absolute after:left-1/2 after:top-0 after:size-2 after:-translate-x-1/2 after:rounded-full after:bg-brand/70 [&_button]:text-center"
-              >
-                {upcoming ? (
-                  <EstimatedCountdown
-                    timestamp={nextTime}
-                    elapsed="Awaiting block"
-                  />
-                ) : timestamp ? (
-                  <BlockAge timestamp={timestamp} />
-                ) : (
-                  "—"
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="mx-1 min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start">
-          <label className="block font-semibold">
-            <span className="sr-only">
-              Find a proposal by name, hash or payment address
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Total cycle budget: {funds(data.totalBudget, 8)}
+                  </TooltipContent>
+                </Tooltip>
+              )}
             </span>
-            <span className="flex min-h-12 items-center gap-3 rounded-xl border border-border bg-card px-4 focus-within:outline-2 focus-within:outline-ring">
-              <Search
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-              <input
-                type="search"
-                placeholder={
-                  proposals.query.data
-                    ? `Search ${formatNumber(proposals.rows.length)} ${proposals.rows.length === 1 ? "proposal" : "proposals"}`
-                    : "Search proposals"
-                }
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                className="w-full min-w-0 bg-transparent text-sm font-normal text-foreground outline-none placeholder:text-muted-foreground"
-              />
-            </span>
-          </label>
-          <div className="mt-2 flex items-center gap-1.5 overflow-x-auto scrollbar-hidden py-1">
-            <Badge variant="soft-accent" className="bg-card">
-              Requested{" "}
-              <strong className="tabular-nums">
-                {funds(data?.totalRequested)}
-              </strong>
-            </Badge>
-            <Badge
-              variant="outline"
-              className="bg-card"
-              title="Required net yes votes (Yes minus No)"
-            >
-              Needs{" "}
-              <Badge
-                variant="soft"
-                className={`px-1.5 py-0 font-semibold tabular-nums ${data?.requiredVotes != null ? "bg-positive-brand/12 text-success" : "text-muted-foreground"}`}
-              >
-                {data?.requiredVotes == null
-                  ? "—"
-                  : formatNumber(data.requiredVotes)}
-              </Badge>{" "}
-              {data?.requiredVotes === 1 ? "vote" : "votes"}
-            </Badge>
-            {Number.isFinite(cutoff) && (
+          </PageHeading>
+          <div
+            className="flex w-full flex-1 items-center xl:grid xl:gap-x-4 xl:px-6"
+            style={{
+              gridTemplateColumns: `repeat(${history.data ? pastBlocks.length + 2 : 7}, minmax(0, 1fr))`,
+            }}
+          >
+            <div className="flex w-full flex-wrap items-center gap-2 py-1 xl:col-[1/-2] [&>button]:h-12 [&>button]:rounded-xl [&>button]:px-2.5 [&>button]:text-sm [&>button:hover]:border-accent/50 [&>button:active]:border-accent [&>button]:motion-reduce:transition-none">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Badge asChild variant="outline" className="bg-card">
                     <button type="button">
-                      Deadline{" "}
-                      <Badge variant="soft" className="px-1.5 py-0">
-                        <EstimatedCountdown
-                          timestamp={cutoff}
-                          elapsed="Estimate elapsed"
-                          showApproximation={false}
-                        />
+                      Requested{" "}
+                      <Badge
+                        variant="soft"
+                        className="px-1.5 py-0 text-sm font-semibold tabular-nums"
+                      >
+                        {funds(data?.totalRequested)}
                       </Badge>
                     </button>
                   </Badge>
                 </TooltipTrigger>
-                <TooltipContent className="whitespace-nowrap px-2 py-1">
-                  Est.{" "}
-                  <time dateTime={new Date(cutoff).toISOString()}>
-                    {formatDateTime(cutoff, estimateDateOptions)}
-                  </time>
+                <TooltipContent className="max-w-56 px-2 py-1">
+                  {data?.totalRequested != null &&
+                  data.totalBudget != null &&
+                  data.totalRequested > data.totalBudget
+                    ? `Over budget by ${funds(data.totalRequested - data.totalBudget)}.`
+                    : "Requested this cycle, not approved."}
                 </TooltipContent>
               </Tooltip>
-            )}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge asChild variant="outline" className="bg-card">
+                    <button type="button">
+                      Needs{" "}
+                      <Badge
+                        variant="soft"
+                        className={`px-1.5 py-0 text-sm font-semibold tabular-nums ${data?.requiredVotes != null ? "bg-positive-brand/12 text-success" : "text-muted-foreground"}`}
+                      >
+                        {data?.requiredVotes == null
+                          ? "—"
+                          : formatNumber(data.requiredVotes)}
+                      </Badge>{" "}
+                      {data?.requiredVotes === 1 ? "vote" : "votes"}
+                    </button>
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-56 px-2 py-1">
+                  Required net votes: Yes − No.
+                </TooltipContent>
+              </Tooltip>
+              {Number.isFinite(cutoff) && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge asChild variant="outline" className="bg-card">
+                      <button type="button">
+                        Deadline{" "}
+                        <Badge
+                          variant="soft"
+                          className="px-1.5 py-0 text-sm tabular-nums"
+                        >
+                          <EstimatedCountdown
+                            timestamp={cutoff}
+                            elapsed="Estimate elapsed"
+                            showApproximation={false}
+                          />
+                        </Badge>
+                      </button>
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent className="whitespace-nowrap px-2 py-1">
+                    Est.{" "}
+                    <time dateTime={new Date(cutoff).toISOString()}>
+                      {formatDateTime(cutoff, estimateDateOptions)}
+                    </time>
+                  </TooltipContent>
+                </Tooltip>
+              )}
+              <div className="min-w-0 basis-full sm:ms-auto sm:max-w-md sm:flex-[1_1_12rem]">
+                <label className="block font-semibold">
+                  <span className="sr-only">
+                    Find a proposal by name, hash or payment address
+                  </span>
+                  <span className="group flex h-12 items-center gap-3 rounded-xl border border-border bg-card px-4 hover:border-muted-foreground/50 focus-within:outline-2 focus-within:outline-ring motion-safe:transition-colors motion-safe:duration-150">
+                    <Search
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground group-focus-within:text-accent"
+                    />
+                    <input
+                      type="search"
+                      placeholder={
+                        proposals.query.data
+                          ? `Search ${formatNumber(proposals.rows.length)} ${proposals.rows.length === 1 ? "proposal" : "proposals"}`
+                          : "Search proposals"
+                      }
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      className="w-full min-w-0 bg-transparent text-sm font-normal text-foreground outline-none placeholder:text-muted-foreground"
+                    />
+                  </span>
+                </label>
+              </div>
+            </div>
           </div>
         </div>
-      </header>
+        <header className="grid items-center gap-4 sm:px-3 [--payout-step:clamp(0.4rem,0.8vw,0.75rem)] [--payout-card-height:74px] xl:px-5">
+          <ol
+            className="relative grid min-w-0 grid-flow-col auto-cols-[minmax(10rem,1fr)] items-start gap-4 overflow-x-auto scrollbar-hidden px-1 py-2 xl:auto-cols-fr"
+            aria-label="Budget cycle"
+          >
+            {[
+              { label: "Next payout", height: end, upcoming: true },
+              {
+                label: "Last payout",
+                height: start,
+                treasury: lastReward.data?.treasury,
+                timestamp: lastBlock?.timestamp,
+              },
+              ...Array.from(
+                { length: history.data ? pastBlocks.length : 5 },
+                (_, slot) => {
+                  const block = pastBlocks[slot];
+                  return {
+                    label: "Previous payout",
+                    height: block?.height,
+                    timestamp: block?.timestamp,
+                    treasury: pastRewards[slot]?.data?.treasury,
+                    upcoming: false,
+                  };
+                },
+              ),
+            ].map(
+              (
+                { label, height, treasury, timestamp, upcoming },
+                index,
+                steps,
+              ) => (
+                <li
+                  key={height ?? `${label}-${steps.length - index}`}
+                  className="min-w-0"
+                  style={{
+                    marginTop: `calc(${steps.length - 1 - index} * var(--payout-step))`,
+                  }}
+                >
+                  <div className="flex min-h-[var(--payout-card-height,74px)] flex-col justify-between gap-2 rounded-xl bg-card p-3 tabular-nums text-foreground shadow-card">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium">
+                      <span
+                        aria-hidden="true"
+                        className="h-[11px] w-[10px] bg-current [mask:url('/icons/home/timeline-block.svg')_center/contain_no-repeat]"
+                      />
+                      {label === "Previous payout" && timestamp ? (
+                        <time dateTime={timestamp}>
+                          {formatDateTime(timestamp, {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </time>
+                      ) : (
+                        label
+                      )}
+                      {!upcoming && height != null ? (
+                        <Link
+                          to="/blocks/$hashOrHeight"
+                          params={{ hashOrHeight: String(height) }}
+                          aria-label={`View block #${formatNumber(height)}`}
+                          className="ms-auto rounded-sm text-accent underline-offset-4 hover:underline active:bg-action-subtle focus-visible:underline focus-visible:outline-2 focus-visible:outline-current"
+                        >
+                          #{formatNumber(height)}
+                        </Link>
+                      ) : upcoming && height != null ? (
+                        <NextPayoutHeight
+                          height={height}
+                          timestamp={nextTime}
+                        />
+                      ) : (
+                        <span className="ms-auto text-muted-foreground">
+                          {height == null ? "—" : `#${formatNumber(height)}`}
+                        </span>
+                      )}
+                    </span>
+                    {!upcoming ? (
+                      <p className="flex items-baseline justify-between gap-2 text-xs">
+                        <strong className="text-sm font-semibold">
+                          {funds(
+                            treasury == null ? null : treasury / DUFFS_PER_DASH,
+                            8,
+                          )}
+                        </strong>
+                      </p>
+                    ) : (
+                      <p className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
+                        <strong className="text-sm font-semibold text-foreground">
+                          <span className="sr-only">Projected payout: </span>
+                          {funds(data?.enoughVotesAndFundsTotal)}
+                        </strong>
+                        {projectedCount != null && (
+                          <span>
+                            {formatNumber(projectedCount)}{" "}
+                            {projectedCount === 1 ? "proposal" : "proposals"}
+                          </span>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                  <div
+                    data-upcoming={upcoming || undefined}
+                    className="dash-timeline-track relative mt-2 pt-3 text-center text-[10px] text-muted-foreground before:right-0! after:absolute after:left-1/2 after:top-0 after:size-2 after:-translate-x-1/2 after:rounded-full after:bg-brand/70 [&_button]:text-center"
+                  >
+                    {index < steps.length - 1 && (
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 32"
+                        preserveAspectRatio="none"
+                        className="pointer-events-none absolute bottom-[calc(100%-4px)] left-full h-(--payout-step) w-4 overflow-visible text-brand/45"
+                      >
+                        <path
+                          d="M0 32H12V0H24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeDasharray={upcoming ? "3 3" : undefined}
+                        />
+                      </svg>
+                    )}
+                    {upcoming ? (
+                      <EstimatedCountdown
+                        timestamp={nextTime}
+                        elapsed="Awaiting block"
+                      />
+                    ) : timestamp ? (
+                      <BlockAge timestamp={timestamp} />
+                    ) : (
+                      "—"
+                    )}
+                  </div>
+                </li>
+              ),
+            )}
+          </ol>
+        </header>
+      </div>
       <ProposalsSection
         {...proposals}
         refresh={

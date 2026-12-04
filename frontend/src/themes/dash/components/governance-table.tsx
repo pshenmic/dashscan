@@ -86,7 +86,11 @@ export function GovernanceTable<Row>({
     getPaginationRowModel: getPaginationRowModel(),
   });
   return (
-    <div className="min-w-0 space-y-3">
+    <div
+      className={
+        externalSearch == null ? "min-w-0 space-y-3" : "min-w-0 space-y-4"
+      }
+    >
       <div className="flex flex-wrap items-center gap-2">
         {externalSearch == null && (
           <input
