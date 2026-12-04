@@ -101,14 +101,6 @@ export function TransactionHistoryPanel({
               <SkeletonBar className="w-16" />
             </div>
           </section>
-        ) : history.isError ? (
-          <button
-            type="button"
-            className="text-sm text-destructive underline"
-            onClick={() => void history.refetch()}
-          >
-            Retry transaction history
-          </button>
         ) : summary.currentComplete ? (
           <AreaChart
             data={summary.current}
@@ -141,16 +133,11 @@ export function TransactionHistoryPanel({
             ariaLabel="Daily confirmed transactions"
             formatYLabel={(value) => metricNumber(value, 0)}
           />
+        ) : history.isError ? (
+          <p className="text-sm text-muted-foreground">History unavailable.</p>
         ) : (
           <div className="text-center text-sm text-muted-foreground">
             <p>No history for this period.</p>
-            <button
-              type="button"
-              className="mt-2 text-accent underline"
-              onClick={() => void history.refetch()}
-            >
-              Retry
-            </button>
           </div>
         )}
       </div>

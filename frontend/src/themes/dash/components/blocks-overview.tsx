@@ -119,7 +119,7 @@ export function BlocksOverview({ network }: { network: Network }) {
       <div className="flex min-w-0 flex-col gap-6">
         <div>
           <div className="mb-4 flex flex-wrap gap-3 text-xs">
-            <span className="rounded-full bg-positive-brand/12 px-3 py-1 text-success">
+            <span className="inline-flex items-baseline gap-1 whitespace-nowrap rounded-full bg-positive-brand/12 px-3 py-1 text-success">
               Latest Superblock ·{" "}
               <Height value={chain.data?.latestSuperblockHeight} />
             </span>
@@ -227,14 +227,6 @@ export function BlocksOverview({ network }: { network: Network }) {
               {reward.data == null &&
               (reward.isLoading || (latest == null && chain.isPending)) ? (
                 <SkeletonBar className="h-7 w-28" />
-              ) : reward.isError && !reward.data ? (
-                <button
-                  type="button"
-                  className="text-sm text-destructive underline"
-                  onClick={() => void reward.refetch()}
-                >
-                  Retry block reward
-                </button>
               ) : reward.data != null &&
                 reward.data.height === rewardHeight &&
                 reward.data[field] != null ? (
@@ -256,15 +248,6 @@ export function BlocksOverview({ network }: { network: Network }) {
               )}
             </MetricCard>
           ))}
-          {chain.isError && (
-            <button
-              type="button"
-              className="text-left text-sm text-destructive underline col-span-full"
-              onClick={() => void chain.refetch()}
-            >
-              Retry block statistics
-            </button>
-          )}
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-6">
@@ -274,7 +257,6 @@ export function BlocksOverview({ network }: { network: Network }) {
           newHashes={newHashes}
           loading={blocksQuery.isPending}
           error={blocksQuery.isError}
-          onRetry={() => void blocksQuery.refetch()}
         />
         <TransactionHistoryPanel network={network} title="Block Transactions" />
       </div>

@@ -12,6 +12,7 @@ import {
   blocksInfiniteQueryOptions,
   blocksQueryOptions,
 } from "@/lib/api/blocks";
+import { homeBlocksQueryOptions } from "@/lib/home";
 import type { PageSize } from "@/lib/pagination";
 import { appStore } from "@/lib/store";
 import {
@@ -135,6 +136,9 @@ export default function BlocksListPage({
       : isInfinite
         ? infiniteQuery
         : pagedQuery;
+  const tableFailed =
+    query.isError &&
+    !(lookup === undefined && isInfinite && infiniteQuery.isFetchNextPageError);
   const isFetching = hydrated && query.isFetching;
   const hasNextPage = pagedQuery.data?.resultSet.length === limit;
 
@@ -153,7 +157,7 @@ export default function BlocksListPage({
         aria-labelledby={titleId}
         className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
       >
-        <div className="relative mb-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="relative mb-4 flex flex-wrap items-center justify-between gap-4 max-sm:[&>h2]:basis-full">
           <TableHeading
             id={titleId}
             label={superblock ? "Superblocks" : "Blocks"}
@@ -181,9 +185,6 @@ export default function BlocksListPage({
               aria-hidden="true"
               className={`size-3.5 motion-safe:animate-spin ${isFetching ? "" : "invisible"}`}
             />
-            <output className="sr-only">
-              {isFetching ? "Updating blocks…" : ""}
-            </output>
           </TableHeading>
           <div className="order-3 flex min-w-0 basis-full flex-wrap items-center gap-2 empty:hidden sm:order-none sm:flex-1 sm:basis-auto sm:justify-end sm:empty:flex">
             {order === "asc" && (
@@ -258,12 +259,22 @@ export default function BlocksListPage({
             )}
           </div>
           <div className="ml-auto flex items-center gap-2">
-            {lookup === undefined && (
-              <TableRefresh
-                key={JSON.stringify([infiniteOptions.queryKey, mode, page])}
-                live={order === "desc" && (isInfinite || page === 1)}
-                busy={query.isFetching || query.isPlaceholderData}
-                onRefresh={async (canApply) => {
+            <TableRefresh
+              label="Refresh blocks page"
+              failedQuery={tableFailed}
+              key={JSON.stringify([infiniteOptions.queryKey, mode, page])}
+              live={
+                lookup === undefined &&
+                order === "desc" &&
+                (isInfinite || page === 1)
+              }
+              busy={query.isFetching || query.isPlaceholderData}
+              onRefresh={async (canApply, manual) => {
+                const refreshTable = async () => {
+                  if (lookup !== undefined || tableFailed) {
+                    await query.refetch({ throwOnError: true });
+                    return;
+                  }
                   const before = (
                     isInfinite ? infiniteQuery.data?.pages[0] : pagedQuery.data
                   )?.resultSet;
@@ -289,9 +300,33 @@ export default function BlocksListPage({
                   if (before && updated && canApply()) {
                     setArrivals(newRowHashes(before, updated));
                   }
-                }}
-              />
-            )}
+                };
+                if (!manual) return refreshTable();
+                const options = { throwOnError: true, cancelRefetch: false };
+                const results = await Promise.allSettled([
+                  refreshTable(),
+                  queryClient.refetchQueries(
+                    {
+                      type: "active",
+                      exact: true,
+                      queryKey: homeBlocksQueryOptions(network).queryKey,
+                    },
+                    options,
+                  ),
+                  ...["chainStats", "blockReward", "transactionsStats"].map(
+                    (key) =>
+                      queryClient.refetchQueries(
+                        { type: "active", queryKey: [key, network] },
+                        options,
+                      ),
+                  ),
+                ]);
+                const failure = results.find(
+                  (result) => result.status === "rejected",
+                );
+                if (failure) throw failure.reason;
+              }}
+            />
             <TableViewToggle
               value={mode}
               onChange={changeMode}
@@ -299,25 +334,6 @@ export default function BlocksListPage({
             />
           </div>
         </div>
-        {query.isError &&
-          !(
-            lookup === undefined &&
-            isInfinite &&
-            infiniteQuery.isFetchNextPageError
-          ) && (
-            <p role="alert" className="mb-3 text-sm text-destructive">
-              {blocks.length
-                ? "Could not refresh blocks. Showing previous data."
-                : "Could not load blocks."}{" "}
-              <button
-                type="button"
-                className="underline"
-                onClick={() => void query.refetch()}
-              >
-                Try again
-              </button>
-            </p>
-          )}
         <BlocksTable
           arrivals={arrivals}
           blocks={blocks}
@@ -336,7 +352,7 @@ export default function BlocksListPage({
               resetScroll: false,
             })
           }
-          busy={isFetching}
+          busy={query.isPending || isFetching}
           skeletonRows={lookup !== undefined ? 1 : isInfinite ? 25 : limit}
           emptyMessage={
             query.isPending
