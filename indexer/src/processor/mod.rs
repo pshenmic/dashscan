@@ -17,7 +17,7 @@ use crate::rpc::DashRpcClient;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tracing::{debug, error, info};
+use tracing::{debug, error, info, warn};
 
 pub struct BlockProcessor {
     pub rpc: DashRpcClient,
@@ -156,14 +156,23 @@ impl BlockProcessor {
     pub async fn sync_masternodes(&self) -> Result<(), BlockIndexError> {
         let entries = self.rpc.get_masternode_list().await?;
 
+        // An empty list means Core's mnlist is not usable yet; keep the existing rows.
+        if entries.is_empty() {
+            warn!("Masternode list is empty, skipping sync");
+            return Ok(());
+        }
+
+        let active_hashes: Vec<String> = entries.iter().map(|m| m.pro_tx_hash.clone()).collect();
+
         let mut client = self.db.begin().await?;
         let db_tx = client.transaction().await?;
 
         self.db.upsert_masternodes_batch(&*db_tx, &entries).await?;
+        let removed = self.db.prune_masternodes(&*db_tx, &active_hashes).await?;
 
         db_tx.commit().await?;
 
-        info!(count = entries.len(), "Synced masternode list");
+        info!(count = entries.len(), removed, "Synced masternode list");
         Ok(())
     }
 }

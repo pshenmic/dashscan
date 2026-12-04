@@ -146,6 +146,29 @@ impl Database {
         Ok(())
     }
 
+    /// Drop masternodes Core no longer reports (e.g. dissolved nodes) and their shares.
+    pub async fn prune_masternodes(
+        &self,
+        client: &impl GenericClient,
+        active_hashes: &[String],
+    ) -> Result<u64, PoolError> {
+        client
+            .execute(
+                "DELETE FROM masternode_shares WHERE pro_tx_hash::text <> ALL($1)",
+                &[&active_hashes],
+            )
+            .await?;
+
+        let deleted = client
+            .execute(
+                "DELETE FROM masternodes WHERE pro_tx_hash::text <> ALL($1)",
+                &[&active_hashes],
+            )
+            .await?;
+
+        Ok(deleted)
+    }
+
     pub async fn upsert_masternode_shares_batch(
         &self,
         client: &impl GenericClient,
