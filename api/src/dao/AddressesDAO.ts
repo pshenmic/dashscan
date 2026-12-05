@@ -5,7 +5,7 @@ import SeriesData from '../models/SeriesData';
 import AddressBalance from "../models/AddressBalance";
 import AddressInfo from "../models/AddressInfo";
 import AddressPayout, {Payout} from "../models/AddressPayout";
-import {PayoutRow, PayoutSummaryRow} from "../types/address";
+import {PayoutRow} from "../types/address";
 import Utxo from "../models/Utxo";
 import XpubSummary from "../models/XpubSummary";
 import {
@@ -161,30 +161,13 @@ export default class AddressesDAO {
       .orderBy('p.block_height', 'desc')
       .orderBy('p.vout_index', 'desc');
 
-    const payoutsByAddress = new Map<string, PayoutRow[]>();
-    const summariesByAddress = new Map<string, PayoutSummaryRow>();
+    const byAddress = rows.reduce<Record<string, PayoutRow[]>>((acc, row) => {
+      (acc[row.address] ??= []).push(row);
 
-    for (const row of rows) {
-      if (row.txid != null) {
-        const payouts = payoutsByAddress.get(row.address) ?? [];
-        payouts.push(row);
-        payoutsByAddress.set(row.address, payouts);
-      }
+      return acc;
+    }, {});
 
-      if (row.payout_count != null && !summariesByAddress.has(row.address)) {
-        summariesByAddress.set(row.address, {
-          address_id: row.address_id,
-          payout_count: row.payout_count,
-          total_amount: row.total_amount,
-        });
-      }
-    }
-
-    return addresses.map((address) => AddressPayout.fromRows(
-      address,
-      payoutsByAddress.get(address) ?? [],
-      summariesByAddress.get(address),
-    ));
+    return addresses.map((address) => AddressPayout.fromRows(address, byAddress[address] ?? []));
   }
 
   // Paginated full payout history for one address. The count and the page are

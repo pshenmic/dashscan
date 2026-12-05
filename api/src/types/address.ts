@@ -15,10 +15,6 @@ export interface PayoutRow {
   txid: string;
   amount: string;
   timestamp: Date;
-}
-
-export interface PayoutSummaryRow {
-  address_id: number;
-  payout_count: string;
-  total_amount: string;
+  payout_count?: string;
+  total_amount?: string;
 }

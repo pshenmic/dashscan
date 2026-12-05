@@ -1,4 +1,4 @@
-import {PayoutRow, PayoutSummaryRow} from "../types/address";
+import {PayoutRow} from "../types/address";
 
 export class Payout {
   txid: string;
@@ -37,15 +37,15 @@ export default class AddressPayout {
     this.summary = summary;
   }
 
-  static fromRows(address: string, rows: PayoutRow[], summaryRow?: PayoutSummaryRow): AddressPayout {
-    const payouts = rows.map(Payout.fromRow);
+  static fromRows(address: string, rows: PayoutRow[]): AddressPayout {
+    const [first] = rows;
 
     return new AddressPayout(
       address,
-      payouts,
+      rows.map(Payout.fromRow),
       new PayoutSummary(
-        Number(summaryRow?.payout_count ?? 0),
-        summaryRow?.total_amount ?? "0",
+        Number(first?.payout_count ?? 0),
+        first?.total_amount ?? "0",
       ),
     );
   }
