@@ -4,6 +4,8 @@ import PaginatedResultSet from '../models/PaginatedResultSet';
 import SeriesData from '../models/SeriesData';
 import AddressBalance from "../models/AddressBalance";
 import AddressInfo from "../models/AddressInfo";
+import AddressPayout from "../models/AddressPayout";
+import {PayoutRow, PayoutSummaryRow} from "../types/address";
 import Utxo from "../models/Utxo";
 import XpubSummary from "../models/XpubSummary";
 import {
@@ -115,6 +117,82 @@ export default class AddressesDAO {
         ? AddressInfo.fromRow(row)
         : AddressInfo.fromObject({address, balance: '0', txCount: 0});
     });
+  }
+
+  /**
+   * Latest 100 coinbase payouts per address plus a full-history summary, in a
+   * single query. A payout is a block reward: miner, masternode payee or
+   * treasury.
+   *
+   * The LATERAL subquery stops after 100 rows per address via the
+   * (address_id, block_height DESC, vout_index DESC) index; the summary is an
+   * index-only COUNT/SUM over the same index. txid/timestamp are joined only
+   * for the returned rows, never for the whole history.
+   */
+  getAddressesPayouts = async (addresses: string[]): Promise<AddressPayout[]> => {
+    const unique = [...new Set(addresses)];
+
+    const summary = this.knex('address_payouts as p')
+      .join('addresses as a2', 'a2.id', 'p.address_id')
+      .whereIn('a2.address', unique)
+      .groupBy('p.address_id')
+      .select('p.address_id')
+      .select(this.knex.raw('COUNT(*)::text as payout_count'))
+      .select(this.knex.raw('SUM(p.amount)::text as total_amount'));
+
+    const rows = await this.knex('addresses as a')
+      .join(summary.as('s'), 's.address_id', 'a.id')
+      .joinRaw(
+        `CROSS JOIN LATERAL (
+           SELECT tx_id, vout_index, block_height, amount
+           FROM address_payouts
+           WHERE address_id = a.id
+           ORDER BY block_height DESC, vout_index DESC
+           LIMIT 100
+         ) p`,
+      )
+      .join('transactions as t', 't.id', 'p.tx_id')
+      .join('blocks as b', 'b.height', 'p.block_height')
+      .whereIn('a.address', unique)
+      .select(
+        'a.id as address_id',
+        'a.address as address',
+        't.hash as txid',
+        // blocks.timestamp is stored as naive UTC; pin the zone so the
+        // API's Date is correct on hosts that do not run in UTC.
+        this.knex.raw("b.timestamp AT TIME ZONE 'UTC' as timestamp"),
+        this.knex.raw('p.amount::text as amount'),
+        's.payout_count',
+        's.total_amount',
+      )
+      .orderBy('a.address', 'asc')
+      .orderBy('p.block_height', 'desc')
+      .orderBy('p.vout_index', 'desc');
+
+    const payoutsByAddress = new Map<string, PayoutRow[]>();
+    const summariesByAddress = new Map<string, PayoutSummaryRow>();
+
+    for (const row of rows) {
+      if (row.txid != null) {
+        const payouts = payoutsByAddress.get(row.address) ?? [];
+        payouts.push(row);
+        payoutsByAddress.set(row.address, payouts);
+      }
+
+      if (row.payout_count != null && !summariesByAddress.has(row.address)) {
+        summariesByAddress.set(row.address, {
+          address_id: row.address_id,
+          payout_count: row.payout_count,
+          total_amount: row.total_amount,
+        });
+      }
+    }
+
+    return addresses.map((address) => AddressPayout.fromRows(
+      address,
+      payoutsByAddress.get(address) ?? [],
+      summariesByAddress.get(address),
+    ));
   }
 
   // A row exists only once the indexer has seen the address on chain, so

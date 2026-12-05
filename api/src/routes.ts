@@ -436,6 +436,14 @@ export default function Routes({ fastify, mainController, blocksController, tran
       }
     },
     {
+      path: '/addresses/payouts',
+      method: 'get',
+      handler: addressesController.getAddressesPayouts,
+      schema: {
+        querystring: { $ref: 'addressList#' },
+      }
+    },
+    {
       path: '/addresses/utxo',
       method: 'get',
       handler: addressesController.getAddressesUtxo,
