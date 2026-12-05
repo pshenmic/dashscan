@@ -11,7 +11,7 @@ export class Payout {
     this.timestamp = timestamp;
   }
 
-  static fromRow({txid, amount, timestamp}: PayoutRow): Payout {
+  static fromRow({txid, amount, timestamp}: Pick<PayoutRow, "txid" | "amount" | "timestamp">): Payout {
     return new Payout(txid, amount, timestamp);
   }
 }

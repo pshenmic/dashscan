@@ -987,6 +987,63 @@ with `transaction_type=COINBASE`.
 
 ---
 
+### GET /address/:address/payouts
+
+Returns the full coinbase payout history for one address, paginated. Uses the
+same precomputed payout index as
+[`GET /addresses/payouts`](#get-addressespayouts); the page and the count are
+index range scans, so the cost does not grow with the address's history.
+
+**Path Parameters**
+
+| Parameter | Type   | Constraints                                | Description  |
+|-----------|--------|--------------------------------------------|--------------|
+| `address` | string | length 33–35, alphanumeric (`[0-9A-Za-z]`) | Dash address |
+
+**Query Parameters:** [Pagination](#pagination-query-parameters)
+
+`order` defaults to `desc` (newest first) for this endpoint.
+
+```
+GET /address/XwykuvxKBWT2dGN2Q9Y4Dqwo5riyf3C2At/payouts?page=1&limit=10&order=desc
+```
+
+**Response `200`**
+
+```json
+{
+  "resultSet": [
+    {
+      "txid": "abcdef1234...",
+      "amount": "150000000",
+      "timestamp": "2023-01-01T00:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 42
+  }
+}
+```
+
+#### Payout Object
+
+| Field       | Type   | Description                                  |
+|-------------|--------|----------------------------------------------|
+| `txid`      | string | Hash of the coinbase transaction             |
+| `amount`    | string | Payout value in duffs                        |
+| `timestamp` | string | Block timestamp (ISO 8601)                   |
+
+Entries are coinbase payouts only (miner, masternode payee, treasury), newest
+first by default. Unknown addresses have never appeared on chain and return an
+empty `resultSet`; per the standard paginated wrapper, `total` is `-1` when the
+page is empty.
+
+**Response `400`** — invalid address, `page`, `limit`, or `order`.
+
+---
+
 ### GET /address/:address/transactions
 
 Returns a paginated list of transactions (confirmed and pending) involving the given address — either as input sender or output recipient.

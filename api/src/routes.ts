@@ -400,6 +400,20 @@ export default function Routes({ fastify, mainController, blocksController, tran
       }
     },
     {
+      path: '/address/:address/payouts',
+      method: 'get',
+      handler: addressesController.getAddressPayouts,
+      schema: {
+        params: {
+          type: 'object',
+          properties: {
+            address: { $ref: 'address#' },
+          },
+        },
+        querystring: { $ref: 'paginationOptions#' },
+      }
+    },
+    {
       path: '/address/:address/balance/chart',
       method: 'get',
       handler: addressesController.getAddressBalanceSeries,

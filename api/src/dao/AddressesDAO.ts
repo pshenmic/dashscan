@@ -4,7 +4,7 @@ import PaginatedResultSet from '../models/PaginatedResultSet';
 import SeriesData from '../models/SeriesData';
 import AddressBalance from "../models/AddressBalance";
 import AddressInfo from "../models/AddressInfo";
-import AddressPayout from "../models/AddressPayout";
+import AddressPayout, {Payout} from "../models/AddressPayout";
 import {PayoutRow, PayoutSummaryRow} from "../types/address";
 import Utxo from "../models/Utxo";
 import XpubSummary from "../models/XpubSummary";
@@ -193,6 +193,44 @@ export default class AddressesDAO {
       payoutsByAddress.get(address) ?? [],
       summariesByAddress.get(address),
     ));
+  }
+
+  // Paginated full payout history for one address. The count and the page are
+  // both index range scans; transactions/blocks are joined only for the page.
+  getAddressPayouts = async (address: string, page: number, limit: number, order: string): Promise<PaginatedResultSet<Payout>> => {
+    const fromRank = (page - 1) * limit;
+
+    const addressIdSubquery = this.knex('addresses').select('id').where('address', address);
+
+    const countSubquery = this.knex('address_payouts')
+      .where('address_id', addressIdSubquery)
+      .count('* as total');
+
+    const pageSubquery = this.knex('address_payouts')
+      .where('address_id', addressIdSubquery)
+      .select('tx_id', 'vout_index', 'block_height', 'amount')
+      .orderBy('block_height', order)
+      .orderBy('vout_index', order)
+      .limit(limit)
+      .offset(fromRank);
+
+    const rows = await this.knex('page')
+      .with('total_count', countSubquery)
+      .with('page', pageSubquery)
+      .join('transactions', 'transactions.id', 'page.tx_id')
+      .join('blocks', 'blocks.height', 'page.block_height')
+      .select(
+        'transactions.hash as txid',
+        this.knex.raw("blocks.timestamp AT TIME ZONE 'UTC' as timestamp"),
+        this.knex.raw('page.amount::text as amount'),
+      )
+      .select(this.knex('total_count').select('total').as('total_count'))
+      .orderBy('page.block_height', order)
+      .orderBy('page.vout_index', order);
+
+    const [row] = rows;
+
+    return new PaginatedResultSet(rows.map((row) => Payout.fromRow(row)), page, limit, row?.total_count ?? -1);
   }
 
   // A row exists only once the indexer has seen the address on chain, so
