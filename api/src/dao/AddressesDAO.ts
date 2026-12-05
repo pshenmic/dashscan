@@ -123,11 +123,6 @@ export default class AddressesDAO {
    * Latest 100 coinbase payouts per address plus a full-history summary, in a
    * single query. A payout is a block reward: miner, masternode payee or
    * treasury.
-   *
-   * The LATERAL subquery stops after 100 rows per address via the
-   * (address_id, block_height DESC, vout_index DESC) index; the summary is an
-   * index-only COUNT/SUM over the same index. txid/timestamp are joined only
-   * for the returned rows, never for the whole history.
    */
   getAddressesPayouts = async (addresses: string[]): Promise<AddressPayout[]> => {
     const unique = [...new Set(addresses)];
@@ -140,17 +135,16 @@ export default class AddressesDAO {
       .select(this.knex.raw('COUNT(*)::text as payout_count'))
       .select(this.knex.raw('SUM(p.amount)::text as total_amount'));
 
+    const latestPayouts = this.knex('address_payouts')
+      .select('tx_id', 'vout_index', 'block_height', 'amount')
+      .whereRaw('address_id = a.id')
+      .orderBy('block_height', 'desc')
+      .orderBy('vout_index', 'desc')
+      .limit(100);
+
     const rows = await this.knex('addresses as a')
       .join(summary.as('s'), 's.address_id', 'a.id')
-      .joinRaw(
-        `CROSS JOIN LATERAL (
-           SELECT tx_id, vout_index, block_height, amount
-           FROM address_payouts
-           WHERE address_id = a.id
-           ORDER BY block_height DESC, vout_index DESC
-           LIMIT 100
-         ) p`,
-      )
+      .joinRaw('CROSS JOIN LATERAL ? AS p', [latestPayouts])
       .join('transactions as t', 't.id', 'p.tx_id')
       .join('blocks as b', 'b.height', 'p.block_height')
       .whereIn('a.address', unique)
@@ -158,10 +152,8 @@ export default class AddressesDAO {
         'a.id as address_id',
         'a.address as address',
         't.hash as txid',
-        // blocks.timestamp is stored as naive UTC; pin the zone so the
-        // API's Date is correct on hosts that do not run in UTC.
-        this.knex.raw("b.timestamp AT TIME ZONE 'UTC' as timestamp"),
-        this.knex.raw('p.amount::text as amount'),
+        'b.timestamp as timestamp',
+        'p.amount as amount',
         's.payout_count',
         's.total_amount',
       )
@@ -221,8 +213,8 @@ export default class AddressesDAO {
       .join('blocks', 'blocks.height', 'page.block_height')
       .select(
         'transactions.hash as txid',
-        this.knex.raw("blocks.timestamp AT TIME ZONE 'UTC' as timestamp"),
-        this.knex.raw('page.amount::text as amount'),
+        'blocks.timestamp as timestamp',
+        'page.amount as amount',
       )
       .select(this.knex('total_count').select('total').as('total_count'))
       .orderBy('page.block_height', order)
