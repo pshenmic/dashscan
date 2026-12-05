@@ -928,12 +928,7 @@ GET /addresses/payouts?addresses=XwykuvxKBWT2dGN2Q9Y4Dqwo5riyf3C2At,XdAUmwtig27H
     ],
     "summary": {
       "payoutCount": 42,
-      "totalAmount": "6300000000",
-      "lastPayout": {
-        "txid": "abcdef1234...",
-        "amount": "150000000",
-        "timestamp": "2023-01-01T00:00:00.000Z"
-      }
+      "totalAmount": "6300000000"
     }
   },
   {
@@ -941,8 +936,7 @@ GET /addresses/payouts?addresses=XwykuvxKBWT2dGN2Q9Y4Dqwo5riyf3C2At,XdAUmwtig27H
     "payouts": [],
     "summary": {
       "payoutCount": 0,
-      "totalAmount": "0",
-      "lastPayout": null
+      "totalAmount": "0"
     }
   }
 ]
@@ -966,11 +960,10 @@ GET /addresses/payouts?addresses=XwykuvxKBWT2dGN2Q9Y4Dqwo5riyf3C2At,XdAUmwtig27H
 
 #### Payout Summary Object
 
-| Field         | Type         | Description                                      |
-|---------------|--------------|--------------------------------------------------|
-| `payoutCount` | number       | Total number of payouts, all time                |
-| `totalAmount` | string       | Sum of all payouts in duffs, all time            |
-| `lastPayout`  | Payout \| null | Most recent payout; equals `payouts[0]` when non-empty |
+| Field         | Type   | Description                                      |
+|---------------|--------|--------------------------------------------------|
+| `payoutCount` | number | Total number of payouts, all time                |
+| `totalAmount` | string | Sum of all payouts in duffs, all time            |
 
 Entries come back in the order they were requested, one per requested address — a
 repeated address yields a repeated entry. Addresses with no payouts (including

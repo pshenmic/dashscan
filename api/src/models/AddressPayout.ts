@@ -19,12 +19,10 @@ export class Payout {
 export class PayoutSummary {
   payoutCount: number;
   totalAmount: string;
-  lastPayout: Payout | null;
 
-  constructor(payoutCount: number, totalAmount: string, lastPayout: Payout | null) {
+  constructor(payoutCount: number, totalAmount: string) {
     this.payoutCount = payoutCount;
     this.totalAmount = totalAmount;
-    this.lastPayout = lastPayout;
   }
 }
 
@@ -48,7 +46,6 @@ export default class AddressPayout {
       new PayoutSummary(
         Number(summaryRow?.payout_count ?? 0),
         summaryRow?.total_amount ?? "0",
-        payouts[0] ?? null,
       ),
     );
   }
