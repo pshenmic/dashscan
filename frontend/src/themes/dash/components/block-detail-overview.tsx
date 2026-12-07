@@ -37,7 +37,7 @@ function RewardDistribution({
   return (
     <ul
       aria-label="Block reward distribution"
-      className="flex min-w-0 flex-col justify-between gap-2 self-stretch"
+      className="flex w-full min-w-0 flex-col justify-between gap-2 self-stretch"
     >
       {!treasury && (
         <li aria-hidden="true" className="dash-heading-scrim w-full">
@@ -52,25 +52,26 @@ function RewardDistribution({
         </li>
       )}
       {orderedShares.map(({ label, amount, fill }) => (
-        <li
-          key={label}
-          className="dash-heading-scrim flex min-h-7 w-full items-center justify-between gap-2 rounded-2xl border border-border py-0.5 pl-0.5 pr-2.5 text-sm"
-          style={{
-            backgroundColor: `color-mix(in srgb, ${fill} 22%, var(--card))`,
-          }}
-        >
-          <span className="px-2 py-0.5 text-xs font-medium text-foreground">
-            {label}
-          </span>
-          <span className="shrink-0 whitespace-nowrap text-right font-medium tabular-nums">
-            {formatNumber(amount / 100_000_000, {
-              minimumFractionDigits: 8,
-              maximumFractionDigits: 8,
-            })}{" "}
-            <span className="text-xs font-normal text-muted-foreground">
-              DASH
+        <li key={label} className="dash-heading-scrim w-full">
+          <div
+            className="flex min-h-7 w-full items-center justify-between gap-2 rounded-2xl border border-border py-0.5 pl-0.5 pr-2.5 text-sm"
+            style={{
+              backgroundColor: `color-mix(in srgb, ${fill} 22%, var(--card))`,
+            }}
+          >
+            <span className="px-2 py-0.5 text-xs font-medium text-foreground">
+              {label}
             </span>
-          </span>
+            <span className="shrink-0 whitespace-nowrap text-right font-medium tabular-nums">
+              {formatNumber(amount / 100_000_000, {
+                minimumFractionDigits: 8,
+                maximumFractionDigits: 8,
+              })}{" "}
+              <span className="text-xs font-normal text-muted-foreground">
+                DASH
+              </span>
+            </span>
+          </div>
         </li>
       ))}
     </ul>
