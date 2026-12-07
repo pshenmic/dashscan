@@ -9,17 +9,20 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 export function InfoPopover({
   label,
   children,
   trigger,
   side,
+  triggerClassName,
 }: {
   label: string;
   children: ReactNode;
   trigger: ReactNode;
   side?: "right";
+  triggerClassName?: string;
 }) {
   return (
     <Tooltip>
@@ -29,7 +32,10 @@ export function InfoPopover({
             <button
               type="button"
               aria-label={label}
-              className="cursor-help rounded text-left [font:inherit] hover:underline hover:decoration-dotted hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className={cn(
+                "cursor-help rounded text-left [font:inherit] hover:underline hover:decoration-dotted hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                triggerClassName,
+              )}
             >
               {trigger}
             </button>

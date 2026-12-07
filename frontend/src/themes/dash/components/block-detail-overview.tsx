@@ -21,16 +21,16 @@ import { CopyButton } from "./copy-button";
 import { InfoPopover } from "./info-popover";
 import { SkeletonBar } from "./skeleton";
 
-function HashValue({ value }: { value: string }) {
+function HashValue({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div className="dash-heading-scrim flex min-w-0 items-center gap-1">
       <span
         title={value}
         className="dash-data-mono min-w-0 flex-1 truncate text-sm"
       >
         {value}
       </span>
-      <CopyButton value={value} />
+      <CopyButton value={value} label={`Copy ${label}`} />
     </div>
   );
 }
@@ -198,23 +198,35 @@ export function BlockDetailOverview({
         </PageHeading>
         <div className="flex flex-1 flex-col px-4 py-3 lg:py-2">
           <div className="flex flex-1 flex-col justify-between gap-2">
-            <div className="grid grid-cols-[auto_1fr] items-center gap-x-1">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1">
+              <div className="min-w-0 text-sm tabular-nums">
+                <InfoPopover
+                  triggerClassName="inline-flex min-h-10 max-w-full items-center rounded-xl border border-border bg-card px-2 text-accent shadow-[var(--card-shadow)] hover:text-primary sm:px-3 pointer-coarse:min-h-11"
+                  label={`Block timestamp: ${formatDateTime(block.timestamp)}`}
+                  trigger={
+                    <time dateTime={block.timestamp}>
+                      {formatDateTime(block.timestamp, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </time>
+                  }
+                >
+                  {formatDateTime(block.timestamp, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hourCycle: "h23",
+                    timeZoneName: "short",
+                  })}
+                  {" · "}
+                  <RelativeTime timestamp={block.timestamp} />
+                </InfoPopover>
+              </div>
               <div className="col-start-2 row-start-1 justify-self-end">
                 {navigation}
               </div>
-              <dl className="contents">
-                <dt className="col-start-1 row-start-1 text-xs font-medium text-foreground">
-                  Timestamp
-                </dt>
-                <dd className="col-span-full mt-1 flex items-center gap-1.5 whitespace-nowrap text-xs sm:text-sm">
-                  <time dateTime={block.timestamp}>
-                    {formatDateTime(new Date(block.timestamp))}
-                  </time>
-                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
-                    <RelativeTime timestamp={block.timestamp} />
-                  </span>
-                </dd>
-              </dl>
             </div>
             <dl className="dash-block-metrics [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-1 [&>div]:whitespace-nowrap [&>div]:rounded-xl [&>div]:border [&>div]:border-border [&>div]:bg-card [&>div]:px-2 [&>div]:py-1">
               {metrics.map(({ key, label, icon: Icon, value }) => (
@@ -232,30 +244,35 @@ export function BlockDetailOverview({
                 </div>
               ))}
             </dl>
-            {[
-              { label: "Block Hash", value: block.hash },
-              {
-                label: "Merkle Root",
-                value: block.merkleRoot,
-                description:
-                  "A single hash derived from all transaction IDs in this block. It can be used to verify that a transaction is included.",
-              },
-            ].map(({ label, value, description }) => (
-              <dl key={label}>
-                <dt className="text-xs font-medium text-foreground">
-                  {description ? (
-                    <InfoPopover label={label} trigger={label} side="right">
-                      {description}
-                    </InfoPopover>
-                  ) : (
-                    label
-                  )}
-                </dt>
-                <dd className="mt-1 min-w-0">
-                  <HashValue value={value} />
-                </dd>
-              </dl>
-            ))}
+            <dl className="grid gap-y-1 border-t border-border pt-2">
+              {[
+                { label: "Block hash", value: block.hash },
+                {
+                  label: "Merkle root",
+                  value: block.merkleRoot,
+                  description:
+                    "A single hash derived from all transaction IDs in this block. It can be used to verify that a transaction is included.",
+                },
+              ].map(({ label, value, description }) => (
+                <div
+                  key={label}
+                  className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-2"
+                >
+                  <dt className="dash-heading-scrim text-xs font-medium text-muted-foreground">
+                    {description ? (
+                      <InfoPopover label={label} trigger={label} side="right">
+                        {description}
+                      </InfoPopover>
+                    ) : (
+                      label
+                    )}
+                  </dt>
+                  <dd className="min-w-0">
+                    <HashValue value={value} label={label} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>

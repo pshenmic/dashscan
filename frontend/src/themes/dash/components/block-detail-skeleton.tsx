@@ -12,15 +12,12 @@ export function BlockDetailSkeleton() {
         <div className="flex min-w-0 flex-col gap-2">
           <SkeletonBar className="h-12 w-64" />
           <div className="flex flex-1 flex-col justify-between gap-3 px-4 py-3 lg:py-2">
-            <div className="space-y-1">
-              <div className="flex items-center justify-between gap-1">
-                <SkeletonBar className="w-16" />
-                <div className="flex gap-1.5">
-                  <SkeletonBar className="h-10 w-20" />
-                  <SkeletonBar className="h-10 w-20" />
-                </div>
+            <div className="flex items-center justify-between gap-1">
+              <SkeletonBar className="h-10 w-24 rounded-xl pointer-coarse:h-11" />
+              <div className="flex gap-1.5">
+                <SkeletonBar className="h-10 w-20" />
+                <SkeletonBar className="h-10 w-20" />
               </div>
-              <SkeletonBar className="h-6 w-56 max-w-full" />
             </div>
             <div className="dash-block-metrics">
               {[
@@ -34,12 +31,17 @@ export function BlockDetailSkeleton() {
                 <SkeletonBar key={field} className="h-7 w-full rounded-full" />
               ))}
             </div>
-            {["hash", "merkle"].map((field) => (
-              <div key={field} className="space-y-1">
-                <SkeletonBar className="w-20" />
-                <SkeletonBar className="h-6 w-full" />
-              </div>
-            ))}
+            <div className="grid gap-y-1 border-t border-border pt-2">
+              {["hash", "merkle"].map((field) => (
+                <div
+                  key={field}
+                  className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-2"
+                >
+                  <SkeletonBar className="w-16" />
+                  <SkeletonBar className="h-6 w-full" />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
         <div className="flex min-w-0 flex-col">
