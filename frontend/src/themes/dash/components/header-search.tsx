@@ -1,9 +1,5 @@
+import { Dialog } from "radix-ui";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { HomeIcon } from "./home-icon";
 import SearchBar from "./search-bar";
 
@@ -14,8 +10,8 @@ interface HeaderSearchProps {
 
 export function HeaderSearch({ open, onOpenChange }: HeaderSearchProps) {
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
+    <Dialog.Root modal={false} open={open} onOpenChange={onOpenChange}>
+      <Dialog.Trigger asChild>
         <Button
           variant="outline"
           size="icon"
@@ -25,16 +21,21 @@ export function HeaderSearch({ open, onOpenChange }: HeaderSearchProps) {
         >
           <HomeIcon name="search" />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        aria-label="Network search"
-        align="end"
-        sideOffset={-40}
-        collisionPadding={12}
-        className="dash-header-search w-[26rem] max-w-[calc(100vw-1.5rem)] rounded-xl border-0 bg-background p-0 shadow-sm"
+      </Dialog.Trigger>
+      <Dialog.Content
+        aria-describedby={undefined}
+        onEscapeKeyDown={(event) => {
+          if (
+            event.target instanceof HTMLInputElement &&
+            event.target.getAttribute("aria-expanded") === "true"
+          )
+            event.preventDefault();
+        }}
+        className="dash-header-search absolute inset-x-3 top-full z-50 mt-2 rounded-xl bg-background shadow-md outline-none sm:left-auto sm:right-8 sm:w-[26rem]"
       >
+        <Dialog.Title className="sr-only">Network search</Dialog.Title>
         <SearchBar compact onNavigate={() => onOpenChange(false)} />
-      </PopoverContent>
-    </Popover>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }

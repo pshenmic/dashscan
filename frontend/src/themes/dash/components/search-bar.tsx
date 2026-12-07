@@ -74,7 +74,7 @@ export default function SearchBar({
     (!showingHistory || history.entries.length > 0);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || compact) return;
     const onScroll = (event: Event) => {
       if (
         event.target instanceof Node &&
@@ -89,7 +89,7 @@ export default function SearchBar({
       passive: true,
     });
     return () => window.removeEventListener("scroll", onScroll, true);
-  }, [open, setOpen]);
+  }, [compact, open, setOpen]);
 
   useEffect(() => {
     if (previousNetwork.current !== network) {
@@ -165,6 +165,95 @@ export default function SearchBar({
     onNavigate?.();
   }
 
+  const suggestions = (
+    <>
+      <div aria-live="polite" className="text-sm text-muted-foreground">
+        {showingHistory ? null : hint ? (
+          <p className="p-3">{hint}</p>
+        ) : pending ? (
+          <p className="p-3">Searching…</p>
+        ) : isError ? (
+          <div className="p-3">
+            Search is unavailable.{" "}
+            <button
+              type="button"
+              className="text-accent underline"
+              onClick={() => void refetch()}
+            >
+              Try again
+            </button>
+          </div>
+        ) : !results.length ? (
+          <p className="p-3">
+            No results found on {network === "mainnet" ? "Mainnet" : "Testnet"}.
+            Check the identifier and selected network.
+          </p>
+        ) : (
+          <p className="sr-only">{results.length} results available.</p>
+        )}
+      </div>
+      {!showingHistory && history.available && !history.enabled && (
+        <button
+          type="button"
+          className="rounded-lg px-3 py-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          onClick={history.toggle}
+        >
+          Enable recent searches
+        </button>
+      )}
+      <div className="flex">
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={showingHistory ? "Recent searches" : "Search results"}
+          className="min-w-0 flex-1"
+        >
+          {!pending &&
+            options.map((result, index) => {
+              const Icon = resultIcons[result.kind];
+              return (
+                <button
+                  key={searchPath(result)}
+                  id={`${listId}-${index}`}
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={activeIndex === index}
+                  className="flex h-12 w-full min-w-0 items-center gap-3 rounded-xl p-3 text-left text-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-secondary"
+                  title={result.label}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => selectResult(index)}
+                >
+                  <Icon
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-accent"
+                  />
+                  <span className="truncate">{result.label}</span>
+                </button>
+              );
+            })}
+        </div>
+        {showingHistory && options.length > 0 && (
+          <div className="shrink-0">
+            {options.map((entry) => (
+              <button
+                key={searchPath(entry)}
+                type="button"
+                aria-label={`Remove ${entry.label} from recent searches`}
+                className="flex size-12 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => {
+                  history.remove(entry);
+                  setActiveIndex(-1);
+                }}
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <search aria-label="Network search">
@@ -274,108 +363,34 @@ export default function SearchBar({
           </form>
         </PopoverAnchor>
       </search>
-      <PopoverContent
-        ref={contentRef}
-        className="max-h-[var(--radix-popover-content-available-height)] w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl p-2"
-        align="start"
-        hideWhenDetached
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        onCloseAutoFocus={(event) => event.preventDefault()}
-        onInteractOutside={(event) => {
-          if (
-            event.target instanceof Node &&
-            inputRef.current?.form?.contains(event.target)
-          )
-            event.preventDefault();
-        }}
-      >
-        <div aria-live="polite" className="text-sm text-muted-foreground">
-          {showingHistory ? null : hint ? (
-            <p className="p-3">{hint}</p>
-          ) : pending ? (
-            <p className="p-3">Searching…</p>
-          ) : isError ? (
-            <div className="p-3">
-              Search is unavailable.{" "}
-              <button
-                type="button"
-                className="text-accent underline"
-                onClick={() => void refetch()}
-              >
-                Try again
-              </button>
-            </div>
-          ) : !results.length ? (
-            <p className="p-3">
-              No results found on{" "}
-              {network === "mainnet" ? "Mainnet" : "Testnet"}. Check the
-              identifier and selected network.
-            </p>
-          ) : (
-            <p className="sr-only">{results.length} results available.</p>
-          )}
-        </div>
-        {!showingHistory && history.available && !history.enabled && (
-          <button
-            type="button"
-            className="rounded-lg px-3 py-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            onClick={history.toggle}
-          >
-            Enable recent searches
-          </button>
-        )}
-        <div className="flex">
+      {compact ? (
+        open && (
           <div
-            id={listId}
-            role="listbox"
-            aria-label={showingHistory ? "Recent searches" : "Search results"}
-            className="min-w-0 flex-1"
+            ref={contentRef}
+            className="mt-1 max-h-[min(22rem,55dvh)] overflow-y-auto overscroll-contain rounded-xl border bg-popover p-2 text-popover-foreground"
           >
-            {!pending &&
-              options.map((result, index) => {
-                const Icon = resultIcons[result.kind];
-                return (
-                  <button
-                    key={searchPath(result)}
-                    id={`${listId}-${index}`}
-                    type="button"
-                    role="option"
-                    tabIndex={-1}
-                    aria-selected={activeIndex === index}
-                    className="flex h-12 w-full min-w-0 items-center gap-3 rounded-xl p-3 text-left text-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-secondary"
-                    title={result.label}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => selectResult(index)}
-                  >
-                    <Icon
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-accent"
-                    />
-                    <span className="truncate">{result.label}</span>
-                  </button>
-                );
-              })}
+            {suggestions}
           </div>
-          {showingHistory && options.length > 0 && (
-            <div className="shrink-0">
-              {options.map((entry) => (
-                <button
-                  key={searchPath(entry)}
-                  type="button"
-                  aria-label={`Remove ${entry.label} from recent searches`}
-                  className="flex size-12 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                  onClick={() => {
-                    history.remove(entry);
-                    setActiveIndex(-1);
-                  }}
-                >
-                  <X aria-hidden="true" className="size-4" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </PopoverContent>
+        )
+      ) : (
+        <PopoverContent
+          ref={contentRef}
+          className="max-h-[var(--radix-popover-content-available-height)] w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl p-2"
+          align="start"
+          hideWhenDetached
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onInteractOutside={(event) => {
+            if (
+              event.target instanceof Node &&
+              inputRef.current?.form?.contains(event.target)
+            )
+              event.preventDefault();
+          }}
+        >
+          {suggestions}
+        </PopoverContent>
+      )}
     </Popover>
   );
 }

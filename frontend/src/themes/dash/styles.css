@@ -482,22 +482,17 @@ tr:has([id^="peer-address-"]:focus) {
 
 @media (prefers-reduced-motion: no-preference) {
   .dash-header-search[data-state="open"] {
-    animation: dash-search-open 180ms ease-out;
+    animation: dash-search-open 150ms ease-out;
   }
 
   .dash-header-search[data-state="closed"] {
-    animation: dash-search-close 120ms ease-in;
+    animation: dash-search-open 120ms ease-in reverse;
   }
 }
 
 @keyframes dash-search-open {
-  from { clip-path: inset(0 0 0 calc(100% - 2.5rem) round 0.75rem); }
-  to { clip-path: inset(0 round 0.75rem); }
-}
-
-@keyframes dash-search-close {
-  from { clip-path: inset(0 round 0.75rem); }
-  to { clip-path: inset(0 0 0 calc(100% - 2.5rem) round 0.75rem); }
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes dash-timeline-arrival {
