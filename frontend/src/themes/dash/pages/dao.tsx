@@ -2,7 +2,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/explorer/ui/badge";
 import { useClockValue } from "@/components/render-clock";
 import {
@@ -23,6 +23,7 @@ import { appStore } from "@/lib/store";
 import { BlockAge } from "@/themes/dash/components/block-age";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { TableRefresh } from "@/themes/dash/components/table-refresh";
+import { forecastOutsideBudget } from "@/themes/dash/lib/dao-metrics";
 import { ProposalsSection, useListedProposals } from "./proposals";
 
 const estimateDateOptions = {
@@ -159,6 +160,10 @@ export default function BudgetPage() {
       ? lastTime +
         ((lastTime - previousTime) * (end - start)) / (start - previous)
       : Number.NaN;
+  const outsideBudgetProposalHashes = useMemo(
+    () => forecastOutsideBudget(proposals.rows, data, nextTime),
+    [proposals.rows, data, nextTime],
+  );
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-8">
       <div className="dash-list-overview relative flex flex-col justify-between">
@@ -456,6 +461,7 @@ export default function BudgetPage() {
         }
         search={search}
         threshold={data?.requiredVotes}
+        outsideBudgetProposalHashes={outsideBudgetProposalHashes}
       />
     </main>
   );

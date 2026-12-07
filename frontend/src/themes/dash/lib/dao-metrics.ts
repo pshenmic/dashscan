@@ -4,6 +4,67 @@ import type {
   ApiGovernanceBudget,
   ApiGovernanceObject,
 } from "@/lib/api/types";
+import { DUFFS_PER_DASH } from "@/lib/format";
+
+export function forecastOutsideBudget(
+  proposals: ApiGovernanceObject[],
+  budget: ApiGovernanceBudget | undefined,
+  nextTime: number,
+) {
+  if (
+    !budget ||
+    budget.requiredVotes == null ||
+    budget.enoughVotesAndFundsCount == null ||
+    budget.enoughVotesAndFundsTotal == null ||
+    budget.enoughVotesCount <= budget.enoughVotesAndFundsCount ||
+    !Number.isFinite(nextTime)
+  )
+    return;
+  const threshold = budget.requiredVotes;
+  const candidates = proposals
+    .filter(
+      (proposal) =>
+        proposal.startEpoch != null &&
+        proposal.startEpoch * 1000 <= nextTime &&
+        proposal.endEpoch != null &&
+        proposal.endEpoch * 1000 > nextTime &&
+        proposal.absoluteYesCount != null &&
+        proposal.absoluteYesCount >= threshold,
+    )
+    .sort(
+      (first, second) =>
+        Number(second.absoluteYesCount) - Number(first.absoluteYesCount),
+    );
+  if (candidates.length !== budget.enoughVotesCount) return;
+
+  const limit = Math.round(budget.totalBudget * DUFFS_PER_DASH);
+  let allocated = 0;
+  const skipped: string[] = [];
+  for (const [index, proposal] of candidates.entries()) {
+    if (
+      !proposal.hash ||
+      proposal.paymentAmount == null ||
+      proposal.paymentAmount < 0
+    )
+      return;
+    const amount = Math.round(proposal.paymentAmount * DUFFS_PER_DASH);
+    if (allocated + amount <= limit) allocated += amount;
+    else {
+      if (
+        candidates[index - 1]?.absoluteYesCount === proposal.absoluteYesCount ||
+        candidates[index + 1]?.absoluteYesCount === proposal.absoluteYesCount
+      )
+        return;
+      skipped.push(proposal.hash);
+    }
+  }
+  if (
+    allocated ===
+      Math.round(budget.enoughVotesAndFundsTotal * DUFFS_PER_DASH) &&
+    candidates.length - skipped.length === budget.enoughVotesAndFundsCount
+  )
+    return skipped;
+}
 
 export function activeProposals(
   proposals: ApiGovernanceObject[] | undefined,

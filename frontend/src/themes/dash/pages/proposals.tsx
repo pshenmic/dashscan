@@ -105,6 +105,7 @@ function PeriodHeader() {
 }
 function proposalColumns(
   threshold: number | null | undefined,
+  outsideBudgetProposalHashes?: string[],
 ): ColumnDef<ListedProposal>[] {
   const voteColumns: ColumnDef<ListedProposal>[] = (
     [
@@ -148,6 +149,10 @@ function proposalColumns(
             no={row.original.noCount}
             enoughVotes={row.original.enoughVotes}
             threshold={threshold}
+            outsideBudget={
+              !!row.original.hash &&
+              outsideBudgetProposalHashes?.includes(row.original.hash)
+            }
           />
         );
       }
@@ -293,11 +298,13 @@ export function ProposalsSection({
   network,
   search,
   threshold,
+  outsideBudgetProposalHashes,
   refresh,
 }: ReturnType<typeof useListedProposals> & {
   refresh: ReactNode;
   search: string;
   threshold: number | null | undefined;
+  outsideBudgetProposalHashes?: string[];
 }) {
   const [period, setPeriod] = useState("all");
   const periods = useMemo(() => {
@@ -313,7 +320,10 @@ export function ProposalsSection({
         (!term || searchText(row).toLowerCase().includes(term)),
     );
   }, [period, rows, search]);
-  const columns = useMemo(() => proposalColumns(threshold), [threshold]);
+  const columns = useMemo(
+    () => proposalColumns(threshold, outsideBudgetProposalHashes),
+    [threshold, outsideBudgetProposalHashes],
+  );
   const periodHeader = (
     <Select value={period} onValueChange={setPeriod}>
       <SelectTrigger
