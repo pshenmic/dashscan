@@ -78,20 +78,20 @@ export function ProposalVoteHistory({
   return (
     <section
       aria-label="Voting activity"
-      className="flex min-w-0 flex-col rounded-3xl border border-border bg-card px-3 pt-4 pb-2 shadow-[var(--card-shadow)] sm:px-4"
+      className="flex min-w-0 flex-col rounded-3xl border border-border bg-card px-3 pt-2 pb-1 shadow-[var(--card-shadow)] sm:px-4"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col items-start">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <h2 className="text-sm text-muted-foreground">Voting activity</h2>
           {totals && (
             <DaoHint description="Recorded weighted funding votes in the selected range, including any recorded changes of vote. This measures activity, not the current tally.">
-              <strong className="text-2xl font-semibold tracking-tight tabular-nums text-brand sm:text-3xl">
+              <strong className="text-lg font-semibold tracking-tight tabular-nums text-brand">
                 {formatNumber(totals.yes)} Yes
               </strong>
             </DaoHint>
           )}
           {totals && (
-            <div className="mt-1 flex flex-wrap gap-1 text-xs tabular-nums text-muted-foreground [&>span]:rounded-md [&>span]:bg-secondary [&>span]:px-2 [&>span]:py-0.5">
+            <div className="flex flex-wrap gap-1 text-xs tabular-nums text-muted-foreground [&>span]:rounded-md [&>span]:bg-secondary [&>span]:px-2 [&>span]:py-0.5">
               <span>{formatNumber(totals.abstain)} Abstain</span>
               <span>{formatNumber(totals.no)} No</span>
             </div>
@@ -108,7 +108,7 @@ export function ProposalVoteHistory({
       {data && total != null && total > 0 ? (
         <ChartContainer
           config={series}
-          className="mt-4 h-56 w-full flex-1 aspect-auto min-h-56"
+          className="mt-2 h-36 w-full flex-1 aspect-auto min-h-32"
         >
           <BarChart
             maxBarSize={28}
@@ -191,7 +191,7 @@ export function ProposalVoteHistory({
           </BarChart>
         </ChartContainer>
       ) : (
-        <output className="mt-4 grid min-h-56 flex-1 place-content-center text-sm text-muted-foreground">
+        <output className="mt-2 grid min-h-32 flex-1 place-content-center text-sm text-muted-foreground">
           {query.isError ? (
             <button
               type="button"
