@@ -88,13 +88,20 @@ export interface ApiMnHfSignal {
   sig: string;
 }
 
-export interface ApiProRegTxPayload {
+interface ApiProviderService {
+  ipAddress?: string;
+  port?: number;
+  netInfo?: {
+    entries: Record<string, { address: string | null; port: number | null }[]>;
+  };
+}
+
+export interface ApiProRegTxPayload extends ApiProviderService {
+  shares?: { amount: string | number; keyIdOwner: string }[] | null;
   version: number;
   type: number;
   mode: number;
   collateralOutpoint: ApiOutPoint;
-  ipAddress: string;
-  port: number;
   keyIdOwner: string;
   keyIdVoting: string;
   pubKeyOperator: string;
@@ -107,12 +114,10 @@ export interface ApiProRegTxPayload {
   payloadSig: string;
 }
 
-export interface ApiProUpServTxPayload {
+export interface ApiProUpServTxPayload extends ApiProviderService {
   version: number;
   type: number;
   proTxHash: string;
-  ipAddress: string;
-  port: number;
   scriptOperatorPayout: string;
   inputsHash: string;
   platformNodeID: string;
@@ -185,6 +190,23 @@ export interface ApiProDisTxPayload {
 }
 
 export type ApiExtraPayload =
+  | { raw: string }
+  | {
+      version: number;
+      proTxHash: string;
+      shareIndex: number;
+      scriptReward: string;
+      inputsHash: string;
+      payloadSig: string;
+    }
+  | {
+      version: number;
+      proTxHash: string;
+      pubKeyOperator: string;
+      keyIdVoting: string;
+      inputsHash: string;
+      sigs: string[];
+    }
   | ApiProDisTxPayload
   | ApiProRegTxPayload
   | ApiProUpServTxPayload

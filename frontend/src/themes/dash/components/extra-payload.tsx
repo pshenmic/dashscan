@@ -57,16 +57,20 @@ export function ExtraPayloadCard({
   if (typeNum === 9 && "requestedHeight" in payload)
     return <AssetUnlockTxBody p={payload} />;
   return (
-    <Card className="flex flex-col gap-3 border-0 px-6 py-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm text-muted-foreground">Extra Payload</h2>
-      </div>
+    <Card className="flex flex-col gap-0 border-0 px-6 py-5">
+      <h2 className="sr-only">Extra Payload</h2>
       <div className="flex flex-col">{renderPayloadBody(typeNum, payload)}</div>
     </Card>
   );
 }
 
 function renderPayloadBody(txType: number, payload: ApiExtraPayload) {
+  if ("raw" in payload)
+    return (
+      <PayloadRow label="Raw payload">
+        <HexValue value={payload.raw} />
+      </PayloadRow>
+    );
   switch (txType) {
     case 1:
       return <ProRegTxBody p={payload as ApiProRegTxPayload} />;
@@ -80,6 +84,41 @@ function renderPayloadBody(txType: number, payload: ApiExtraPayload) {
       return <QcTxBody p={payload as ApiQcTxPayload} />;
     case 7:
       return <MnHfTxBody p={payload as ApiMnHfTxPayload} />;
+    case 11:
+      if ("shareIndex" in payload)
+        return (
+          <>
+            <PayloadRow label="Registration transaction">
+              <TxHashLink hash={payload.proTxHash} />
+            </PayloadRow>
+            <PayloadRow label="Share index">
+              <Bold>{payload.shareIndex}</Bold>
+            </PayloadRow>
+            <PayloadRow label="Reward script">
+              <HexValue value={payload.scriptReward} />
+            </PayloadRow>
+          </>
+        );
+      return <Muted />;
+    case 12:
+      if ("pubKeyOperator" in payload && "sigs" in payload)
+        return (
+          <>
+            <PayloadRow label="Registration transaction">
+              <TxHashLink hash={payload.proTxHash} />
+            </PayloadRow>
+            <PayloadRow label="Operator public key">
+              <HexValue value={payload.pubKeyOperator} />
+            </PayloadRow>
+            <PayloadRow label="Voting key ID">
+              <HexValue value={payload.keyIdVoting} />
+            </PayloadRow>
+            <PayloadRow label="Signatures">
+              <Bold>{payload.sigs.length}</Bold>
+            </PayloadRow>
+          </>
+        );
+      return <Muted />;
     case 10:
       if ("actorIndex" in payload && Array.isArray(payload.sigs)) {
         return (
@@ -177,20 +216,6 @@ function HexValue({ value }: { value: string | null | undefined }) {
   );
 }
 
-function AddressPill({ address }: { address: string | null | undefined }) {
-  if (!address) return <Muted />;
-  return (
-    <Link
-      to="/address/$address"
-      params={{ address }}
-      className="group inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-1 transition-colors hover:bg-accent/20"
-    >
-      <HashCell hash={address} accent />
-      <CopyButton value={address} />
-    </Link>
-  );
-}
-
 function HeightPill({ height }: { height: number | null | undefined }) {
   if (height == null) return <Muted />;
   return (
@@ -223,14 +248,23 @@ function TxHashLink({ hash }: { hash: string | null | undefined }) {
   );
 }
 
-function ServiceValue({ ip, port }: { ip: string; port: number }) {
-  if (!ip) return <Muted />;
-  return (
-    <span className="inline-flex items-center gap-1.5 font-mono font-bold">
-      <span>{ip}</span>
-      <span className="text-accent">:{port}</span>
-      <span className="size-1.5 rounded-full bg-emerald-500" />
-    </span>
+function ServiceValue({
+  service,
+}: {
+  service: ApiProRegTxPayload | ApiProUpServTxPayload;
+}) {
+  const entries = service.netInfo?.entries.core_p2p ?? [
+    { address: service.ipAddress, port: service.port },
+  ];
+  const endpoints = entries.flatMap(({ address, port }) =>
+    address && port
+      ? [`${address.includes(":") ? `[${address}]` : address}:${port}`]
+      : [],
+  );
+  return endpoints.length ? (
+    <span className="break-all font-mono">{endpoints.join(", ")}</span>
+  ) : (
+    <Muted />
   );
 }
 
@@ -241,31 +275,69 @@ function PercentValue({ basisPoints }: { basisPoints: number }) {
 }
 
 function ProRegTxBody({ p }: { p: ApiProRegTxPayload }) {
+  const internalCollateral = /^0{64}$/.test(p.collateralOutpoint?.txId ?? "");
   return (
     <>
+      {p.shares?.length ? (
+        <NestedGroup title="Shared masternode · collateral shares">
+          <ol className="divide-y divide-border">
+            {p.shares.map((share, index) => (
+              <li
+                key={`${index}-${share.keyIdOwner}`}
+                className="grid min-w-0 gap-1 py-2 text-sm"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span>Share #{index}</span>
+                  <TransactionAmount value={transactionAmount(share.amount)} />
+                </div>
+                <div className="flex min-w-0 items-center gap-2 text-xs">
+                  <span className="shrink-0 text-muted-foreground">
+                    Owner key ID
+                  </span>
+                  <HexValue value={share.keyIdOwner} />
+                </div>
+              </li>
+            ))}
+          </ol>
+        </NestedGroup>
+      ) : null}
       <PayloadRow label="Version">
         <Bold>{p.version}</Bold>
       </PayloadRow>
       <PayloadRow label="Type">
         <Bold>{p.type}</Bold>
       </PayloadRow>
-      <PayloadRow label="Collateral Hash">
-        <TxHashLink hash={p.collateralOutpoint?.txId} />
-      </PayloadRow>
-      <PayloadRow label="Collateral Index">
-        <Bold>{p.collateralOutpoint?.vOut ?? "—"}</Bold>
-      </PayloadRow>
+      {internalCollateral ? (
+        <PayloadRow label="Collateral output">
+          <Link
+            from="/transactions/$hash"
+            hash={`output-${p.collateralOutpoint.vOut}`}
+            className="text-accent hover:underline"
+          >
+            Output #{p.collateralOutpoint.vOut}
+          </Link>
+        </PayloadRow>
+      ) : (
+        <>
+          <PayloadRow label="Collateral Hash">
+            <TxHashLink hash={p.collateralOutpoint?.txId} />
+          </PayloadRow>
+          <PayloadRow label="Collateral Index">
+            <Bold>{p.collateralOutpoint?.vOut ?? "—"}</Bold>
+          </PayloadRow>
+        </>
+      )}
       <PayloadRow label="Service">
-        <ServiceValue ip={p.ipAddress} port={p.port} />
+        <ServiceValue service={p} />
       </PayloadRow>
-      <PayloadRow label="Owner Address">
-        <AddressPill address={p.keyIdOwner} />
+      <PayloadRow label="Owner key ID">
+        <HexValue value={/^0{40}$/.test(p.keyIdOwner) ? null : p.keyIdOwner} />
       </PayloadRow>
-      <PayloadRow label="Voting Address">
-        <AddressPill address={p.keyIdVoting} />
+      <PayloadRow label="Voting key ID">
+        <HexValue value={p.keyIdVoting} />
       </PayloadRow>
-      <PayloadRow label="Payout Address">
-        <AddressPill address={p.scriptPayout} />
+      <PayloadRow label="Payout script">
+        <HexValue value={p.scriptPayout} />
       </PayloadRow>
       <PayloadRow label="Operator reward">
         <PercentValue basisPoints={p.operatorReward} />
@@ -287,7 +359,7 @@ function ProUpServTxBody({ p }: { p: ApiProUpServTxPayload }) {
         <HexValue value={p.proTxHash} />
       </PayloadRow>
       <PayloadRow label="Service">
-        <ServiceValue ip={p.ipAddress} port={p.port} />
+        <ServiceValue service={p} />
       </PayloadRow>
     </>
   );
@@ -302,11 +374,11 @@ function ProUpRegTxBody({ p }: { p: ApiProUpRegTxPayload }) {
       <PayloadRow label="Pro Tx Hash">
         <HexValue value={p.proTxHash} />
       </PayloadRow>
-      <PayloadRow label="Voting Address">
-        <AddressPill address={p.keyIdVoting} />
+      <PayloadRow label="Voting key ID">
+        <HexValue value={p.keyIdVoting} />
       </PayloadRow>
-      <PayloadRow label="Payout Address">
-        <AddressPill address={p.scriptPayout} />
+      <PayloadRow label="Payout script">
+        <HexValue value={p.scriptPayout} />
       </PayloadRow>
     </>
   );
