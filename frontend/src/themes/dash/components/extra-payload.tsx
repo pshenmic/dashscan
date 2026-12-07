@@ -15,8 +15,8 @@ import type {
 } from "@/lib/api/types";
 import { formatNumber, txTypeNum } from "@/lib/format";
 import { CopyButton } from "@/themes/dash/components/copy-button";
-import { HashCell } from "@/themes/dash/components/hash-cell";
 import { TransactionAmount } from "@/themes/dash/components/transaction-amount";
+import { metricDuffs } from "@/themes/dash/lib/home-metrics";
 import { transactionAmount } from "@/themes/dash/lib/transaction-detail";
 
 const REVOCATION_REASONS: Record<number, string> = {
@@ -57,7 +57,7 @@ export function ExtraPayloadCard({
   if (typeNum === 9 && "requestedHeight" in payload)
     return <AssetUnlockTxBody p={payload} />;
   return (
-    <Card className="flex flex-col gap-0 border-0 px-6 py-5">
+    <Card className="flex min-w-0 flex-col gap-0 border-0 px-6 py-5">
       <h2 className="sr-only">Extra Payload</h2>
       <div className="flex flex-col">{renderPayloadBody(typeNum, payload)}</div>
     </Card>
@@ -169,14 +169,16 @@ function PayloadRow({
 }) {
   return (
     <div
-      className={`flex gap-6 py-2.5 ${
-        align === "start" ? "items-start" : "items-center"
+      className={`flex gap-3 py-2.5 ${
+        align === "start" ? "items-baseline" : "items-center"
       }`}
     >
-      <span className="min-w-36 shrink-0 text-xs text-muted-foreground">
+      <span className="max-w-[45%] shrink-0 text-xs text-muted-foreground">
         {label}
       </span>
-      <div className="flex min-w-0 flex-1 items-center text-xs">{children}</div>
+      <div className="flex min-w-0 flex-1 items-center justify-end text-right text-xs">
+        {children}
+      </div>
     </div>
   );
 }
@@ -207,7 +209,7 @@ function Muted() {
 function HexValue({ value }: { value: string | null | undefined }) {
   if (!value) return <Muted />;
   return (
-    <div className="group flex min-w-0 items-center gap-1.5">
+    <div className="group flex min-w-0 items-center justify-end gap-1.5">
       <span className="dash-data-mono truncate" title={value}>
         {value}
       </span>
@@ -239,9 +241,10 @@ function TxHashLink({ hash }: { hash: string | null | undefined }) {
       <Link
         to="/transactions/$hash"
         params={{ hash }}
-        className="font-mono hover:underline"
+        title={hash}
+        className="dash-data-mono min-w-0 truncate text-accent hover:underline"
       >
-        <HashCell hash={hash} accent />
+        {hash}
       </Link>
       <CopyButton value={hash} />
     </div>
@@ -262,7 +265,9 @@ function ServiceValue({
       : [],
   );
   return endpoints.length ? (
-    <span className="break-all font-mono">{endpoints.join(", ")}</span>
+    <span className="truncate font-mono" title={endpoints.join(", ")}>
+      {endpoints.join(", ")}
+    </span>
   ) : (
     <Muted />
   );
@@ -290,7 +295,7 @@ function ProRegTxBody({ p }: { p: ApiProRegTxPayload }) {
                   <span>Share #{index}</span>
                   <TransactionAmount value={transactionAmount(share.amount)} />
                 </div>
-                <div className="flex min-w-0 items-center gap-2 text-xs">
+                <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
                   <span className="shrink-0 text-muted-foreground">
                     Owner key ID
                   </span>
@@ -426,51 +431,30 @@ function CoinbasePayload({
     <Card className="min-w-0 gap-4 rounded-3xl p-4 sm:p-6">
       <div
         className={
-          p.creditPoolBalance != null || hasSignature
-            ? "grid gap-5 lg:grid-cols-2"
+          hasSignature
+            ? "grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
             : undefined
         }
       >
-        {(p.creditPoolBalance != null || hasSignature) && (
-          <div className="flex min-w-0 flex-col gap-3">
-            {p.creditPoolBalance != null && (
-              <section className="min-w-0 space-y-2">
-                <h2 className="text-xl font-extrabold">Credit pool balance</h2>
-                <p className="wrap-anywhere text-2xl font-bold tabular-nums sm:text-3xl">
-                  <TransactionAmount
-                    value={transactionAmount(p.creditPoolBalance)}
-                  />
-                </p>
-              </section>
-            )}
-            {hasSignature && p.bestCLSignature && (
-              <section className="mt-auto grid min-w-0 gap-1">
-                <h2 className="text-sm font-semibold">
-                  ChainLock
-                  {signedHeight != null && (
-                    <>
-                      {" "}
-                      for{" "}
-                      <Link
-                        to="/blocks/$hashOrHeight"
-                        params={{ hashOrHeight: String(signedHeight) }}
-                        className="text-accent hover:underline"
-                      >
-                        #{formatNumber(signedHeight)}
-                      </Link>
-                    </>
-                  )}
-                </h2>
-                <div className="min-w-0 text-xs">
-                  <HexValue value={p.bestCLSignature} />
-                </div>
-              </section>
-            )}
-          </div>
-        )}
-        <section className="flex min-w-0 flex-col gap-2">
-          <h2 className="text-xl font-extrabold">Merkle roots</h2>
-          <dl className="mt-auto grid gap-x-3 gap-y-2 sm:grid-cols-[max-content_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
+          {p.creditPoolBalance != null && (
+            <section className="min-w-0 space-y-2">
+              <h2 className="text-xl font-extrabold">Credit pool balance</h2>
+              <p
+                className="whitespace-nowrap text-2xl font-bold tabular-nums"
+                title={`${metricDuffs(p.creditPoolBalance)} DASH`}
+              >
+                {metricDuffs(p.creditPoolBalance, 2)}{" "}
+                <span className="text-xs font-medium text-muted-foreground">
+                  DASH
+                </span>
+              </p>
+            </section>
+          )}
+          <dl
+            aria-label="Merkle roots"
+            className="grid gap-x-3 gap-y-2 sm:grid-cols-[max-content_minmax(0,1fr)]"
+          >
             {[
               ["Masternode list", p.merkleRootMNList],
               ["Quorums", p.merkleRootQuorums],
@@ -483,14 +467,37 @@ function CoinbasePayload({
                     className="grid min-w-0 gap-y-0.5 sm:col-span-2 sm:grid-cols-subgrid sm:items-center"
                   >
                     <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd className="min-w-0 text-xs">
+                    <dd className="flex min-w-0 justify-end text-xs">
                       <HexValue value={value} />
                     </dd>
                   </div>
                 ),
             )}
           </dl>
-        </section>
+        </div>
+        {hasSignature && p.bestCLSignature && (
+          <section className="grid min-w-0 gap-1">
+            <h2 className="text-sm font-semibold">
+              ChainLock
+              {signedHeight != null && (
+                <>
+                  {" "}
+                  for{" "}
+                  <Link
+                    to="/blocks/$hashOrHeight"
+                    params={{ hashOrHeight: String(signedHeight) }}
+                    className="text-accent hover:underline"
+                  >
+                    #{formatNumber(signedHeight)}
+                  </Link>
+                </>
+              )}
+            </h2>
+            <div className="min-w-0 text-xs">
+              <HexValue value={p.bestCLSignature} />
+            </div>
+          </section>
+        )}
       </div>
       {(p.height !== blockHeight || (signedHeight == null && diff != null)) && (
         <div className="flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">
@@ -518,40 +525,43 @@ function QcTxBody({ p }: { p: ApiQcTxPayload }) {
       <PayloadRow label="Height">
         <HeightPill height={p.height} />
       </PayloadRow>
-      <NestedGroup title="Commitment">
-        <PayloadRow label="Version">
-          <Bold>{c.version}</Bold>
-        </PayloadRow>
-        <PayloadRow label="llmq Type">
-          <Bold>{c.llmqType}</Bold>
-        </PayloadRow>
-        <PayloadRow label="Quorum Hash">
-          <HexValue value={c.quorumHash} />
-        </PayloadRow>
-        {c.quorumIndex != null ? (
-          <PayloadRow label="Quorum Index">
-            <Bold>{c.quorumIndex}</Bold>
+      <section className="mt-2 min-w-0">
+        <h3 className="text-sm font-semibold">Commitment</h3>
+        <div className="divide-y divide-border">
+          <PayloadRow label="Version">
+            <Bold>{c.version}</Bold>
           </PayloadRow>
-        ) : null}
-        <PayloadRow label="Signers Count">
-          <Bold>{countBitsSet(c.signers)}</Bold>
-        </PayloadRow>
-        <PayloadRow label="Valid Members Count">
-          <Bold>{countBitsSet(c.validMembers)}</Bold>
-        </PayloadRow>
-        <PayloadRow label="Quorum Public Key" align="start">
-          <HexValue value={c.quorumPublicKey} />
-        </PayloadRow>
-        <PayloadRow label="Quorum Vvec Hash" align="start">
-          <HexValue value={c.quorumVvecHash} />
-        </PayloadRow>
-        <PayloadRow label="Quorum Signature" align="start">
-          <HexValue value={c.quorumSig} />
-        </PayloadRow>
-        <PayloadRow label="Member Signature" align="start">
-          <HexValue value={c.sig} />
-        </PayloadRow>
-      </NestedGroup>
+          <PayloadRow label="llmq Type">
+            <Bold>{c.llmqType}</Bold>
+          </PayloadRow>
+          <PayloadRow label="Quorum Hash">
+            <HexValue value={c.quorumHash} />
+          </PayloadRow>
+          {c.quorumIndex != null ? (
+            <PayloadRow label="Quorum Index">
+              <Bold>{c.quorumIndex}</Bold>
+            </PayloadRow>
+          ) : null}
+          <PayloadRow label="Signers Count">
+            <Bold>{countBitsSet(c.signers)}</Bold>
+          </PayloadRow>
+          <PayloadRow label="Valid Members Count">
+            <Bold>{countBitsSet(c.validMembers)}</Bold>
+          </PayloadRow>
+          <PayloadRow label="Quorum Public Key" align="start">
+            <HexValue value={c.quorumPublicKey} />
+          </PayloadRow>
+          <PayloadRow label="Quorum Vvec Hash" align="start">
+            <HexValue value={c.quorumVvecHash} />
+          </PayloadRow>
+          <PayloadRow label="Quorum Signature" align="start">
+            <HexValue value={c.quorumSig} />
+          </PayloadRow>
+          <PayloadRow label="Member Signature" align="start">
+            <HexValue value={c.sig} />
+          </PayloadRow>
+        </div>
+      </section>
     </>
   );
 }
@@ -562,17 +572,20 @@ function MnHfTxBody({ p }: { p: ApiMnHfTxPayload }) {
       <PayloadRow label="Version">
         <Bold>{p.version}</Bold>
       </PayloadRow>
-      <NestedGroup title="Signal">
-        <PayloadRow label="Version Bit">
-          <Bold>{p.commitment.versionBit}</Bold>
-        </PayloadRow>
-        <PayloadRow label="Quorum Hash">
-          <HexValue value={p.commitment.quorumHash} />
-        </PayloadRow>
-        <PayloadRow label="Signature" align="start">
-          <HexValue value={p.commitment.sig} />
-        </PayloadRow>
-      </NestedGroup>
+      <section className="mt-2 min-w-0">
+        <h3 className="text-sm font-semibold">Signal</h3>
+        <div className="divide-y divide-border">
+          <PayloadRow label="Version Bit">
+            <Bold>{p.commitment.versionBit}</Bold>
+          </PayloadRow>
+          <PayloadRow label="Quorum Hash">
+            <HexValue value={p.commitment.quorumHash} />
+          </PayloadRow>
+          <PayloadRow label="Signature" align="start">
+            <HexValue value={p.commitment.sig} />
+          </PayloadRow>
+        </div>
+      </section>
     </>
   );
 }
@@ -591,9 +604,9 @@ function AssetLockTxBody({ p }: { p: ApiAssetLockTxPayload }) {
             return (
               <li
                 key={`${index}-${output.script}`}
-                className="grid min-w-0 gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-2"
+                className="grid min-w-0 gap-3 py-3 first:pt-0 last:pb-0"
               >
-                <div>
+                <div className="flex min-w-0 items-baseline justify-between gap-2">
                   <h3 className="text-xs text-muted-foreground">
                     {p.outputs.length === 1
                       ? "Locked amount"
@@ -605,8 +618,8 @@ function AssetLockTxBody({ p }: { p: ApiAssetLockTxPayload }) {
                     />
                   </p>
                 </div>
-                <div className="min-w-0 text-xs">
-                  <p className="mb-1 text-muted-foreground">
+                <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
+                  <p className="shrink-0 text-muted-foreground">
                     {keyHash ? "Public key hash" : "Locking script"}
                   </p>
                   <HexValue value={keyHash ?? output.script} />
@@ -626,10 +639,10 @@ function AssetLockTxBody({ p }: { p: ApiAssetLockTxPayload }) {
 
 function AssetUnlockTxBody({ p }: { p: ApiAssetUnlockTxPayload }) {
   return (
-    <Card className="grid min-w-0 gap-5 rounded-3xl p-4 sm:p-6 lg:grid-cols-2">
+    <Card className="flex min-w-0 flex-col gap-5 rounded-3xl p-4 sm:p-6">
       <section className="min-w-0 space-y-2">
         <h2 className="text-xl font-extrabold">Unlock request</h2>
-        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-sm">
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-sm [&_dd]:text-right">
           <dt className="text-muted-foreground">Unlock index</dt>
           <dd className="tabular-nums">{p.index}</dd>
           <dt className="text-muted-foreground">Requested height</dt>
