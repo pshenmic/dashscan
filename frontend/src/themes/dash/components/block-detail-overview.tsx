@@ -16,10 +16,75 @@ import type { ApiBlock } from "@/lib/api/types";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import type { Network } from "@/lib/store";
 import { PageHeading } from "@/themes/dash/components/page-heading";
-import { metricDuffs, metricNumber } from "@/themes/dash/lib/home-metrics";
+import {
+  metricDuffs,
+  metricDuffsCompact,
+  metricNumber,
+} from "@/themes/dash/lib/home-metrics";
 import { CopyButton } from "./copy-button";
 import { InfoPopover } from "./info-popover";
 import { SkeletonBar } from "./skeleton";
+
+function RewardDistribution({
+  shares,
+}: {
+  shares: { label: string; amount: number; fill: string }[];
+}) {
+  const treasury = shares.find((share) => share.label === "Treasury");
+  const orderedShares = treasury
+    ? [treasury, ...shares.filter((share) => share !== treasury)]
+    : shares;
+  return (
+    <ul
+      aria-label="Block reward distribution"
+      className="flex min-w-0 flex-col justify-between gap-2 self-stretch"
+    >
+      {!treasury && (
+        <li aria-hidden="true" className="dash-heading-scrim w-full">
+          <div className="flex h-7 gap-px overflow-hidden rounded-2xl border border-border">
+            {shares.map(({ label, amount, fill }) => (
+              <span
+                key={label}
+                style={{ flex: amount, backgroundColor: fill }}
+              />
+            ))}
+          </div>
+        </li>
+      )}
+      {orderedShares.map(({ label, amount, fill }) => (
+        <li
+          key={label}
+          className="dash-heading-scrim flex min-h-7 w-full items-center justify-between gap-2 rounded-2xl border border-border py-0.5 pl-0.5 pr-2.5 text-sm"
+          style={{
+            backgroundColor: `color-mix(in srgb, ${fill} 22%, var(--card))`,
+          }}
+        >
+          <span className="px-2 py-0.5 text-xs font-medium text-foreground">
+            {label}
+          </span>
+          <span className="shrink-0 whitespace-nowrap text-right font-medium tabular-nums">
+            {formatNumber(amount / 100_000_000, {
+              minimumFractionDigits: 8,
+              maximumFractionDigits: 8,
+            })}{" "}
+            <span className="text-xs font-normal text-muted-foreground">
+              DASH
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RewardAmount({ amount }: { amount: number }) {
+  const exact = `${metricDuffs(amount)} DASH`;
+  return (
+    <InfoPopover label={exact} trigger={`${metricDuffsCompact(amount)} DASH`}>
+      {exact}
+    </InfoPopover>
+  );
+}
 
 function HashValue({ value, label }: { value: string; label: string }) {
   return (
@@ -98,7 +163,7 @@ export function BlockDetailOverview({
           {
             label: "Treasury",
             amount: payout.treasury,
-            fill: "var(--muted-foreground)",
+            fill: "var(--chart-2)",
           },
         ].filter(({ amount }) => amount > 0)
       : null;
@@ -279,32 +344,28 @@ export function BlockDetailOverview({
       <section aria-label="Block summary" className="flex min-w-0 flex-col">
         <div className="flex flex-1 flex-col px-4 py-3 lg:py-2">
           <div className="grid grid-cols-1 items-start gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <div>
-              <h3 className="text-sm font-semibold">
-                <InfoPopover
-                  label="Block Reward"
-                  trigger="Block Reward"
-                  side="right"
-                >
+            <div className="isolate">
+              <h3 className="relative z-10 text-sm font-semibold">
+                <InfoPopover label="Reward" trigger="Reward" side="right">
                   Includes transaction fees. The Platform credit pool is part of
                   the masternode reward. Treasury payouts fund approved
                   proposals in superblocks only.
                 </InfoPopover>
               </h3>
-              <p className="mt-1 min-h-8 sm:min-h-9 break-words text-2xl font-bold tabular-nums text-accent sm:text-3xl">
+              <p className="dash-heading-scrim mt-1 min-h-8 sm:min-h-9 break-words text-2xl font-bold tabular-nums text-accent sm:text-3xl">
                 {reward.isPending ? (
                   <SkeletonBar className="w-24" />
                 ) : reward.isError ? (
                   <Retry onClick={() => void reward.refetch()} />
                 ) : totalReward != null ? (
-                  `${metricDuffs(totalReward)} DASH`
+                  <RewardAmount amount={totalReward} />
                 ) : (
                   "—"
                 )}
               </p>
             </div>
-            <dl className="relative w-max min-w-0 max-w-full -translate-y-1 justify-self-end space-y-1 rounded-3xl border border-border bg-card px-5 py-3 text-sm sm:-translate-y-2 sm:px-6">
-              <dt className="text-muted-foreground">
+            <dl className="min-w-0 max-w-full justify-self-end space-y-1 text-sm">
+              <dt className="dash-heading-scrim text-muted-foreground">
                 <InfoPopover
                   label="Transaction fees"
                   side="right"
@@ -314,18 +375,11 @@ export function BlockDetailOverview({
                   included in the block reward.
                 </InfoPopover>
               </dt>
-              <dd
-                className="truncate text-lg font-semibold tabular-nums text-foreground"
-                title={
-                  payout?.fees != null
-                    ? `${metricDuffs(payout.fees)} DASH`
-                    : undefined
-                }
-              >
+              <dd className="dash-heading-scrim text-xl font-bold tabular-nums text-accent sm:text-2xl">
                 {reward.isPending ? (
                   <SkeletonBar className="w-24" />
                 ) : payout?.fees != null ? (
-                  `${metricDuffs(payout.fees)} DASH`
+                  <RewardAmount amount={payout.fees} />
                 ) : (
                   "—"
                 )}
@@ -335,36 +389,10 @@ export function BlockDetailOverview({
           <div className="mt-3 grid min-h-[7.25rem] flex-1 items-center border-t border-border pt-3">
             {reward.isPending ? (
               <SkeletonBar className="h-20 w-full rounded-2xl" />
-            ) : shares && totalReward != null && totalReward > 0 ? (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-                {shares.map(({ label, amount, fill }) => (
-                  <div key={label} className="grid min-w-0 gap-y-0.5 text-sm">
-                    <dt className="text-xs font-medium text-foreground">
-                      {label}
-                    </dt>
-                    <dd className="font-semibold tabular-nums">
-                      {metricDuffs(amount)}{" "}
-                      <span className="text-xs font-normal text-muted-foreground">
-                        DASH
-                      </span>
-                    </dd>
-                    <div
-                      aria-hidden="true"
-                      className="col-span-full h-1.5 overflow-hidden rounded-full bg-secondary"
-                    >
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${(amount / totalReward) * 100}%`,
-                          backgroundColor: fill,
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </dl>
+            ) : shares?.length && totalReward != null && totalReward > 0 ? (
+              <RewardDistribution shares={shares} />
             ) : (
-              <p className="text-sm text-muted-foreground">
+              <p className="dash-heading-scrim text-sm text-muted-foreground">
                 {totalReward === 0
                   ? "No payouts in this block."
                   : "Reward breakdown unavailable."}
