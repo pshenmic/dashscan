@@ -13,7 +13,7 @@ import { RelativeTime } from "@/components/relative-time";
 import { blockRewardQueryOptions } from "@/lib/api/blocks";
 import { transactionsQueryOptions } from "@/lib/api/transactions";
 import type { ApiBlock } from "@/lib/api/types";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import type { Network } from "@/lib/store";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { metricDuffs, metricNumber } from "@/themes/dash/lib/home-metrics";
@@ -107,16 +107,81 @@ export function BlockDetailOverview({
       ? firstTransaction.chainLocked
       : null;
   const metrics = [
-    { label: "Nonce", icon: Hash, value: metricNumber(Number(block.nonce), 0) },
     {
-      label: "Difficulty",
-      icon: Gauge,
-      value: metricNumber(block.difficulty, 8),
-    },
-    {
+      key: "version",
       label: "Block version",
       icon: Tag,
       value: metricNumber(block.version, 0),
+    },
+    {
+      key: "confirmations",
+      icon: Layers,
+      label: (
+        <InfoPopover label="Confirmations" trigger="Confirmations" side="right">
+          Starts at 1 for the latest block. Each new block added after it
+          increases the count by 1.
+        </InfoPopover>
+      ),
+      value: metricNumber(block.confirmations, 0),
+    },
+    {
+      key: "size",
+      icon: Box,
+      label: "Size",
+      value: (
+        <>
+          {metricNumber(block.size, 0)}{" "}
+          <span className="text-xs font-normal text-muted-foreground">
+            bytes
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "nonce",
+      label: "Nonce",
+      icon: Hash,
+      value: metricNumber(Number(block.nonce), 0),
+    },
+    {
+      key: "difficulty",
+      label: "Difficulty",
+      icon: Gauge,
+      value: Number.isFinite(block.difficulty) ? (
+        <InfoPopover
+          label="Mining difficulty, show full value"
+          trigger={formatNumber(block.difficulty, {
+            notation: "compact",
+            maximumSignificantDigits: 4,
+          })}
+        >
+          {formatNumber(block.difficulty, { maximumSignificantDigits: 17 })} ·
+          Mining difficulty relative to difficulty 1.
+        </InfoPopover>
+      ) : (
+        "—"
+      ),
+    },
+    {
+      key: "chainlock",
+      icon: chainLocked === true && !status.isError ? ShieldCheck : Shield,
+      label: (
+        <InfoPopover label="ChainLock" trigger="ChainLock" side="right">
+          A ChainLock is a masternode quorum signature for a block. Dash Core
+          nodes reject competing blocks at the locked height.
+        </InfoPopover>
+      ),
+      value: status.isPending ? (
+        <SkeletonBar className="w-16" />
+      ) : status.isError ? (
+        <Retry onClick={() => void status.refetch()} />
+      ) : chainLocked == null ? (
+        "—"
+      ) : chainLocked ? (
+        <span className="text-success">Locked</span>
+      ) : (
+        "Not locked"
+      ),
     },
   ];
 
@@ -151,6 +216,22 @@ export function BlockDetailOverview({
                 </dd>
               </dl>
             </div>
+            <dl className="dash-block-metrics [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-1 [&>div]:whitespace-nowrap [&>div]:rounded-xl [&>div]:border [&>div]:border-border [&>div]:bg-card [&>div]:px-2 [&>div]:py-1">
+              {metrics.map(({ key, label, icon: Icon, value }) => (
+                <div key={key}>
+                  <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Icon
+                      aria-hidden="true"
+                      className={`size-3.5 shrink-0 ${key === "chainlock" && Icon === ShieldCheck ? "text-success" : ""}`}
+                    />
+                    {label}
+                  </dt>
+                  <dd className="text-sm font-semibold tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
             {[
               { label: "Block Hash", value: block.hash },
               {
@@ -177,22 +258,6 @@ export function BlockDetailOverview({
             ))}
           </div>
         </div>
-        <dl className="grid grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-card p-3 text-sm sm:p-4">
-          {metrics.map(({ label, icon: Icon, value }) => (
-            <div
-              key={label}
-              className="min-w-0 not-first:pl-2 sm:not-first:pl-4"
-            >
-              <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-                {label}
-              </dt>
-              <dd className="mt-1 wrap-anywhere text-base leading-5 font-semibold tabular-nums">
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
       </section>
       <section aria-label="Block summary" className="flex min-w-0 flex-col">
         <div className="flex flex-1 flex-col px-4 py-3 lg:py-2">
@@ -290,64 +355,6 @@ export function BlockDetailOverview({
             )}
           </div>
         </div>
-        <dl className="mt-3 grid grid-cols-[1.1fr_1fr_1fr] divide-x divide-border rounded-2xl border border-border bg-card p-3 text-sm sm:grid-cols-3 sm:p-4">
-          <div>
-            <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Layers aria-hidden="true" className="size-3.5 shrink-0" />{" "}
-              <InfoPopover
-                label="Confirmations"
-                trigger="Confirmations"
-                side="right"
-              >
-                Starts at 1 for the latest block. Each new block added after it
-                increases the count by 1.
-              </InfoPopover>
-            </dt>
-            <dd className="mt-1 text-base leading-5 font-semibold tabular-nums">
-              {metricNumber(block.confirmations, 0)}
-            </dd>
-          </div>
-          <div className="pl-2 sm:pl-4">
-            <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-              {chainLocked === true && !status.isError ? (
-                <ShieldCheck
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-success"
-                />
-              ) : (
-                <Shield aria-hidden="true" className="size-3.5 shrink-0" />
-              )}
-              <InfoPopover label="ChainLock" trigger="ChainLock" side="right">
-                A ChainLock is a masternode quorum signature for a block. Dash
-                Core nodes reject competing blocks at the locked height.
-              </InfoPopover>
-            </dt>
-            <dd className="mt-1 text-base leading-5 font-semibold">
-              {status.isPending ? (
-                <SkeletonBar className="w-16" />
-              ) : status.isError ? (
-                <Retry onClick={() => void status.refetch()} />
-              ) : chainLocked == null ? (
-                "—"
-              ) : chainLocked ? (
-                <span className="text-success">Locked</span>
-              ) : (
-                "Not locked"
-              )}
-            </dd>
-          </div>
-          <div className="pl-2 sm:pl-4">
-            <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Box aria-hidden="true" className="size-3.5 shrink-0" /> Size
-            </dt>
-            <dd className="mt-1 text-base leading-5 font-semibold tabular-nums">
-              {metricNumber(block.size, 0)}{" "}
-              <span className="text-xs font-normal text-muted-foreground">
-                bytes
-              </span>
-            </dd>
-          </div>
-        </dl>
       </section>
     </div>
   );

@@ -22,16 +22,23 @@ export function BlockDetailSkeleton() {
               </div>
               <SkeletonBar className="h-6 w-56 max-w-full" />
             </div>
+            <div className="dash-block-metrics">
+              {[
+                "version",
+                "confirmations",
+                "size",
+                "nonce",
+                "difficulty",
+                "chainlock",
+              ].map((field) => (
+                <SkeletonBar key={field} className="h-7 w-full rounded-full" />
+              ))}
+            </div>
             {["hash", "merkle"].map((field) => (
               <div key={field} className="space-y-1">
                 <SkeletonBar className="w-20" />
                 <SkeletonBar className="h-6 w-full" />
               </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-card p-3 sm:p-4">
-            {["nonce", "difficulty", "version"].map((field) => (
-              <SkeletonBar key={field} className="h-10 w-full" />
             ))}
           </div>
         </div>
@@ -45,11 +52,6 @@ export function BlockDetailSkeleton() {
               <SkeletonBar className="h-16 w-40 max-w-full -translate-y-1 justify-self-end rounded-3xl sm:-translate-y-2" />
             </div>
             <SkeletonBar className="mt-3 min-h-28 w-full flex-1 rounded-2xl" />
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl border border-border bg-card p-3 sm:p-4">
-            {["confirmations", "chainlock", "size"].map((field) => (
-              <SkeletonBar key={field} className="h-10 w-full" />
-            ))}
           </div>
         </div>
       </div>

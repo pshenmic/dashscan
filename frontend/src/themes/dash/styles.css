@@ -182,6 +182,13 @@
   }
 }
 
+@utility dash-block-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  padding-block: 2px;
+  gap: --spacing(1.5);
+}
+
 @utility dash-list-overview {
   @media (64rem <= width < 80rem) {
     min-height: 21rem;
