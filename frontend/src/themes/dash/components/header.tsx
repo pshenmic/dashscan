@@ -26,6 +26,7 @@ const NAV_ITEMS = [
       { to: "/peers", label: "Peers" },
       { to: "/addresses", label: "Address rankings" },
       { to: "/dashboard", label: "Statistics" },
+      { to: "/api", label: "API" },
     ],
   },
 ] as const;
