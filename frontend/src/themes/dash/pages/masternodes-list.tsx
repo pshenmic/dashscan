@@ -130,7 +130,7 @@ function MasternodesList({
       >
         <PageHeading
           label="Masternodes"
-          className="pointer-events-none relative z-10 sm:absolute sm:top-0 sm:left-0"
+          className="dash-list-inset pointer-events-none relative z-10 sm:absolute sm:top-0 sm:left-0"
         >
           Stats
         </PageHeading>

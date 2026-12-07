@@ -164,7 +164,7 @@ export default function BudgetPage() {
       <div className="dash-list-overview relative flex flex-col justify-between">
         <div className="flex min-w-0 flex-1 flex-col items-start">
           <PageHeading
-            className="flex flex-wrap items-baseline gap-x-[0.25em]"
+            className="dash-list-inset flex flex-wrap items-baseline gap-x-[0.25em]"
             label="Budget"
           >
             <span className="tabular-nums">
@@ -194,7 +194,7 @@ export default function BudgetPage() {
             </span>
           </PageHeading>
           <div
-            className="flex w-full flex-1 items-center xl:grid xl:gap-x-4 xl:px-6"
+            className="flex w-full flex-1 items-center px-1 sm:px-4 xl:grid xl:gap-x-4 xl:px-6"
             style={{
               gridTemplateColumns: `repeat(${history.data ? pastBlocks.length + 2 : 7}, minmax(0, 1fr))`,
             }}

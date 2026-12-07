@@ -123,7 +123,11 @@ export function BlocksOverview({ network }: { network: Network }) {
       className="dash-list-overview dash-stats-overview grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
       <div className="flex min-w-0 flex-col gap-3 xl:gap-2">
-        <PageHeading id={titleId} label="Blocks" className="dash-heading-scrim">
+        <PageHeading
+          id={titleId}
+          label="Blocks"
+          className="dash-list-inset dash-heading-scrim"
+        >
           Stats{" "}
           <span className="inline-block whitespace-nowrap text-base font-medium text-muted-foreground">
             &amp; Timeline

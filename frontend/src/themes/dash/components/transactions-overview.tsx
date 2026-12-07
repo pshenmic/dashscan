@@ -29,7 +29,11 @@ export function TransactionsOverview({ network }: { network: Network }) {
     >
       <div className="flex min-w-0 flex-col gap-2 xl:self-stretch xl:pb-5">
         <div>
-          <PageHeading id={titleId} label="Transactions">
+          <PageHeading
+            id={titleId}
+            label="Transactions"
+            className="dash-list-inset"
+          >
             Stats{" "}
             <span className="inline-block whitespace-nowrap text-base font-medium text-muted-foreground">
               &amp; Types

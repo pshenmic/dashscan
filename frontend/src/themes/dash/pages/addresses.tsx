@@ -143,7 +143,9 @@ function AddressList() {
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-8">
       <div className="dash-list-overview space-y-6">
-        <PageHeading label="Addresses">Stats</PageHeading>
+        <PageHeading label="Addresses" className="dash-list-inset">
+          Stats
+        </PageHeading>
         <AddressesOverview {...overview} />
       </div>
       <section

@@ -156,6 +156,17 @@
   mask-composite: intersect;
 }
 
+@utility dash-list-inset {
+  margin-inline-start: --spacing(1);
+
+  @media (width >= 40rem) {
+    margin-inline-start: --spacing(4);
+  }
+  @media (width >= 80rem) {
+    margin-inline-start: --spacing(6);
+  }
+}
+
 @utility dash-list-overview {
   @media (64rem <= width < 80rem) {
     min-height: 21rem;

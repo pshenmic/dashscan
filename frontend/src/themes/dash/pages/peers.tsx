@@ -221,7 +221,7 @@ export default function PeersListPage() {
         >
           <PageHeading
             label="Peers"
-            className="pointer-events-none absolute top-0 left-0 z-10"
+            className="dash-list-inset pointer-events-none absolute top-0 left-0 z-10"
           >
             Stats
           </PageHeading>
