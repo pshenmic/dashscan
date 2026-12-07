@@ -6,10 +6,14 @@ export function IdentifierLink({
   value,
   kind,
   prefix,
+  fragment,
+  linkLabel,
 }: {
   value: string;
   kind: "address" | "block" | "transaction" | "masternode";
   prefix?: ReactNode;
+  fragment?: string;
+  linkLabel?: string;
 }) {
   const destination =
     kind === "address"
@@ -28,7 +32,9 @@ export function IdentifierLink({
       {prefix && <span className="shrink-0">{prefix}</span>}
       <Link
         {...destination}
-        title={value}
+        hash={fragment}
+        title={linkLabel ?? value}
+        aria-label={linkLabel}
         className="dash-data-mono min-w-0 flex-1 truncate hover:text-accent focus-visible:outline-2 focus-visible:outline-ring"
       >
         {value}

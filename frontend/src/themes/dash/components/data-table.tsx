@@ -19,6 +19,7 @@ interface DataTableProps<T> {
   caption?: string;
   className?: string;
   getRowProps?: (row: T) => {
+    id?: string;
     "data-new-block"?: boolean;
     "data-arrival"?: boolean;
   };
