@@ -17,12 +17,18 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { proposalsQueryOptions } from "@/lib/api/governance";
 import type { ApiGovernanceObject } from "@/lib/api/types";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { proposalsAnchor } from "@/lib/governance";
 import { appStore } from "@/lib/store";
 import { BlockAge } from "@/themes/dash/components/block-age";
+import { DaoHint } from "@/themes/dash/components/dao-hint";
 import { GovernanceTable } from "@/themes/dash/components/governance-table";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
 import { NetYesBadge } from "@/themes/dash/components/net-yes-badge";
@@ -56,14 +62,16 @@ function periodBadge(period: string) {
 function SortHeader({
   column,
   label,
+  hint,
 }: {
   column: Column<ListedProposal>;
   label: string;
+  hint?: string;
 }) {
   const order = column.getIsSorted();
   const Icon =
     order === "asc" ? ArrowUp : order === "desc" ? ArrowDown : ArrowUpDown;
-  return (
+  const button = (
     <button
       type="button"
       aria-label={`Sort by ${label}`}
@@ -82,6 +90,14 @@ function SortHeader({
       </span>
     </button>
   );
+  return hint ? (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent className="max-w-64">{hint}</TooltipContent>
+    </Tooltip>
+  ) : (
+    button
+  );
 }
 const PeriodHeaderContext = createContext<ReactNode>(null);
 function PeriodHeader() {
@@ -92,24 +108,44 @@ function proposalColumns(
 ): ColumnDef<ListedProposal>[] {
   const voteColumns: ColumnDef<ListedProposal>[] = (
     [
-      ["absoluteYesCount", "Net yes"],
-      ["yesCount", "Yes"],
-      ["noCount", "No"],
-      ["abstainCount", "Abstain"],
+      [
+        "absoluteYesCount",
+        "Net yes",
+        "Weighted yes votes minus weighted no votes.",
+      ],
+      [
+        "yesCount",
+        "Yes",
+        "Votes for funding. Regular masternodes count once; evonodes count four times.",
+      ],
+      [
+        "noCount",
+        "No",
+        "Votes against funding. Regular masternodes count once; evonodes count four times.",
+      ],
+      [
+        "abstainCount",
+        "Abstain",
+        "Weighted abstentions. They do not affect net yes.",
+      ],
     ] as const
-  ).map(([key, label]) => ({
+  ).map(([key, label, hint]) => ({
     id: key,
     accessorFn: (row) => row[key] ?? undefined,
     sortingFn: "basic",
     sortUndefined: "last",
     sortDescFirst: true,
-    header: ({ column }) => <SortHeader column={column} label={label} />,
+    header: ({ column }) => (
+      <SortHeader column={column} label={label} hint={hint} />
+    ),
     cell: ({ row }) => {
       const value = row.original[key];
       if (key === "absoluteYesCount") {
         return (
           <NetYesBadge
             value={value}
+            yes={row.original.yesCount}
+            no={row.original.noCount}
             enoughVotes={row.original.enoughVotes}
             threshold={threshold}
           />
@@ -128,26 +164,28 @@ function proposalColumns(
         },
       }) => {
         const boundary = period === "Upcoming" ? startEpoch : endEpoch;
-        const dateLabel =
-          period === "Upcoming"
-            ? "Upcoming · Starts"
-            : period === "Active"
-              ? "Active · Ends"
-              : "Ended";
+        if (period === "Unknown" || boundary == null)
+          return <span className={periodBadge(period)}>Unknown</span>;
+        const [label, hint] = {
+          Upcoming: [
+            "Starts",
+            "The payment period has not started. Funding is not guaranteed.",
+          ],
+          Active: [
+            "Ends",
+            "The payment period is active. This is not the voting deadline.",
+          ],
+          Ended: [
+            "Ended",
+            "The payment period has ended. This does not confirm a payout.",
+          ],
+        }[period];
         return (
-          <span
-            title={period === "Unknown" ? undefined : dateLabel}
-            className={periodBadge(period)}
-          >
-            {period === "Unknown" || boundary == null ? (
-              "Unknown"
-            ) : (
-              <>
-                <span className="sr-only">{dateLabel}: </span>
-                {calendarDate(boundary * 1000)}
-              </>
-            )}
-          </span>
+          <DaoHint description={hint}>
+            <span className={periodBadge(period)}>
+              {label} {calendarDate(boundary * 1000)}
+            </span>
+          </DaoHint>
         );
       },
     },
@@ -197,7 +235,13 @@ function proposalColumns(
       sortingFn: "basic",
       sortUndefined: "last",
       sortDescFirst: true,
-      header: ({ column }) => <SortHeader column={column} label="Requested" />,
+      header: ({ column }) => (
+        <SortHeader
+          column={column}
+          label="Requested"
+          hint="DASH requested per budget cycle, not a confirmed payout."
+        />
+      ),
       cell: ({ row }) =>
         row.original.paymentAmount == null
           ? "—"
