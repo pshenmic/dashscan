@@ -121,18 +121,18 @@ export function BlockDetailOverview({
   ];
 
   return (
-    <div className="grid items-stretch gap-6 lg:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <div className="dash-list-overview dash-block-layout items-stretch gap-x-6 gap-y-3 lg:gap-x-10">
       <section
         aria-label="Block metadata"
-        className="flex min-w-0 flex-col gap-3 pt-2"
+        className="flex min-w-0 flex-col gap-2"
       >
         <PageHeading label={block.superblock === true ? "Superblock" : "Block"}>
           <span className="whitespace-nowrap">
             #{metricNumber(block.height, 0)}
           </span>
         </PageHeading>
-        <div className="flex flex-1 flex-col rounded-3xl border border-border bg-card px-4 py-3">
-          <div className="flex flex-1 flex-col justify-between gap-3">
+        <div className="flex flex-1 flex-col px-4 py-3 lg:py-2">
+          <div className="flex flex-1 flex-col justify-between gap-2">
             <div className="grid grid-cols-[auto_1fr] items-center gap-x-1">
               <div className="col-start-2 row-start-1 justify-self-end">
                 {navigation}
@@ -194,12 +194,9 @@ export function BlockDetailOverview({
           ))}
         </dl>
       </section>
-      <section
-        aria-label="Block summary"
-        className="flex min-w-0 flex-col lg:pt-2"
-      >
-        <div className="flex flex-1 flex-col rounded-3xl border border-border bg-card p-5 shadow-[var(--card-shadow)] sm:p-7 lg:rounded-tl-[3rem]">
-          <div className="grid grid-cols-1 items-start gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto]">
+      <section aria-label="Block summary" className="flex min-w-0 flex-col">
+        <div className="flex flex-1 flex-col px-4 py-3 lg:py-2">
+          <div className="grid grid-cols-1 items-start gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
             <div>
               <h3 className="text-sm font-semibold">
                 <InfoPopover

@@ -48,7 +48,7 @@ export default function BlockDetailPage({
   const navigationClass =
     "inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-xl border border-border bg-card px-2 text-sm tabular-nums text-accent shadow-[var(--card-shadow)] transition-colors [&:any-link:hover]:text-primary focus-visible:outline-2 focus-visible:outline-ring sm:px-3 pointer-coarse:min-h-11";
   return (
-    <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-16">
+    <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8">
       {query.isError && (
         <output className="block text-sm text-muted-foreground">
           Block updates are unavailable. Showing the last loaded data.

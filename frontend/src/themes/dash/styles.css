@@ -167,6 +167,21 @@
   }
 }
 
+@utility dash-block-layout {
+  display: grid;
+  --dash-heading-backdrop: color-mix(in srgb, var(--background) 48%, transparent);
+  --metadata-width: 42.5rem;
+
+  > :first-child {
+    inline-size: 100%;
+    max-inline-size: var(--metadata-width);
+  }
+
+  @media (width >= 80rem) {
+    grid-template-columns: minmax(0, var(--metadata-width)) minmax(0, 1fr);
+  }
+}
+
 @utility dash-list-overview {
   @media (64rem <= width < 80rem) {
     min-height: 21rem;
@@ -564,7 +579,7 @@ tr:has([id^="peer-address-"]:focus) {
 
   @supports (backdrop-filter: blur(4px)) {
     :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6, .dash-heading-scrim))::before {
-      background: color-mix(in srgb, var(--background) 94%, transparent);
+      background: var(--dash-heading-backdrop, color-mix(in srgb, var(--background) 94%, transparent));
       backdrop-filter: blur(4px);
     }
   }
