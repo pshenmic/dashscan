@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import type { ReactNode } from "react";
 import { RelativeTime } from "@/components/relative-time";
-import { Badge } from "@/components/ui/badge";
 import {
   TransactionNotFoundError,
   transactionQueryOptions,
@@ -21,33 +20,18 @@ import { TransactionTypeBadge } from "@/themes/dash/components/transaction-type-
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import { transactionTotals } from "@/themes/dash/lib/transaction-detail";
 
-const summaryGroup =
-  "flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-3 rounded-3xl border border-border bg-card p-4 sm:p-5";
-const summaryDetails = "grid justify-items-start gap-2";
-
-function MetaBadge({
+function DetailRow({
   label,
   children,
-  positive = false,
 }: {
   label: string;
   children: ReactNode;
-  positive?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd>
-        <Badge
-          variant="outline"
-          className={
-            positive
-              ? "h-6 border-success/20 bg-success/10 text-success"
-              : "h-6 border-foreground/12 bg-foreground/5 text-foreground/70"
-          }
-        >
-          {children}
-        </Badge>
+    <div className="flex items-baseline justify-between gap-4 py-2">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right font-medium tabular-nums">
+        {children}
       </dd>
     </div>
   );
@@ -145,12 +129,22 @@ export default function TransactionDetailPage({ hash }: { hash: string }) {
         </output>
       )}
       <div
-        className={`grid gap-4 ${totals.monetary ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.45fr)_minmax(0,1fr)]" : "sm:grid-cols-2"}`}
+        className={
+          transaction.extraPayload
+            ? "grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+            : "max-w-lg"
+        }
       >
-        <section aria-label="Block" className={summaryGroup}>
-          <div className="min-w-0 max-w-full space-y-2">
-            <h2 className="text-xl font-extrabold">Block</h2>
-            <p className="text-2xl font-bold tabular-nums sm:text-3xl">
+        <section className="min-w-0 rounded-3xl bg-card p-4 sm:p-6">
+          <h2 className="text-xl font-extrabold">Transaction details</h2>
+          <dl className="mt-2 divide-y divide-border text-sm">
+            <DetailRow label="Type">
+              <TransactionTypeBadge type={transaction.type} />
+            </DetailRow>
+            {transaction.coinjoin && (
+              <DetailRow label="Classification">CoinJoin</DetailRow>
+            )}
+            <DetailRow label="Block">
               {hasBlock ? (
                 <BlockLink height={transaction.blockHeight} />
               ) : confirmations === 0 ? (
@@ -158,91 +152,61 @@ export default function TransactionDetailPage({ hash }: { hash: string }) {
               ) : (
                 "—"
               )}
-            </p>
-          </div>
-          <dl className={summaryDetails}>
-            <MetaBadge label="Confirmations">
+            </DetailRow>
+            <DetailRow label="Confirmations">
               {hasConfirmations ? metricNumber(confirmations, 0) : "—"}
-            </MetaBadge>
+            </DetailRow>
             {hasBlock && (
-              <MetaBadge
-                label="ChainLock"
-                positive={transaction.chainLocked === true}
-              >
+              <DetailRow label="ChainLock">
                 {transaction.chainLocked === true
                   ? "Locked"
                   : transaction.chainLocked === false
                     ? "Not locked"
                     : "—"}
-              </MetaBadge>
+              </DetailRow>
             )}
-          </dl>
-        </section>
-        {totals.monetary && (
-          <section aria-label="Total output" className={summaryGroup}>
-            <div className="min-w-0 max-w-full space-y-2">
-              <h2 className="text-xl font-extrabold">Total output</h2>
-              <p className="wrap-anywhere text-2xl font-bold tabular-nums sm:text-3xl">
-                <TransactionAmount value={totals.output} />
-              </p>
-            </div>
-            {((!totals.coinbase && transaction.vIn?.length > 0) ||
-              totals.feeApplicable) && (
-              <dl className={summaryDetails}>
-                {!totals.coinbase && transaction.vIn?.length > 0 && (
-                  <MetaBadge label="Total input">
-                    <TransactionAmount value={totals.input} />
-                  </MetaBadge>
-                )}
-                {totals.feeApplicable && (
-                  <MetaBadge label="Fee">
-                    <TransactionAmount value={totals.fee} />
-                  </MetaBadge>
-                )}
-              </dl>
-            )}
-          </section>
-        )}
-        <section
-          aria-label="Transaction properties"
-          className={`${summaryGroup} ${totals.monetary ? "sm:col-span-2 xl:col-span-1" : ""}`}
-        >
-          <dl className={summaryDetails}>
-            <div className="flex items-center gap-2">
-              <dt className="text-xs text-muted-foreground">Type</dt>
-              <dd>
-                <TransactionTypeBadge type={transaction.type} />
-              </dd>
-            </div>
-            {transaction.coinjoin && (
-              <MetaBadge label="Classification">CoinJoin</MetaBadge>
-            )}
-          </dl>
-          <dl className={summaryDetails}>
-            <MetaBadge label="Size">{size}</MetaBadge>
             {totals.monetary && !totals.coinbase && (
-              <MetaBadge label="InstantSend" positive={instantLocked}>
+              <DetailRow label="InstantSend">
                 {instantLocked
                   ? "Locked"
                   : transaction.instantLock === false
                     ? "Not locked"
                     : "—"}
-              </MetaBadge>
+              </DetailRow>
             )}
+            {totals.monetary &&
+              !totals.coinbase &&
+              transaction.vIn?.length > 0 && (
+                <DetailRow label="Total input">
+                  <TransactionAmount value={totals.input} />
+                </DetailRow>
+              )}
+            {totals.monetary && (
+              <DetailRow label="Total output">
+                <TransactionAmount value={totals.output} />
+              </DetailRow>
+            )}
+            {totals.feeApplicable && (
+              <DetailRow label="Fee">
+                <TransactionAmount value={totals.fee} />
+              </DetailRow>
+            )}
+            <DetailRow label="Size">{size}</DetailRow>
           </dl>
         </section>
+        <ExtraPayloadCard
+          txType={transaction.type}
+          payload={transaction.extraPayload}
+          blockHeight={hasBlock ? transaction.blockHeight : undefined}
+        />
       </div>
       {totals.monetary && (
         <TransactionInputsOutputs
+          key={transaction.hash}
           transaction={transaction}
           coinbase={totals.coinbase}
         />
       )}
-      <ExtraPayloadCard
-        txType={transaction.type}
-        payload={transaction.extraPayload}
-        blockHeight={hasBlock ? transaction.blockHeight : undefined}
-      />
     </main>
   );
 }

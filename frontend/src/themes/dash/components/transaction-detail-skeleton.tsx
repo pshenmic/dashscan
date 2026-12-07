@@ -13,15 +13,14 @@ export function TransactionDetailSkeleton() {
         <SkeletonBar className="h-12 flex-1" />
       </div>
       <SkeletonBar className="h-8 w-64 max-w-full rounded-xl" />
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.45fr)_minmax(0,1fr)]">
-        {["block", "amounts", "properties"].map((panel) => (
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        {["details", "payload"].map((panel) => (
           <div
             key={panel}
-            className="min-w-0 space-y-3 rounded-3xl border border-border bg-card p-4 sm:p-5 sm:last:col-span-2 xl:last:col-span-1"
+            className="min-w-0 space-y-3 rounded-3xl bg-card p-4 sm:p-6"
           >
             <SkeletonBar className="w-32" />
-            <SkeletonBar className="h-8 w-44" />
-            <SkeletonBar className="h-6 w-32" />
+            <SkeletonBar className="h-56 w-full" />
           </div>
         ))}
       </div>
