@@ -11,6 +11,7 @@ import { formatDateTime } from "@/lib/format";
 import { appStore } from "@/lib/store";
 import { CopyButton } from "@/themes/dash/components/copy-button";
 import { ExtraPayloadCard } from "@/themes/dash/components/extra-payload";
+import { InfoPopover } from "@/themes/dash/components/info-popover";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { PageStatus } from "@/themes/dash/components/page-status";
 import { TransactionAmount } from "@/themes/dash/components/transaction-amount";
@@ -114,13 +115,29 @@ export default function TransactionDetailPage({ hash }: { hash: string }) {
           <CopyButton value={transaction.hash} label="Copy TxID" />
         </div>
         {hasBlock && timestamp && (
-          <p className="inline-flex max-w-full flex-wrap items-baseline gap-x-2 rounded-xl border border-border bg-card px-3 py-1.5 text-sm">
-            <span className="sr-only">Block time: </span>
-            <time dateTime={timestamp}>{formatDateTime(timestamp)}</time>
-            <span className="text-xs text-muted-foreground">
-              <RelativeTime timestamp={timestamp} />
-            </span>
-          </p>
+          <InfoPopover
+            triggerClassName="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-3 text-sm text-accent tabular-nums hover:text-primary pointer-coarse:min-h-11"
+            label={`Block timestamp: ${formatDateTime(timestamp)}`}
+            trigger={
+              <time dateTime={timestamp}>
+                {formatDateTime(timestamp, {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                })}
+              </time>
+            }
+          >
+            {formatDateTime(timestamp, {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+              hourCycle: "h23",
+              timeZoneName: "short",
+            })}
+            {" · "}
+            <RelativeTime timestamp={timestamp} />
+          </InfoPopover>
         )}
       </header>
       {query.isError && (

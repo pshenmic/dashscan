@@ -73,7 +73,9 @@ const columns: ColumnDef<IoEntry>[] = [
     },
     cell: ({ row }) => (
       <Badge
-        variant={row.original.type === "Input" ? "soft-accent" : "outline"}
+        variant={
+          row.original.type === "Input" ? "soft-success" : "soft-destructive"
+        }
       >
         {row.original.type}
       </Badge>
@@ -115,7 +117,7 @@ const columns: ColumnDef<IoEntry>[] = [
           prefix={
             <Icon
               aria-hidden="true"
-              className="size-3.5 text-muted-foreground"
+              className={`size-3.5 ${type === "Input" ? "text-success" : "text-destructive"}`}
             />
           }
           fragment={linkedIndex != null ? `output-${linkedIndex}` : undefined}

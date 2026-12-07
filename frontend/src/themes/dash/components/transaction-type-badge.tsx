@@ -22,18 +22,18 @@ export function TransactionTypeBadge({
   const badge = (
     <Badge
       variant="outline"
-      tabIndex={withTooltip ? 0 : undefined}
+      tabIndex={withTooltip && metadata ? 0 : undefined}
       className={`h-6 max-w-40 font-medium ${getTxTypeBadgeStyle(type)}`}
     >
       <span className="truncate">{label}</span>
     </Badge>
   );
-  if (!withTooltip) return badge;
+  if (!withTooltip || !metadata) return badge;
   return (
     <Tooltip>
       <TooltipTrigger asChild>{badge}</TooltipTrigger>
       <TooltipContent className="max-w-72">
-        {metadata ? `${label}: ${metadata.description}` : label}
+        {metadata.description}
       </TooltipContent>
     </Tooltip>
   );
