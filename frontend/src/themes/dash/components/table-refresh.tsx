@@ -5,6 +5,11 @@ import type {
 } from "@tanstack/react-query";
 import { CircleAlert, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { PaginatedResponse } from "@/lib/api/types";
 
 const intervalMs = 30_000;
@@ -122,29 +127,39 @@ export function TableRefresh({
   }, [counting]);
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        aria-label={failed || failedQuery ? `${label}: retry` : label}
-        title={failed || failedQuery ? "Update failed. Click to retry." : label}
-        data-error={failed || failedQuery}
-        aria-disabled={busy || running}
-        onClick={() => void refresh(true)}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-accent data-[error=true]:text-destructive aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Icon
-          aria-hidden="true"
-          className={running ? "size-3.5 motion-safe:animate-spin" : "size-3.5"}
-        />
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            ref={button}
+            type="button"
+            aria-label={failed || failedQuery ? `${label}: retry` : label}
+            data-error={failed || failedQuery}
+            aria-disabled={busy || running}
+            onClick={() => void refresh(true)}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-accent data-[error=true]:text-destructive aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Icon
+              aria-hidden="true"
+              className={
+                running ? "size-3.5 motion-safe:animate-spin" : "size-3.5"
+              }
+            />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-56">
+          {failed || failedQuery
+            ? "Update failed. Click to retry."
+            : running || busy
+              ? "Updating…"
+              : label}
+          {live && (
+            <span className="block">
+              Auto-refresh every {intervalMs / 1000}s while in view.
+            </span>
+          )}
+        </TooltipContent>
+      </Tooltip>
       <output className="sr-only">{announcement}</output>
-      {counting && (
-        <span
-          aria-hidden="true"
-          className="dash-table-refresh-line pointer-events-none absolute inset-x-0 -bottom-1 h-px origin-left bg-accent/40"
-          style={{ animationDuration: `${intervalMs}ms` }}
-        />
-      )}
     </>
   );
 }
