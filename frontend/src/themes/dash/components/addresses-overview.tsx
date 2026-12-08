@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/tooltip";
 import {
   addressesActivityQueryOptions,
+  addressesQueryOptions,
   richListQueryOptions,
 } from "@/lib/api/addresses";
 import { addressHistoryQueryOptions } from "@/lib/api/stats";
@@ -20,7 +21,7 @@ import {
   LIST_HISTORY_DAYS,
   useHistoryRange,
 } from "@/themes/dash/lib/home-history";
-import { metricDuffs, metricNumber } from "@/themes/dash/lib/home-metrics";
+import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import { transactionAmount } from "@/themes/dash/lib/transaction-metrics";
 import { HistoryDateAxis } from "./history-date-axis";
 import { SkeletonBar } from "./skeleton";
@@ -53,24 +54,29 @@ function MetricHint({
 
 export function useAddressesOverview(network: Network) {
   const range = useHistoryRange(LIST_HISTORY_DAYS);
+  const allAddresses = useQuery({
+    ...addressesQueryOptions({ network, page: 1, limit: 1 }),
+    select: (result) => result.pagination.total,
+    staleTime: 300_000,
+  });
   const history = useQuery(addressHistoryQueryOptions({ network, ...range }));
-  const activityRange = useHistoryRange(1, 1);
   const activity = useQuery(
     addressesActivityQueryOptions({
       network,
       page: 1,
       limit: 1,
       order: "desc",
-      ...activityRange,
+      timestampStart: range.timestampStart,
+      timestampEnd: range.timestampEnd,
     }),
   );
   const rich = useQuery(
     richListQueryOptions({ network, page: 1, limit: 11, order: "desc" }),
   );
   return {
+    allAddresses,
     network,
     range,
-    activityRange,
     history,
     activity,
     rich,
@@ -78,7 +84,7 @@ export function useAddressesOverview(network: Network) {
 }
 
 export function AddressesOverview({
-  activityRange,
+  allAddresses,
   network,
   range,
   history,
@@ -96,7 +102,6 @@ export function AddressesOverview({
   const distribution = completeDistribution
     ? addressDistribution(balances)
     : null;
-  const utxo = rich.data?.utxoSummary;
   const activeCount = activity.data?.pagination.total;
   const entries = [...(history.data ?? [])].sort(
     (first, second) =>
@@ -127,169 +132,48 @@ export function AddressesOverview({
   const newCount = validSeries
     ? entries.reduce((sum, entry) => sum + (entry.data.newAddresses ?? 0), 0)
     : null;
-  const last = points.at(-1);
-  const totalCount = last?.data.totalAddresses;
-  const amount = utxo?.totalAmountDuffs;
-  const validAmount =
-    amount != null &&
-    /^\d+$/.test(amount) &&
-    Number.isSafeInteger(Number(amount));
-  const metrics = [
-    {
-      label: "Active addresses",
-      value: metricNumber(
-        activeCount != null &&
-          Number.isSafeInteger(activeCount) &&
-          activeCount >= 0
-          ? activeCount
-          : null,
-        0,
-      ),
-      loading: activity.isPending,
-      badge: "24H",
-      unit: null,
-      detail: `Distinct addresses involved in confirmed transactions. ${formatDateTime(activityRange.timestampStart)} – ${formatDateTime(activityRange.timestampEnd)}. The window ends at the last complete hour.`,
-    },
-    {
-      label: "Value",
-      value: validAmount ? formatCompact(Number(amount) / 100_000_000) : "—",
-      loading: rich.isPending,
-      badge: null,
-      unit: "DASH",
-      detail: `Value of unspent transaction outputs on ${network}. Not circulating supply. ${validAmount ? `Exact value: ${metricDuffs(amount, 8)} DASH.` : "Snapshot unavailable."}`,
-    },
-    {
-      label: "Unspent outputs",
-      value: metricNumber(
-        utxo?.outputCount != null &&
-          Number.isSafeInteger(utxo.outputCount) &&
-          utxo.outputCount >= 0
-          ? utxo.outputCount
-          : null,
-        0,
-      ),
-      loading: rich.isPending,
-      badge: "UTXO",
-      unit: null,
-      detail:
-        "Unspent transaction outputs in the Core snapshot. One transaction or address can have multiple outputs.",
-    },
-  ];
-  const renderMetric = (
-    { label, value, loading, detail, badge, unit }: (typeof metrics)[number],
-    inline = false,
-  ) => (
-    <div
-      key={label}
-      className={`min-w-0 rounded-2xl border border-border bg-card px-3 py-2 shadow-sm ${inline ? "flex items-baseline gap-1.5 self-center whitespace-nowrap" : ""}`}
-    >
-      <h2 className="text-sm text-muted-foreground">
-        <MetricHint label={label}>{detail}</MetricHint>
-      </h2>
-      <div
-        className={`flex items-baseline ${inline ? "gap-1" : "mt-1 flex-wrap gap-x-2 gap-y-1"}`}
-      >
-        {loading ? (
-          <SkeletonBar className="w-24" />
-        ) : (
-          <strong className="break-words text-lg sm:text-xl font-extrabold tabular-nums text-foreground">
-            {value}
-          </strong>
-        )}
-        {unit && value !== "—" && !loading && (
-          <span className="text-sm font-medium text-muted-foreground">
-            {unit}
-          </span>
-        )}
-        {badge && (
-          <span className="ml-auto self-center rounded-md bg-action-subtle px-2 py-1 text-[10px] font-medium text-accent">
-            {badge}
-          </span>
-        )}
-      </div>
-    </div>
-  );
+  const totalCount = allAddresses.data;
   return (
     <section
       aria-label="Address statistics"
       className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
-      <div className="flex min-w-0 flex-col gap-2 sm:gap-0">
-        <div className="flex min-w-0 flex-col sm:mr-16">
-          <div className="relative z-10 -mb-3 flex max-w-full flex-wrap items-baseline justify-center gap-x-2 self-center rounded-2xl border border-border bg-card px-4 py-2 shadow-sm">
-            <h2 className="text-sm text-muted-foreground">
-              <MetricHint label="Indexed addresses">
-                Addresses reported by the indexer, not wallets or users.
-                {last &&
-                  ` Reporting window ends ${formatDateTime(last.intervalEnd)}.`}
-              </MetricHint>
-            </h2>
-            {history.isPending ? (
-              <SkeletonBar className="w-20" />
-            ) : (
-              <strong className="text-lg tabular-nums">
-                {metricNumber(
-                  totalCount != null &&
-                    Number.isSafeInteger(totalCount) &&
-                    totalCount >= 0
-                    ? totalCount
-                    : null,
-                  0,
-                )}
-              </strong>
-            )}
-          </div>
-          <div className="relative min-w-0">
-            <div className="min-w-0 space-y-2 rounded-3xl dash-home-panel px-4 pb-4 pt-6 sm:pb-8 sm:pr-28">
-              <h2 className="text-xl font-extrabold">
-                {distribution?.topTenDuffs != null ? (
-                  <MetricHint label="Top 10 addresses">
-                    Combined balance of the 10 largest addresses:{" "}
-                    {transactionAmount(distribution.topTenDuffs)}
-                  </MetricHint>
-                ) : (
-                  "Top 10 addresses"
-                )}
-              </h2>
-              {rich.isPending ? (
-                <SkeletonBar className="h-8 w-32" />
-              ) : distribution?.topTen != null ? (
-                <>
-                  <p className="text-sm text-muted-foreground">
-                    <strong className="text-2xl font-extrabold tabular-nums text-brand">
-                      {metricNumber(distribution.topTen)}%
-                    </strong>{" "}
-                    of total UTXO value
-                  </p>
-                  <div
-                    aria-hidden="true"
-                    className="h-1 overflow-hidden rounded-full bg-secondary"
-                  >
-                    <div
-                      className="h-full rounded-full bg-brand"
-                      style={{ width: `${distribution.topTen}%` }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <output className="w-full text-center text-sm text-muted-foreground">
-                  {rich.isError
-                    ? "Distribution unavailable"
-                    : "No distribution data"}
-                </output>
-              )}
+      <div className="min-w-0 self-start space-y-2 rounded-3xl dash-home-panel px-4 pb-4 pt-6">
+        <h2 className="text-xl font-extrabold">
+          {distribution?.topTenDuffs != null ? (
+            <MetricHint label="Top 10 addresses">
+              Combined balance of the 10 largest addresses:{" "}
+              {transactionAmount(distribution.topTenDuffs)}
+            </MetricHint>
+          ) : (
+            "Top 10 addresses"
+          )}
+        </h2>
+        {rich.isPending ? (
+          <SkeletonBar className="h-8 w-32" />
+        ) : distribution?.topTen != null ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              <strong className="text-2xl font-extrabold tabular-nums text-brand">
+                {metricNumber(distribution.topTen)}%
+              </strong>{" "}
+              of total UTXO value
+            </p>
+            <div
+              aria-hidden="true"
+              className="h-1 overflow-hidden rounded-full bg-secondary"
+            >
+              <div
+                className="h-full rounded-full bg-brand"
+                style={{ width: `${distribution.topTen}%` }}
+              />
             </div>
-            <div className="mt-2 sm:absolute sm:-right-16 sm:top-1/2 sm:mt-0 sm:w-40 sm:-translate-y-1/2">
-              {renderMetric(metrics[0])}
-            </div>
-          </div>
-        </div>
-        <div className="space-y-2 sm:mr-16">
-          <div className="relative mx-auto flex w-full flex-wrap justify-center gap-2 sm:-mt-4">
-            {renderMetric(metrics[1], true)}
-            {renderMetric(metrics[2])}
-          </div>
-        </div>
+          </>
+        ) : (
+          <output className="w-full text-center text-sm text-muted-foreground">
+            {rich.isError ? "Distribution unavailable" : "No distribution data"}
+          </output>
+        )}
       </div>
       <div className="dash-stats-overview min-w-0">
         <div className="dash-home-panel flex min-w-0 flex-col gap-3 rounded-3xl p-4 sm:p-5">
@@ -313,6 +197,47 @@ export function AddressesOverview({
                 </strong>
               ) : null}
             </h2>
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
+              <div className="inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-2 text-xs font-medium text-muted-foreground">
+                <MetricHint
+                  label={`Active addresses · ${LIST_HISTORY_DAYS} days`}
+                >
+                  Distinct addresses in the activity ranking for this period.
+                  Daily and weekly summaries exclude low-activity addresses.
+                </MetricHint>
+                {activity.isPending ? (
+                  <SkeletonBar className="w-12" />
+                ) : (
+                  <strong className="font-semibold tabular-nums text-foreground">
+                    {metricNumber(
+                      activeCount != null &&
+                        Number.isSafeInteger(activeCount) &&
+                        activeCount >= 0
+                        ? activeCount
+                        : null,
+                      0,
+                    )}
+                  </strong>
+                )}
+              </div>
+              <div className="inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-2 text-xs font-medium text-muted-foreground">
+                <MetricHint label="Total all">
+                  Estimated number of addresses indexed on {network}, across all
+                  time.
+                </MetricHint>
+                {allAddresses.isPending ? (
+                  <SkeletonBar className="w-12" />
+                ) : (
+                  <strong className="font-semibold tabular-nums text-foreground">
+                    {totalCount != null &&
+                    Number.isSafeInteger(totalCount) &&
+                    totalCount >= 0
+                      ? formatCompact(totalCount)
+                      : "—"}
+                  </strong>
+                )}
+              </div>
+            </div>
           </div>
           <div className="flex min-h-40 items-center justify-center">
             {history.isPending ? (

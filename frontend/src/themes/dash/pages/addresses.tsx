@@ -82,6 +82,7 @@ function AddressList() {
     overview.rich,
     overview.activity,
     overview.history,
+    overview.allAddresses,
     price,
   ];
   const data = infinite ? scrolling.data?.pages[0] : paged.data;
