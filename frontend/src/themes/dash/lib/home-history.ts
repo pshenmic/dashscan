@@ -5,6 +5,8 @@ import type { ApiChainHistoryEntry } from "@/lib/api/types";
 import type { Network } from "@/lib/store";
 import { DAY_MS } from "@/lib/time";
 
+export const LIST_HISTORY_DAYS = 14;
+
 export function useHistoryRange(days = 30, intervalsCount = days) {
   const end = useClockValue((now) => Math.floor(now / 3_600_000) * 3_600_000);
   return {

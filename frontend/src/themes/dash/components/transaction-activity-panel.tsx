@@ -7,7 +7,6 @@ import {
   ComposedChart,
   LabelList,
   ReferenceArea,
-  XAxis,
   YAxis,
 } from "recharts";
 import { useClockValue } from "@/components/render-clock";
@@ -19,9 +18,13 @@ import {
 import { DUFFS_PER_DASH, formatDateTime, formatNumber } from "@/lib/format";
 import type { Network } from "@/lib/store";
 import { DAY_MS, utcDayStart } from "@/lib/time";
-import { chainMetricValue } from "@/themes/dash/lib/home-history";
+import {
+  chainMetricValue,
+  LIST_HISTORY_DAYS,
+} from "@/themes/dash/lib/home-history";
 import { metricDuffs, metricNumber } from "@/themes/dash/lib/home-metrics";
 import { transactionHistorySummary } from "@/themes/dash/lib/transaction-metrics";
+import { HistoryDateAxis } from "./history-date-axis";
 import { SkeletonBar } from "./skeleton";
 
 export function TransactionActivityPanel({
@@ -35,7 +38,7 @@ export function TransactionActivityPanel({
 }) {
   const syncId = useId();
   const end = useClockValue(utcDayStart);
-  const intervalsCount = 7;
+  const intervalsCount = LIST_HISTORY_DAYS;
   const duration = intervalsCount * DAY_MS;
   const start = end - duration;
   const range = {
@@ -100,8 +103,6 @@ export function TransactionActivityPanel({
       feeBands.push({ start: row.time, end: row.time, label });
     }
   }
-  const tickDate = (time: number) =>
-    formatDateTime(time, { month: "short", day: "numeric" });
   return (
     <section
       aria-label="Transaction activity"
@@ -118,7 +119,7 @@ export function TransactionActivityPanel({
               <div className="flex flex-col items-start gap-2 @sm:flex-row @sm:flex-wrap @sm:items-center">
                 <div className="inline-flex min-h-6 max-w-full flex-wrap items-center gap-x-1.5 rounded-full border border-border bg-card px-2 text-xs">
                   <h2 className="font-medium text-muted-foreground">
-                    Confirmed &amp; fees
+                    Transaction history · {intervalsCount} days
                   </h2>
                   {total != null && (
                     <span className="whitespace-nowrap font-semibold tabular-nums">
@@ -128,7 +129,7 @@ export function TransactionActivityPanel({
                   {change != null && (
                     <span
                       className="font-medium tabular-nums text-accent"
-                      title="Confirmed transactions compared with the previous 7 days"
+                      title={`Confirmed transactions compared with the previous ${intervalsCount} days`}
                     >
                       {change > 0 ? "+" : ""}
                       {metricNumber(change)}%
@@ -239,16 +240,7 @@ export function TransactionActivityPanel({
                       stroke="var(--border)"
                       strokeDasharray="3 3"
                     />
-                    <XAxis
-                      dataKey="time"
-                      scale="band"
-                      hide={confirmed && hasFees}
-                      tickFormatter={tickDate}
-                      tickLine={false}
-                      axisLine={false}
-                      minTickGap={12}
-                      height={20}
-                    />
+                    <HistoryDateAxis end={end} hide={confirmed && hasFees} />
                     <YAxis
                       width={48}
                       interval="preserveStartEnd"
