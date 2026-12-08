@@ -4,6 +4,13 @@ import {ProposalData} from "./ProposalData";
 import {VoteResult} from "./VoteResult";
 import {ProposalVote} from "./ProposalVote";
 
+export interface ProposalPayout {
+  height: number;
+  timestamp: Date;
+  amount: number;
+  txid: string;
+}
+
 export class GovernanceObject {
   dataHex: string | null;
   endEpoch: number | null;
@@ -29,6 +36,7 @@ export class GovernanceObject {
   deleteResult: VoteResult | null;
   endorsedResult: VoteResult | null;
   votes: ProposalVote[] | null;
+  payouts?: ProposalPayout[];
 
   constructor(
     dataHex?: string,

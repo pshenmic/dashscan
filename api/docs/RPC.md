@@ -2268,7 +2268,7 @@ Returns DASH trading volume for the past 24 hours, compacted to one point per ho
 
 ### GET /governance/proposal/:hash
 
-Returns a single governance proposal by its hash, fetched directly via `gobject get`, plus the full per-vote list from `gobject getcurrentvotes <hash>` on the `votes` field. `enoughVotes` is computed against `requiredProposalVotes` from `/masternodes/stats`. `enoughFunds` is not set on this endpoint — that flag depends on global ranking and is only meaningful on the list view.
+Returns a single governance proposal by its hash, fetched directly via `gobject get`, plus the full per-vote list from `gobject getcurrentvotes <hash>` on the `votes` field and the proposal's superblock payouts on the `payouts` field. `enoughVotes` is computed against `requiredProposalVotes` from `/masternodes/stats`. `enoughFunds` is not set on this endpoint — that flag depends on global ranking and is only meaningful on the list view.
 
 ```json
 {
@@ -2318,6 +2318,14 @@ Returns a single governance proposal by its hash, fetched directly via `gobject 
       "outcome": "no",
       "signal": "funding"
     }
+  ],
+  "payouts": [
+    {
+      "height": 2131184,
+      "timestamp": "2026-05-01T00:00:00.000Z",
+      "amount": 5196,
+      "txid": "d3b5e540f6c7404eb725763bc301ea2d7a5ca4edd724bf3cb533c494614a1f75"
+    }
   ]
 }
 ```
@@ -2341,6 +2349,17 @@ Each vote carries a **signal** (which question it answers) and an **outcome** (`
 | `endorsedResult` | `endorsed` | Watchdog/sentinel **endorsement** signal. Effectively unused on modern networks (near-always zeros).                                                                              |
 
 Each block is a [VoteResult Object](#voteresult-object): `{ absoluteYesCount (= yesCount − noCount), yesCount, noCount, abstainCount }`.
+
+`payouts` lists the proposal's already-made superblock payouts, oldest first. A payout is a coinbase output on a superblock paying the proposal's `paymentAddress` exactly its `paymentAmount` after the proposal was created. Core prunes the trigger that pairs each payment with its proposal hash, so the API reconstructs the match from the payment address, amount and creation time.
+
+| Field       | Type   | Description                                       |
+|-------------|--------|---------------------------------------------------|
+| `height`    | number | Superblock height                                 |
+| `timestamp` | string | Block timestamp (ISO 8601)                        |
+| `amount`    | number | Paid amount in DASH                               |
+| `txid`      | string | Hash of the coinbase transaction                  |
+
+Non-proposal objects and proposals without a payment address, amount or creation time get an empty array. The field is present only on the single-proposal endpoint.
 
 **Path Parameters**
 
@@ -2482,6 +2501,7 @@ Returns a list of governance proposals from Dash Core RPC.
 | `fundingResult`     | VoteResult   | Vote tally on the **funding** signal — whether the proposal should be paid from the superblock budget. Decisive tally for proposals; only populated on the single-proposal endpoint (`null` on the list) |
 | `deleteResult`      | VoteResult   | Vote tally on the **delete** signal — whether masternodes want the object removed from the governance list                |
 | `endorsedResult`    | VoteResult   | Vote tally on the **endorsed** signal — watchdog/sentinel endorsement. Effectively unused on modern networks              |
+| `payouts`           | array        | Superblock payouts already made to this proposal. Only present on the single-proposal endpoint (omitted from the list) |
 
 The proposal-specific fields (`endEpoch`, `startEpoch`, `name`, `paymentAddress`, `paymentAmount`, `type`, `url`) are decoded from `dataHex` and are `null` for non-proposal objects (e.g. triggers).
 
