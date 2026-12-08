@@ -171,6 +171,7 @@ export class DashCoreRPC {
       port: Number(process.env.CORE_RPC_PORT),
       user: process.env.CORE_RPC_USER,
       pass: process.env.CORE_RPC_PASSWORD,
+      timeout: Number(process.env.CORE_RPC_TIMEOUT) || 300000,
     };
 
     this.rpc = new RpcClient(config);
