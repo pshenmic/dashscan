@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { Bar, BarChart, CartesianGrid, LabelList, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import {
   Tooltip,
   TooltipContent,
@@ -14,10 +16,13 @@ import { formatCompact, formatDateTime } from "@/lib/format";
 import type { Network } from "@/lib/store";
 import { DAY_MS } from "@/lib/time";
 import { addressDistribution } from "@/themes/dash/lib/address-metrics";
-import { useHistoryRange } from "@/themes/dash/lib/home-history";
+import {
+  LIST_HISTORY_DAYS,
+  useHistoryRange,
+} from "@/themes/dash/lib/home-history";
 import { metricDuffs, metricNumber } from "@/themes/dash/lib/home-metrics";
 import { transactionAmount } from "@/themes/dash/lib/transaction-metrics";
-import { AreaChart } from "./area-chart";
+import { HistoryDateAxis } from "./history-date-axis";
 import { SkeletonBar } from "./skeleton";
 
 function MetricHint({
@@ -47,8 +52,7 @@ function MetricHint({
 }
 
 export function useAddressesOverview(network: Network) {
-  const [days, setDays] = useState(30);
-  const range = useHistoryRange(days, days);
+  const range = useHistoryRange(LIST_HISTORY_DAYS);
   const history = useQuery(addressHistoryQueryOptions({ network, ...range }));
   const activityRange = useHistoryRange(1, 1);
   const activity = useQuery(
@@ -65,8 +69,6 @@ export function useAddressesOverview(network: Network) {
   );
   return {
     network,
-    days,
-    setDays,
     range,
     activityRange,
     history,
@@ -78,8 +80,6 @@ export function useAddressesOverview(network: Network) {
 export function AddressesOverview({
   activityRange,
   network,
-  days,
-  setDays,
   range,
   history,
   activity,
@@ -105,7 +105,7 @@ export function AddressesOverview({
   const startTime = Date.parse(range.timestampStart);
   const endTime = Date.parse(range.timestampEnd);
   const validSeries =
-    entries.length === days &&
+    entries.length === LIST_HISTORY_DAYS &&
     entries.every(
       (entry, index) =>
         Date.parse(entry.timestamp) === startTime + index * DAY_MS &&
@@ -115,6 +115,8 @@ export function AddressesOverview({
   const points = validSeries
     ? entries.map((entry, index) => ({
         ...entry,
+        time: Date.parse(entry.timestamp),
+        count: entry.data.newAddresses,
         intervalEnd: new Date(
           index + 1 < entries.length
             ? Date.parse(entries[index + 1].timestamp)
@@ -289,93 +291,106 @@ export function AddressesOverview({
           </div>
         </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="relative z-10 inline-flex max-w-full flex-wrap items-baseline justify-center gap-x-2 rounded-2xl border border-border bg-card px-4 py-2 text-sm text-muted-foreground shadow-sm">
-            <MetricHint label="New addresses">
-              <p>
-                Addresses first recorded by the indexer in each 24-hour
-                interval, not new users or wallets.
-              </p>
-              <p className="mt-2">
-                The API does not distinguish missing hourly records from zero
-                activity. The total uses the reported counts.
-              </p>
-            </MetricHint>
+      <div className="dash-stats-overview min-w-0">
+        <div className="dash-home-panel flex min-w-0 flex-col gap-3 rounded-3xl p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="inline-flex min-h-6 max-w-full flex-wrap items-center gap-x-1.5 rounded-full border border-border bg-card px-2 text-xs font-medium text-muted-foreground">
+              <MetricHint label={`New addresses · ${LIST_HISTORY_DAYS} days`}>
+                <p>
+                  Addresses first recorded by the indexer in each 24-hour
+                  interval, not new users or wallets.
+                </p>
+                <p className="mt-2">
+                  The API does not distinguish missing hourly records from zero
+                  activity. The total uses the reported counts.
+                </p>
+              </MetricHint>
+              {history.isPending ? (
+                <SkeletonBar className="w-20" />
+              ) : newCount != null ? (
+                <strong className="whitespace-nowrap font-semibold tabular-nums text-foreground">
+                  {metricNumber(newCount, 0)}
+                </strong>
+              ) : null}
+            </h2>
+          </div>
+          <div className="flex min-h-40 items-center justify-center">
             {history.isPending ? (
-              <SkeletonBar className="w-20" />
-            ) : newCount != null ? (
-              <strong className="whitespace-nowrap text-lg tabular-nums text-foreground">
-                {metricNumber(newCount, 0)}
-                <span className="sr-only"> in the selected {days} days</span>
-              </strong>
-            ) : null}
-          </h2>
-          <fieldset
-            aria-label="Address history period"
-            className="flex items-center gap-1.5"
-          >
-            {[7, 30, 90].map((period) => (
-              <button
-                key={period}
-                type="button"
-                aria-pressed={days === period}
-                aria-label={`${period} days`}
-                onClick={() => setDays(period)}
-                className="min-h-9 rounded-2xl border border-border bg-card px-3 text-xs font-semibold tabular-nums text-muted-foreground shadow-sm hover:border-accent aria-pressed:border-accent aria-pressed:bg-action-subtle aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-ring"
+              <SkeletonBar className="h-40 w-full" />
+            ) : !validSeries ? (
+              <output className="text-sm text-muted-foreground">
+                {history.isError
+                  ? "History unavailable"
+                  : "No history data for this period"}
+              </output>
+            ) : (
+              <ChartContainer
+                config={{}}
+                className="@container h-[180px] w-full aspect-auto"
               >
-                {period}D
-              </button>
-            ))}
-          </fieldset>
-        </div>
-        <div className="flex min-h-40 items-center justify-center">
-          {history.isPending ? (
-            <SkeletonBar className="h-40 w-full" />
-          ) : !validSeries ? (
-            <output className="text-sm text-muted-foreground">
-              {history.isError
-                ? "History unavailable"
-                : "No history data for this period"}
-            </output>
-          ) : (
-            <AreaChart
-              data={points}
-              height={180}
-              getKey={(entry) => entry.timestamp}
-              getValue={(entry) => entry.data.newAddresses ?? 0}
-              getXLabel={(entry) =>
-                formatDateTime(entry.timestamp, {
-                  month: "short",
-                  day: "numeric",
-                })
-              }
-              renderTooltip={(entry) => (
-                <>
-                  <p className="font-semibold tabular-nums">
-                    {metricNumber(entry.data.newAddresses, 0)} new{" "}
-                    {entry.data.newAddresses === 1 ? "address" : "addresses"}
-                  </p>
-                  <p className="text-muted-foreground">
-                    24h to{" "}
-                    {formatDateTime(entry.intervalEnd, {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      hourCycle: "h23",
-                    })}{" "}
-                    UTC
-                  </p>
-                </>
-              )}
-              ariaLabel="New indexed addresses per 24-hour interval"
-              interpolation="linear"
-              formatYLabel={formatCompact}
-              minimumMax={0}
-              zeroBaseline
-            />
-          )}
+                <BarChart
+                  data={points}
+                  accessibilityLayer
+                  aria-label="New indexed addresses per 24-hour interval"
+                  margin={{ top: 20, right: 16, bottom: 0, left: 0 }}
+                >
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <HistoryDateAxis end={endTime} />
+                  <YAxis
+                    width={42}
+                    allowDecimals={false}
+                    tickCount={4}
+                    tickFormatter={formatCompact}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <ChartTooltip
+                    content={({ active, payload }) => {
+                      const entry = payload?.[0]?.payload as
+                        | (typeof points)[number]
+                        | undefined;
+                      return active && entry ? (
+                        <div className="grid gap-1 rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-sm">
+                          <strong>
+                            {metricNumber(entry.count, 0)} new{" "}
+                            {entry.count === 1 ? "address" : "addresses"}
+                          </strong>
+                          <span>
+                            24h to{" "}
+                            {formatDateTime(entry.intervalEnd, {
+                              month: "short",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hourCycle: "h23",
+                            })}{" "}
+                            UTC
+                          </span>
+                        </div>
+                      ) : null;
+                    }}
+                  />
+                  <Bar
+                    dataKey="count"
+                    fill="var(--chart-1)"
+                    fillOpacity={0.65}
+                    radius={[2, 2, 0, 0]}
+                    maxBarSize={20}
+                    isAnimationActive={false}
+                  >
+                    <LabelList
+                      dataKey="count"
+                      position="top"
+                      className="fill-foreground text-[10px] tabular-nums max-@md:[&:nth-child(2n)]:hidden"
+                      formatter={(value: unknown) =>
+                        typeof value === "number" ? formatCompact(value) : ""
+                      }
+                    />
+                  </Bar>
+                </BarChart>
+              </ChartContainer>
+            )}
+          </div>
         </div>
       </div>
     </section>
