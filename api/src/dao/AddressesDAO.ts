@@ -4,6 +4,8 @@ import PaginatedResultSet from '../models/PaginatedResultSet';
 import SeriesData from '../models/SeriesData';
 import AddressBalance from "../models/AddressBalance";
 import AddressInfo from "../models/AddressInfo";
+import AddressPayout, {Payout} from "../models/AddressPayout";
+import {PayoutRow} from "../types/address";
 import Utxo from "../models/Utxo";
 import XpubSummary from "../models/XpubSummary";
 import {
@@ -115,6 +117,95 @@ export default class AddressesDAO {
         ? AddressInfo.fromRow(row)
         : AddressInfo.fromObject({address, balance: '0', txCount: 0});
     });
+  }
+
+  /**
+   * Latest 100 coinbase payouts per address plus a full-history summary, in a
+   * single query. A payout is a block reward: miner, masternode payee or
+   * treasury.
+   */
+  getAddressesPayouts = async (addresses: string[]): Promise<AddressPayout[]> => {
+    const unique = [...new Set(addresses)];
+
+    const summary = this.knex('address_payouts as p')
+      .join('addresses as a2', 'a2.id', 'p.address_id')
+      .whereIn('a2.address', unique)
+      .groupBy('p.address_id')
+      .select('p.address_id')
+      .select(this.knex.raw('COUNT(*)::text as payout_count'))
+      .select(this.knex.raw('SUM(p.amount)::text as total_amount'));
+
+    const latestPayouts = this.knex('address_payouts')
+      .select('tx_id', 'vout_index', 'block_height', 'amount')
+      .whereRaw('address_id = a.id')
+      .orderBy('block_height', 'desc')
+      .orderBy('vout_index', 'desc')
+      .limit(100);
+
+    const rows = await this.knex('addresses as a')
+      .join(summary.as('s'), 's.address_id', 'a.id')
+      .joinRaw('CROSS JOIN LATERAL ? AS p', [latestPayouts])
+      .join('transactions as t', 't.id', 'p.tx_id')
+      .join('blocks as b', 'b.height', 'p.block_height')
+      .whereIn('a.address', unique)
+      .select(
+        'a.id as address_id',
+        'a.address as address',
+        't.hash as txid',
+        'b.timestamp as timestamp',
+        'p.amount as amount',
+        's.payout_count',
+        's.total_amount',
+      )
+      .orderBy('a.address', 'asc')
+      .orderBy('p.block_height', 'desc')
+      .orderBy('p.vout_index', 'desc');
+
+    const byAddress = rows.reduce<Record<string, PayoutRow[]>>((acc, row) => {
+      (acc[row.address] ??= []).push(row);
+
+      return acc;
+    }, {});
+
+    return addresses.map((address) => AddressPayout.fromRows(address, byAddress[address] ?? []));
+  }
+
+  // Paginated full payout history for one address. The count and the page are
+  // both index range scans; transactions/blocks are joined only for the page.
+  getAddressPayouts = async (address: string, page: number, limit: number, order: string): Promise<PaginatedResultSet<Payout>> => {
+    const fromRank = (page - 1) * limit;
+
+    const addressIdSubquery = this.knex('addresses').select('id').where('address', address);
+
+    const countSubquery = this.knex('address_payouts')
+      .where('address_id', addressIdSubquery)
+      .count('* as total');
+
+    const pageSubquery = this.knex('address_payouts')
+      .where('address_id', addressIdSubquery)
+      .select('tx_id', 'vout_index', 'block_height', 'amount')
+      .orderBy('block_height', order)
+      .orderBy('vout_index', order)
+      .limit(limit)
+      .offset(fromRank);
+
+    const rows = await this.knex('page')
+      .with('total_count', countSubquery)
+      .with('page', pageSubquery)
+      .join('transactions', 'transactions.id', 'page.tx_id')
+      .join('blocks', 'blocks.height', 'page.block_height')
+      .select(
+        'transactions.hash as txid',
+        'blocks.timestamp as timestamp',
+        'page.amount as amount',
+      )
+      .select(this.knex('total_count').select('total').as('total_count'))
+      .orderBy('page.block_height', order)
+      .orderBy('page.vout_index', order);
+
+    const [row] = rows;
+
+    return new PaginatedResultSet(rows.map((row) => Payout.fromRow(row)), page, limit, row?.total_count ?? -1);
   }
 
   // A row exists only once the indexer has seen the address on chain, so

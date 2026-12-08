@@ -1,0 +1,52 @@
+import {PayoutRow} from "../types/address";
+
+export class Payout {
+  txid: string;
+  amount: string;
+  timestamp: Date;
+
+  constructor(txid: string, amount: string, timestamp: Date) {
+    this.txid = txid;
+    this.amount = amount;
+    this.timestamp = timestamp;
+  }
+
+  static fromRow({txid, amount, timestamp}: Pick<PayoutRow, "txid" | "amount" | "timestamp">): Payout {
+    return new Payout(txid, amount, timestamp);
+  }
+}
+
+export class PayoutSummary {
+  payoutCount: number;
+  totalAmount: string;
+
+  constructor(payoutCount: number, totalAmount: string) {
+    this.payoutCount = payoutCount;
+    this.totalAmount = totalAmount;
+  }
+}
+
+export default class AddressPayout {
+  address: string;
+  payouts: Payout[];
+  summary: PayoutSummary;
+
+  constructor(address: string, payouts: Payout[], summary: PayoutSummary) {
+    this.address = address;
+    this.payouts = payouts;
+    this.summary = summary;
+  }
+
+  static fromRows(address: string, rows: PayoutRow[]): AddressPayout {
+    const [first] = rows;
+
+    return new AddressPayout(
+      address,
+      rows.map(Payout.fromRow),
+      new PayoutSummary(
+        Number(first?.payout_count ?? 0),
+        first?.total_amount ?? "0",
+      ),
+    );
+  }
+}

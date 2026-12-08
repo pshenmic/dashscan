@@ -1,4 +1,5 @@
 mod address_activity;
+mod address_payouts;
 mod address_stats;
 mod address_transactions;
 mod addresses;

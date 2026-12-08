@@ -55,6 +55,30 @@ export default class AddressesController {
     return response.send(result);
   }
 
+  getAddressesPayouts = async (request: FastifyRequest<{
+    Querystring: { addresses: string }
+  }>, response: FastifyReply): Promise<void> => {
+    const {addresses} = request.query;
+
+    const result = await this.addressesDAO.getAddressesPayouts(addresses.split(','));
+
+    return response.send(result);
+  }
+
+  getAddressPayouts = async (request: FastifyRequest<{
+    Params: { address: string };
+    Querystring: PaginatedQuery
+  }>, response: FastifyReply): Promise<void> => {
+    const {address} = request.params;
+    const page = request.query.page ?? 1;
+    const limit = request.query.limit ?? 10;
+    const order = request.query.order ?? 'desc';
+
+    const result = await this.addressesDAO.getAddressPayouts(address, page, limit, order);
+
+    return response.send(result);
+  }
+
   getAddressBalanceSeries = async (
     request: FastifyRequest<{
       Params: { address: string };

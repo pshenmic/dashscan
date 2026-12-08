@@ -191,6 +191,13 @@ impl Database {
             )
             .await?;
 
+        client
+            .execute(
+                "DELETE FROM address_payouts WHERE block_height = $1",
+                &[&h],
+            )
+            .await?;
+
         // Outputs spent by this block's inputs go back to unspent.
         client
             .execute(
