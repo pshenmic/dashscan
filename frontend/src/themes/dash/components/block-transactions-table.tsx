@@ -1,8 +1,4 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQuery,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   type ColumnDef,
@@ -12,10 +8,7 @@ import {
 import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { searchQueryOptions } from "@/lib/api/search";
-import {
-  transactionsInfiniteQueryOptions,
-  transactionsQueryOptions,
-} from "@/lib/api/transactions";
+import { blockTransactionsQueryOptions } from "@/lib/api/transactions";
 import type { ApiBlock, ApiTransaction } from "@/lib/api/types";
 import type { PageSize } from "@/lib/pagination";
 import type { Network } from "@/lib/store";
@@ -93,31 +86,9 @@ export function BlockTransactionsTable({
   const [storedMode, setMode] = useTableViewMode("dash-block-transactions");
   const mode = page > 1 ? "pagination" : storedMode;
   const isInfinite = mode === "infinite";
-  const transactions = useQuery({
-    ...transactionsQueryOptions({
-      network,
-      blockHeight: block.height,
-      page,
-      limit,
-      order: "asc",
-    }),
-    enabled: !searching && !isInfinite,
-    placeholderData: keepPreviousData,
-  });
   const infinite = useInfiniteQuery({
-    ...transactionsInfiniteQueryOptions({
-      network,
-      blockHeight: block.height,
-      limit,
-      order: "asc",
-    }),
-    enabled: !searching && isInfinite,
-    staleTime: 30_000,
-    placeholderData: (previous) =>
-      previous ??
-      (transactions.data?.pagination.page === 1
-        ? { pages: [transactions.data], pageParams: [1] }
-        : undefined),
+    ...blockTransactionsQueryOptions(network, block, page, limit),
+    enabled: !searching,
   });
   const lookup = useQuery({
     ...searchQueryOptions({ network, query: hash ?? "" }),
@@ -126,7 +97,7 @@ export function BlockTransactionsTable({
   const found = lookup.data?.transaction;
   const loadedRows = useMemo(() => {
     if (searching) return found?.blockHash === block.hash ? [found] : [];
-    if (!isInfinite) return transactions.data?.resultSet ?? [];
+    if (!isInfinite) return infinite.data?.pages[0]?.resultSet ?? [];
     const seen = new Set<string>();
     return (
       infinite.data?.pages.flatMap((batch) => batch.resultSet) ?? []
@@ -135,21 +106,14 @@ export function BlockTransactionsTable({
       seen.add(transaction.hash);
       return true;
     });
-  }, [
-    searching,
-    found,
-    block.hash,
-    isInfinite,
-    transactions.data,
-    infinite.data,
-  ]);
+  }, [searching, found, block.hash, isInfinite, infinite.data]);
   const rows = useMemo(
     () =>
       loadedRows.filter((transaction) => transaction.blockHash === block.hash),
     [loadedRows, block.hash],
   );
   const hasMore = infinite.hasNextPage && rows.length < block.txCount;
-  const activeQuery = searching ? lookup : isInfinite ? infinite : transactions;
+  const activeQuery = searching ? lookup : infinite;
   const table = useReactTable({
     data: rows,
     columns,

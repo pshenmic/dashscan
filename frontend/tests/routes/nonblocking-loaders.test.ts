@@ -36,9 +36,10 @@ describe("route data loading", () => {
     }
   });
 
-  it("does not require detail data to render the route", async () => {
+  it("starts the requested transaction page without waiting for it", async () => {
     const queryClient = {
-      prefetchQuery: vi.fn().mockResolvedValue(undefined),
+      fetchQuery: vi.fn().mockResolvedValue({ height: 42, hash: "block" }),
+      prefetchInfiniteQuery: vi.fn(() => new Promise<void>(() => {})),
     };
 
     const loader = blockDetailRoute.options.loader;
@@ -48,10 +49,15 @@ describe("route data loading", () => {
       loader({
         context: { queryClient },
         params: { hashOrHeight: "slow-block" },
+        deps: { page: 2, limit: 10 },
       } as never),
     ).resolves.toBeUndefined();
 
-    expect(queryClient.prefetchQuery).toHaveBeenCalledTimes(1);
+    expect(queryClient.prefetchInfiniteQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ initialPageParam: 2, queryKey: [
+        "block-transactions", expect.any(String), "block", 2, 10,
+      ] }),
+    );
   });
 
   it("keeps the OG route blocking for complete image data", () => {

@@ -57,6 +57,8 @@ export default function BlockDetailPage({
       <BlockDetailOverview
         block={block}
         network={network}
+        page={page}
+        limit={limit}
         navigation={
           <nav
             aria-label="Adjacent blocks"

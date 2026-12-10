@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { nextPageByHash } from "@/lib/pagination";
 import type { Network } from "@/lib/store";
 import type { TransactionTypeFilter } from "@/lib/transaction-types";
-import { apiFetch, getBaseUrl } from "./client";
+import { apiFetch, CLIENT_API_TIMEOUT_MS, getBaseUrl } from "./client";
 import type {
   ApiTransaction,
   PaginatedResponse,
@@ -46,6 +46,7 @@ function applyTxFilters(url: URL, params: TransactionsFilterParams) {
 async function getTransactions(
   params: FetchTransactionsInput,
   signal?: AbortSignal,
+  timeoutMs?: number,
 ) {
   const url = new URL("/transactions", getBaseUrl(params.network));
   if (params.page !== undefined)
@@ -55,7 +56,7 @@ async function getTransactions(
   if (params.order !== undefined) url.searchParams.set("order", params.order);
   applyTxFilters(url, params);
 
-  const response = await apiFetch(url, { signal });
+  const response = await apiFetch(url, { signal, timeoutMs });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -127,6 +128,31 @@ export function transactionsInfiniteQueryOptions(
 interface FetchTransactionInput {
   network: Network;
   hash: string;
+}
+
+export function blockTransactionsQueryOptions(
+  network: Network,
+  block: { height: number; hash: string },
+  page: number,
+  limit: number,
+) {
+  return infiniteQueryOptions({
+    queryKey: ["block-transactions", network, block.hash, page, limit],
+    initialPageParam: page,
+    queryFn: ({ pageParam, signal }) =>
+      getTransactions(
+        {
+          network,
+          blockHeight: block.height,
+          page: pageParam,
+          limit,
+          order: "asc",
+        },
+        signal,
+        CLIENT_API_TIMEOUT_MS,
+      ),
+    getNextPageParam: nextPageByHash(limit),
+  });
 }
 
 export class TransactionNotFoundError extends Error {

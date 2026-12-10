@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   Box,
   Gauge,
@@ -11,7 +11,10 @@ import {
 import type { ReactNode } from "react";
 import { RelativeTime } from "@/components/relative-time";
 import { blockRewardQueryOptions } from "@/lib/api/blocks";
-import { transactionsQueryOptions } from "@/lib/api/transactions";
+import {
+  blockTransactionsQueryOptions,
+  transactionsQueryOptions,
+} from "@/lib/api/transactions";
 import type { ApiBlock } from "@/lib/api/types";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import type { Network } from "@/lib/store";
@@ -116,15 +119,27 @@ function Retry({ onClick }: { onClick: () => void }) {
 export function BlockDetailOverview({
   block,
   network,
+  page,
+  limit,
   navigation,
 }: {
   block: ApiBlock;
   network: Network;
+  page: number;
+  limit: number;
   navigation: ReactNode;
 }) {
   const reward = useQuery(
     blockRewardQueryOptions({ network, height: block.height }),
   );
+  const pageStatus = useInfiniteQuery({
+    ...blockTransactionsQueryOptions(network, block, page, limit),
+    select: (data) =>
+      data.pages[0]?.resultSet.find(
+        (row) => row.blockHash === block.hash && row.chainLocked != null,
+      )?.chainLocked ?? null,
+  });
+  const confirmedByTable = pageStatus.data === true;
   const status = useQuery({
     ...transactionsQueryOptions({
       network,
@@ -133,7 +148,8 @@ export function BlockDetailOverview({
       limit: 1,
       order: "asc",
     }),
-    refetchInterval: 30_000,
+    enabled: !pageStatus.isPending && !confirmedByTable,
+    refetchInterval: confirmedByTable ? false : 30_000,
   });
   const firstTransaction = status.data?.resultSet[0];
   const payout = reward.data;
@@ -169,9 +185,10 @@ export function BlockDetailOverview({
         ].filter(({ amount }) => amount > 0)
       : null;
   const chainLocked =
-    firstTransaction?.blockHash === block.hash
+    confirmedByTable ||
+    (firstTransaction?.blockHash === block.hash
       ? firstTransaction.chainLocked
-      : null;
+      : pageStatus.data);
   const metrics = [
     {
       key: "version",
@@ -230,24 +247,25 @@ export function BlockDetailOverview({
     },
     {
       key: "chainlock",
-      icon: chainLocked === true && !status.isError ? ShieldCheck : Shield,
+      icon: chainLocked === true ? ShieldCheck : Shield,
       label: (
         <InfoPopover label="ChainLock" trigger="ChainLock" side="right">
           A ChainLock is a masternode quorum signature for a block. Dash Core
           nodes reject competing blocks at the locked height.
         </InfoPopover>
       ),
-      value: status.isPending ? (
-        <SkeletonBar className="w-16" />
-      ) : status.isError ? (
-        <Retry onClick={() => void status.refetch()} />
-      ) : chainLocked == null ? (
-        "—"
-      ) : chainLocked ? (
-        <span className="text-success">Locked</span>
-      ) : (
-        "Not locked"
-      ),
+      value:
+        chainLocked == null && status.isPending ? (
+          <SkeletonBar className="w-16" />
+        ) : !confirmedByTable && status.isError ? (
+          <Retry onClick={() => void status.refetch()} />
+        ) : chainLocked == null ? (
+          "—"
+        ) : chainLocked ? (
+          <span className="text-success">Locked</span>
+        ) : (
+          "Not locked"
+        ),
     },
   ];
 
