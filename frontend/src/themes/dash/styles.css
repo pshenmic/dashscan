@@ -237,6 +237,12 @@ tr:has([id^="peer-address-"]:focus) {
   background-color: var(--action-subtle);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .dash-node-map-markers {
+    transition: opacity 240ms ease-out;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   [data-peer-marker]:hover {
     outline: 2px solid var(--ring);

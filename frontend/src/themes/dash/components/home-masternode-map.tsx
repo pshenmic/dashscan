@@ -8,8 +8,6 @@ import {
 } from "react";
 import {
   ComposableMap,
-  Geographies,
-  Geography,
   Marker,
   useZoomPanContext,
   ZoomableGroup,
@@ -28,6 +26,8 @@ import {
 } from "@/themes/dash/lib/masternode-metrics";
 
 const initialCenter: [number, number] = [0, 25];
+const atlasWidth = 742;
+const mapHeight = 207;
 
 function getMasternodeId(node: ApiMasternode) {
   return node.proTxHash;
@@ -108,7 +108,8 @@ export function HomeNodeMap<Node>({
   ) => { code: string; name: string; nodes: Node[] }[];
 }) {
   const container = useRef<HTMLFieldSetElement>(null);
-  const [width, setWidth] = useState(742);
+  const [measuredWidth, setWidth] = useState<number | null>(null);
+  const width = measuredWidth ?? atlasWidth;
   const afterDetailsClose = useRef<(() => void) | undefined>(undefined);
   const [position, setPosition] = useState({
     coordinates: initialCenter,
@@ -174,9 +175,16 @@ export function HomeNodeMap<Node>({
     Math.min(16, Math.floor(Math.log2((width * position.zoom) / 512))),
   );
   const markers = useMemo(
-    () => index.getClusters([-180, -90, 180, 90], zoomLevel),
-    [index, zoomLevel],
+    () =>
+      measuredWidth === null
+        ? []
+        : index.getClusters([-180, -90, 180, 90], zoomLevel),
+    [index, measuredWidth, zoomLevel],
   );
+  const [markersRevealed, setMarkersRevealed] = useState(false);
+  useEffect(() => {
+    if (markers.length > 0) setMarkersRevealed(true);
+  }, [markers.length]);
   const changeZoom = (factor: number) => {
     setActive(null);
     setPosition((current) => ({
@@ -193,13 +201,13 @@ export function HomeNodeMap<Node>({
     >
       <ComposableMap
         width={width}
-        height={207}
+        height={mapHeight}
         preserveAspectRatio="xMidYMid meet"
         projection="geoEqualEarth"
         projectionConfig={{
           scale: width / 5.8,
         }}
-        className="h-full w-full"
+        className="absolute top-1/2 left-0 h-auto w-full -translate-y-1/2"
         role="group"
         aria-label="Interactive map: arrow keys to pan; + and − to zoom; 0 to reset"
         tabIndex={0}
@@ -286,232 +294,230 @@ export function HomeNodeMap<Node>({
             }))
           }
         >
-          <Geographies geography="/world-110m.json">
-            {({ geographies }) =>
-              geographies.map((geography) => (
-                <Geography
-                  key={geography.rsmKey}
-                  geography={geography}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  vectorEffect="non-scaling-stroke"
-                  className="dash-node-map-geography"
-                />
-              ))
-            }
-          </Geographies>
-          {markers.map((feature) => {
-            const clusterId =
-              "cluster_id" in feature.properties
-                ? feature.properties.cluster_id
+          <use
+            href="/images/world-equal-earth.svg#countries"
+            transform={`translate(0 ${(mapHeight / 2) * (1 - width / atlasWidth)}) scale(${width / atlasWidth})`}
+            focusable="false"
+            className="dash-node-map-geography"
+          />
+          <g
+            className="dash-node-map-markers"
+            opacity={markersRevealed ? 1 : 0}
+          >
+            {markers.map((feature) => {
+              const clusterId =
+                "cluster_id" in feature.properties
+                  ? feature.properties.cluster_id
+                  : null;
+              const key =
+                "cluster_id" in feature.properties
+                  ? `cluster-${clusterId}`
+                  : getId(feature.properties.node);
+              const members =
+                clusterId !== null && (active === key || selectedHashes)
+                  ? index
+                      .getLeaves(clusterId, Infinity)
+                      .map((point) => point.properties.node)
+                  : "node" in feature.properties
+                    ? [feature.properties.node]
+                    : [];
+              const count =
+                "point_count" in feature.properties
+                  ? feature.properties.point_count
+                  : 1;
+              const matched = getStatusMatch
+                ? "cluster_id" in feature.properties
+                  ? feature.properties.matched
+                  : Number(getStatusMatch(feature.properties.node))
                 : null;
-            const key =
-              "cluster_id" in feature.properties
-                ? `cluster-${clusterId}`
-                : getId(feature.properties.node);
-            const members =
-              clusterId !== null && (active === key || selectedHashes)
-                ? index
-                    .getLeaves(clusterId, Infinity)
-                    .map((point) => point.properties.node)
-                : "node" in feature.properties
-                  ? [feature.properties.node]
+              const banned = markerStatus === "banned";
+              const other = !banned
+                ? 0
+                : "cluster_id" in feature.properties
+                  ? feature.properties.other
+                  : Number(getStatusMatch?.(feature.properties.node) === null);
+              const enabled = banned ? count - (matched ?? 0) - other : 0;
+              const statusLabel =
+                matched === null
+                  ? ""
+                  : banned
+                    ? `${metricNumber(matched, 0)} PoSe-banned · ${metricNumber(enabled, 0)} enabled${other ? ` · ${metricNumber(other, 0)} other` : ""}`
+                    : count === 1
+                      ? matched
+                        ? "Available"
+                        : "Unconfirmed"
+                      : `${metricNumber(matched, 0)} available · ${metricNumber(count - matched, 0)} unconfirmed`;
+              const matching = selectedHashes
+                ? members.filter((node) => selectedHashes.has(getId(node)))
+                    .length
+                : 0;
+              const groups =
+                active === key && !renderDetails
+                  ? (getCountries?.(members) ?? [])
                   : [];
-            const count =
-              "point_count" in feature.properties
-                ? feature.properties.point_count
-                : 1;
-            const matched = getStatusMatch
-              ? "cluster_id" in feature.properties
-                ? feature.properties.matched
-                : Number(getStatusMatch(feature.properties.node))
-              : null;
-            const banned = markerStatus === "banned";
-            const other = !banned
-              ? 0
-              : "cluster_id" in feature.properties
-                ? feature.properties.other
-                : Number(getStatusMatch?.(feature.properties.node) === null);
-            const enabled = banned ? count - (matched ?? 0) - other : 0;
-            const statusLabel =
-              matched === null
-                ? ""
-                : banned
-                  ? `${metricNumber(matched, 0)} PoSe-banned · ${metricNumber(enabled, 0)} enabled${other ? ` · ${metricNumber(other, 0)} other` : ""}`
-                  : count === 1
-                    ? matched
-                      ? "Available"
-                      : "Unconfirmed"
-                    : `${metricNumber(matched, 0)} available · ${metricNumber(count - matched, 0)} unconfirmed`;
-            const matching = selectedHashes
-              ? members.filter((node) => selectedHashes.has(getId(node))).length
-              : 0;
-            const groups =
-              active === key && !renderDetails
-                ? (getCountries?.(members) ?? [])
-                : [];
-            return (
-              <Marker
-                key={key}
-                coordinates={[
-                  feature.geometry.coordinates[0],
-                  feature.geometry.coordinates[1],
-                ]}
-              >
-                <FixedSizeMarker>
-                  <foreignObject
-                    x={-22}
-                    y={-22}
-                    width={44}
-                    height={44}
-                    style={{ overflow: "visible" }}
-                  >
-                    <Popover
-                      open={active === key}
-                      onOpenChange={(open) => {
-                        if (open) onClearHighlight?.();
-                        setActive(open ? key : null);
-                      }}
+              return (
+                <Marker
+                  key={key}
+                  coordinates={[
+                    feature.geometry.coordinates[0],
+                    feature.geometry.coordinates[1],
+                  ]}
+                >
+                  <FixedSizeMarker>
+                    <foreignObject
+                      x={-22}
+                      y={-22}
+                      width={44}
+                      height={44}
+                      style={{ overflow: "visible" }}
                     >
-                      <PopoverTrigger asChild>
-                        <button
-                          type="button"
-                          aria-label={`${renderDetails && count === 1 ? "Inspect peer" : `Inspect group of ${metricNumber(count, 0)} ${label}`}${statusLabel ? `; ${statusLabel}` : ""}${selectedHashes ? `; ${metricNumber(matching, 0)} match the filter` : ""}`}
-                          title={statusLabel || undefined}
-                          style={
-                            matched === null
-                              ? undefined
-                              : ({
-                                  "--green-start": `${banned ? (100 * matched) / count : 0}%`,
-                                  "--green-end": `${(100 * (matched + enabled)) / count}%`,
-                                } as CSSProperties)
-                          }
-                          data-filter-match={
-                            selectedHashes ? matching > 0 : undefined
-                          }
-                          data-located={
-                            focusLocation && matching > 0 ? true : undefined
-                          }
-                          data-marker-status={
-                            getStatusMatch ? markerStatus : undefined
-                          }
-                          data-peer-marker={getStatusMatch ? true : undefined}
-                          data-peer-pulse={
-                            (banned ? enabled : matched) ? true : undefined
-                          }
-                          className={`flex size-11 items-center justify-center rounded-full text-xs font-extrabold tabular-nums focus-visible:outline-2 focus-visible:outline-ring data-[filter-match=false]:opacity-40 ${matched === null ? "border-[5px] border-brand/20 bg-action-solid bg-clip-padding text-primary-foreground hover:bg-action-solid" : "text-foreground"} ${active === key || matching > 0 ? "ring-2 ring-brand shadow-md shadow-brand/25" : matched !== null && count === 1 ? "" : "shadow-sm"}`}
-                        >
-                          <span
-                            className={
-                              matched !== null
-                                ? "grid size-9 place-items-center rounded-full bg-card"
-                                : undefined
+                      <Popover
+                        open={active === key}
+                        onOpenChange={(open) => {
+                          if (open) onClearHighlight?.();
+                          setActive(open ? key : null);
+                        }}
+                      >
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`${renderDetails && count === 1 ? "Inspect peer" : `Inspect group of ${metricNumber(count, 0)} ${label}`}${statusLabel ? `; ${statusLabel}` : ""}${selectedHashes ? `; ${metricNumber(matching, 0)} match the filter` : ""}`}
+                            title={statusLabel || undefined}
+                            style={
+                              matched === null
+                                ? undefined
+                                : ({
+                                    "--green-start": `${banned ? (100 * matched) / count : 0}%`,
+                                    "--green-end": `${(100 * (matched + enabled)) / count}%`,
+                                  } as CSSProperties)
                             }
+                            data-filter-match={
+                              selectedHashes ? matching > 0 : undefined
+                            }
+                            data-located={
+                              focusLocation && matching > 0 ? true : undefined
+                            }
+                            data-marker-status={
+                              getStatusMatch ? markerStatus : undefined
+                            }
+                            data-peer-marker={getStatusMatch ? true : undefined}
+                            data-peer-pulse={
+                              (banned ? enabled : matched) ? true : undefined
+                            }
+                            className={`flex size-11 items-center justify-center rounded-full text-xs font-extrabold tabular-nums focus-visible:outline-2 focus-visible:outline-ring data-[filter-match=false]:opacity-40 ${matched === null ? "border-[5px] border-brand/20 bg-action-solid bg-clip-padding text-primary-foreground hover:bg-action-solid" : "text-foreground"} ${active === key || matching > 0 ? "ring-2 ring-brand shadow-md shadow-brand/25" : matched !== null && count === 1 ? "" : "shadow-sm"}`}
                           >
-                            {!banned && count > 999
-                              ? `${Math.floor(count / 1000)}k+`
-                              : metricNumber(count, 0)}
-                          </span>
-                        </button>
-                      </PopoverTrigger>
-                      {renderDetails ? (
-                        <PopoverContent
-                          side="top"
-                          aria-label="Peer details"
-                          onCloseAutoFocus={(event) => {
-                            const restoreFocus = afterDetailsClose.current;
-                            afterDetailsClose.current = undefined;
-                            if (restoreFocus) {
-                              event.preventDefault();
-                              restoreFocus();
-                            }
-                          }}
-                          className="w-fit max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl p-3"
-                        >
-                          {active === key &&
-                            renderDetails(members, (afterClose) => {
-                              afterDetailsClose.current = afterClose;
-                              setActive(null);
-                            })}
-                        </PopoverContent>
-                      ) : (
-                        <PopoverContent
-                          className="w-64 max-w-[calc(100vw-2rem)] rounded-2xl p-4"
-                          side="top"
-                        >
-                          <p className="font-extrabold">
-                            {metricNumber(count, 0)} {label}
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Geographic group · approximate IP locations
-                          </p>
-                          {banned && (
-                            <p className="mt-1 text-xs">{statusLabel}</p>
-                          )}
-                          {selectedHashes && (
-                            <p className="mt-2 text-xs text-accent">
-                              {metricNumber(matching, 0)} of{" "}
-                              {metricNumber(count, 0)} nodes match the current
-                              filter.
+                            <span
+                              className={
+                                matched !== null
+                                  ? "grid size-9 place-items-center rounded-full bg-card"
+                                  : undefined
+                              }
+                            >
+                              {!banned && count > 999
+                                ? `${Math.floor(count / 1000)}k+`
+                                : metricNumber(count, 0)}
+                            </span>
+                          </button>
+                        </PopoverTrigger>
+                        {renderDetails ? (
+                          <PopoverContent
+                            side="top"
+                            aria-label="Peer details"
+                            onCloseAutoFocus={(event) => {
+                              const restoreFocus = afterDetailsClose.current;
+                              afterDetailsClose.current = undefined;
+                              if (restoreFocus) {
+                                event.preventDefault();
+                                restoreFocus();
+                              }
+                            }}
+                            className="w-fit max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl p-3"
+                          >
+                            {active === key &&
+                              renderDetails(members, (afterClose) => {
+                                afterDetailsClose.current = afterClose;
+                                setActive(null);
+                              })}
+                          </PopoverContent>
+                        ) : (
+                          <PopoverContent
+                            className="w-64 max-w-[calc(100vw-2rem)] rounded-2xl p-4"
+                            side="top"
+                          >
+                            <p className="font-extrabold">
+                              {metricNumber(count, 0)} {label}
                             </p>
-                          )}
-                          <ul className="my-3 max-h-32 space-y-1 overflow-y-auto text-sm">
-                            {groups.map((group) => (
-                              <li key={group.code} className="min-w-0">
-                                {onSelectCountry ? (
-                                  <button
-                                    type="button"
-                                    aria-label={`Filter by ${group.name}`}
-                                    className="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring"
-                                    onClick={() => {
-                                      onSelectCountry(group.code);
-                                      setActive(null);
-                                    }}
-                                  >
-                                    <span className="min-w-0 break-words text-accent">
-                                      {group.name}
-                                    </span>
-                                    <span className="shrink-0 tabular-nums">
-                                      {metricNumber(group.nodes.length, 0)}
-                                    </span>
-                                  </button>
-                                ) : (
-                                  <div className="flex items-center justify-between gap-3 py-2">
-                                    <span>{group.name}</span>
-                                    <span className="tabular-nums">
-                                      {metricNumber(group.nodes.length, 0)}
-                                    </span>
-                                  </div>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                          {onSelect && (
-                            <>
-                              <p className="mb-3 text-xs text-muted-foreground">
-                                Choose a country to show all its nodes, or show
-                                only this geographic group.
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Geographic group · approximate IP locations
+                            </p>
+                            {banned && (
+                              <p className="mt-1 text-xs">{statusLabel}</p>
+                            )}
+                            {selectedHashes && (
+                              <p className="mt-2 text-xs text-accent">
+                                {metricNumber(matching, 0)} of{" "}
+                                {metricNumber(count, 0)} nodes match the current
+                                filter.
                               </p>
-                              <button
-                                type="button"
-                                className="min-h-10 w-full rounded-xl bg-action-subtle px-3 text-sm text-accent focus-visible:outline-2 focus-visible:outline-ring"
-                                onClick={() => {
-                                  onSelect(members.map(getId));
-                                  setActive(null);
-                                }}
-                              >
-                                Show in list
-                              </button>
-                            </>
-                          )}
-                        </PopoverContent>
-                      )}
-                    </Popover>
-                  </foreignObject>
-                </FixedSizeMarker>
-              </Marker>
-            );
-          })}
+                            )}
+                            <ul className="my-3 max-h-32 space-y-1 overflow-y-auto text-sm">
+                              {groups.map((group) => (
+                                <li key={group.code} className="min-w-0">
+                                  {onSelectCountry ? (
+                                    <button
+                                      type="button"
+                                      aria-label={`Filter by ${group.name}`}
+                                      className="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring"
+                                      onClick={() => {
+                                        onSelectCountry(group.code);
+                                        setActive(null);
+                                      }}
+                                    >
+                                      <span className="min-w-0 break-words text-accent">
+                                        {group.name}
+                                      </span>
+                                      <span className="shrink-0 tabular-nums">
+                                        {metricNumber(group.nodes.length, 0)}
+                                      </span>
+                                    </button>
+                                  ) : (
+                                    <div className="flex items-center justify-between gap-3 py-2">
+                                      <span>{group.name}</span>
+                                      <span className="tabular-nums">
+                                        {metricNumber(group.nodes.length, 0)}
+                                      </span>
+                                    </div>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                            {onSelect && (
+                              <>
+                                <p className="mb-3 text-xs text-muted-foreground">
+                                  Choose a country to show all its nodes, or
+                                  show only this geographic group.
+                                </p>
+                                <button
+                                  type="button"
+                                  className="min-h-10 w-full rounded-xl bg-action-subtle px-3 text-sm text-accent focus-visible:outline-2 focus-visible:outline-ring"
+                                  onClick={() => {
+                                    onSelect(members.map(getId));
+                                    setActive(null);
+                                  }}
+                                >
+                                  Show in list
+                                </button>
+                              </>
+                            )}
+                          </PopoverContent>
+                        )}
+                      </Popover>
+                    </foreignObject>
+                  </FixedSizeMarker>
+                </Marker>
+              );
+            })}
+          </g>
         </ZoomableGroup>
       </ComposableMap>
     </fieldset>

@@ -353,14 +353,20 @@ export function MasternodesTable({
       aria-labelledby={headingId}
       className="relative z-10 min-w-0 rounded-3xl bg-card p-4 sm:p-6"
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         <TableHeading
           id={headingId}
           label="Masternodes"
           count={
             failed || (fetching && !allNodes.length) ? undefined : nodes.length
           }
-        />
+        >
+          {fetching && !allNodes.length && !failed && (
+            <span aria-hidden="true" className="invisible tabular-nums">
+              0 000
+            </span>
+          )}
+        </TableHeading>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {selectionKey && (
             <button
