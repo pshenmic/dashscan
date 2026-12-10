@@ -9,6 +9,8 @@ import {
 } from "@/lib/api/transactions";
 import { formatDateTime } from "@/lib/format";
 import { appStore } from "@/lib/store";
+import { txTypeNum } from "@/lib/transaction-types";
+import { cn } from "@/lib/utils";
 import { CopyButton } from "@/themes/dash/components/copy-button";
 import { ExtraPayloadCard } from "@/themes/dash/components/extra-payload";
 import { InfoPopover } from "@/themes/dash/components/info-popover";
@@ -79,6 +81,15 @@ export default function TransactionDetailPage({ hash }: { hash: string }) {
       </main>
     );
   const totals = transactionTotals(transaction);
+  const normalLayout =
+    txTypeNum(transaction.type) === 0 && !transaction.extraPayload;
+  const inputsOutputs = totals.monetary && (
+    <TransactionInputsOutputs
+      key={transaction.hash}
+      transaction={transaction}
+      coinbase={totals.coinbase}
+    />
+  );
   const hasBlock =
     Number.isSafeInteger(transaction.blockHeight) &&
     transaction.blockHeight >= 0 &&
@@ -147,12 +158,19 @@ export default function TransactionDetailPage({ hash }: { hash: string }) {
       )}
       <div
         className={
-          transaction.extraPayload
-            ? "grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
-            : "max-w-lg"
+          normalLayout
+            ? "grid items-start gap-4 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
+            : transaction.extraPayload
+              ? "grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+              : "max-w-lg"
         }
       >
-        <section className="min-w-0 rounded-3xl bg-card p-4 sm:p-6">
+        <section
+          className={cn(
+            "min-w-0 rounded-3xl bg-card p-4 sm:p-6",
+            normalLayout && "xl:top-22 xl:[@media(min-height:40rem)]:sticky",
+          )}
+        >
           <h2 className="text-xl font-extrabold">Transaction details</h2>
           <dl className="mt-2 divide-y divide-border text-sm">
             <DetailRow label="Type">
@@ -211,19 +229,17 @@ export default function TransactionDetailPage({ hash }: { hash: string }) {
             <DetailRow label="Size">{size}</DetailRow>
           </dl>
         </section>
-        <ExtraPayloadCard
-          txType={transaction.type}
-          payload={transaction.extraPayload}
-          blockHeight={hasBlock ? transaction.blockHeight : undefined}
-        />
+        {normalLayout ? (
+          inputsOutputs
+        ) : (
+          <ExtraPayloadCard
+            txType={transaction.type}
+            payload={transaction.extraPayload}
+            blockHeight={hasBlock ? transaction.blockHeight : undefined}
+          />
+        )}
       </div>
-      {totals.monetary && (
-        <TransactionInputsOutputs
-          key={transaction.hash}
-          transaction={transaction}
-          coinbase={totals.coinbase}
-        />
-      )}
+      {!normalLayout && inputsOutputs}
     </main>
   );
 }
