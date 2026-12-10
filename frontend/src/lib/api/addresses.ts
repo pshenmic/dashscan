@@ -111,6 +111,15 @@ export async function lookupAddress(
   return response.json() as Promise<ApiAddressDetail>;
 }
 
+export function addressLookupQueryOptions(network: Network, address?: string) {
+  return queryOptions({
+    queryKey: ["address-lookup", network, address],
+    queryFn: ({ signal }) =>
+      address ? lookupAddress({ network, address }, signal) : null,
+    enabled: !!address,
+  });
+}
+
 async function getAddress(params: FetchAddressInput, signal?: AbortSignal) {
   const result = await lookupAddress(params, signal);
   if (!result) throw new AddressNotFoundError();

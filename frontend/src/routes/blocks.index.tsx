@@ -56,7 +56,7 @@ export const Route = createFileRoute("/blocks/")({
           return context.queryClient.prefetchInfiniteQuery(
             blocksInfiniteQueryOptions({
               network: defaultNetwork,
-              limit: 25,
+              limit,
               order,
               superblock,
             }),

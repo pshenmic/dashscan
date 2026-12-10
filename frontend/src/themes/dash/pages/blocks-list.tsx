@@ -64,7 +64,7 @@ export default function BlocksListPage({
   });
   const infiniteOptions = blocksInfiniteQueryOptions({
     network,
-    limit: 25,
+    limit,
     order,
     superblock,
   });
@@ -287,7 +287,7 @@ export default function BlocksListPage({
                             ...blocksQueryOptions({
                               network,
                               page: 1,
-                              limit: 25,
+                              limit,
                               order,
                               superblock,
                             }),

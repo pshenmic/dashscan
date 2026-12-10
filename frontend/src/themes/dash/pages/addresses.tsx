@@ -10,7 +10,8 @@ import {
   addressRankingInfiniteQueryOptions,
   addressRankingQueryOptions,
 } from "@/lib/api/address-ranking";
-import { lookupAddress } from "@/lib/api/addresses";
+import { addressLookupQueryOptions } from "@/lib/api/addresses";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { appStore } from "@/lib/store";
 import { useTableViewMode } from "@/lib/use-table-view-mode";
 import { useAddressUsdPriceQuery } from "@/themes/dash/components/address-balance";
@@ -40,7 +41,7 @@ function AddressList() {
   const search = useSearch({ from: "/addresses" });
   const navigate = useNavigate({ from: "/addresses" });
   const page = search.page ?? 1;
-  const limit = search.limit ?? 25;
+  const limit = search.limit ?? DEFAULT_PAGE_SIZE;
   const order = search.order ?? "desc";
   const [storedMode, setMode] = useTableViewMode("dash-addresses");
   const mode = search.view ?? (page > 1 ? "pagination" : storedMode);
@@ -52,12 +53,7 @@ function AddressList() {
   };
   const infiniteOptions = addressRankingInfiniteQueryOptions(params);
   const address = search.address;
-  const detail = useQuery({
-    queryKey: ["address-lookup", network, address],
-    queryFn: ({ signal }) =>
-      address ? lookupAddress({ network, address }, signal) : null,
-    enabled: !!address,
-  });
+  const detail = useQuery(addressLookupQueryOptions(network, address));
   const paged = useQuery({
     ...addressRankingQueryOptions(params, page),
     enabled: !address && !infinite,

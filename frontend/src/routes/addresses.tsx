@@ -1,17 +1,14 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
 import { z } from "zod";
-import { getAddressActivityWindowBounds } from "@/lib/address-activity-window";
 import {
-  addressesActivityInfiniteQueryOptions,
-  richListInfiniteQueryOptions,
-} from "@/lib/api/addresses";
+  addressRankingInfiniteQueryOptions,
+  addressRankingQueryOptions,
+} from "@/lib/api/address-ranking";
+import { addressLookupQueryOptions } from "@/lib/api/addresses";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
-
-const DashAddressesPage = lazy(() => import("@/themes/dash/pages/addresses"));
+import AddressesPage from "@/themes/dash/pages/addresses";
 
 const addressesSearchSchema = z.object({
   address: z
@@ -31,47 +28,38 @@ const addressesSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/addresses")({
-  component: AddressesRoute,
+  component: AddressesPage,
   search: {
     middlewares: [
       stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE, order: "desc" }),
     ],
   },
   validateSearch: addressesSearchSchema,
-  loaderDeps: ({ search: { tab, window } }) => ({
-    tab: tab ?? "active",
-    window: window ?? "24h",
+  loaderDeps: ({ search: { address, view, page, order, limit } }) => ({
+    address,
+    view: view ?? ((page ?? 1) > 1 ? "pagination" : "infinite"),
+    page: page ?? 1,
+    limit: limit ?? DEFAULT_PAGE_SIZE,
+    order: order ?? "desc",
   }),
   head: () => ({
     meta: [{ title: "Addresses | Dashscan" }],
   }),
-  loader: ({ context, deps: { tab, window } }) =>
+  loader: ({ context, deps: { address, view, page, limit, order } }) =>
     prefetchSsrData(context.queryClient, [
-      tab === "active"
-        ? () =>
-            context.queryClient.prefetchInfiniteQuery(
-              addressesActivityInfiniteQueryOptions({
-                network: defaultNetwork,
-                limit: 25,
-                order: "desc",
-                ...getAddressActivityWindowBounds(window),
-              }),
+      () => {
+        if (address)
+          return context.queryClient.prefetchQuery(
+            addressLookupQueryOptions(defaultNetwork, address),
+          );
+        const params = { network: defaultNetwork, limit, order };
+        return view === "infinite"
+          ? context.queryClient.prefetchInfiniteQuery(
+              addressRankingInfiniteQueryOptions(params),
             )
-        : () =>
-            context.queryClient.prefetchInfiniteQuery(
-              richListInfiniteQueryOptions({
-                network: defaultNetwork,
-                limit: 25,
-                order: "desc",
-              }),
-            ),
+          : context.queryClient.prefetchQuery(
+              addressRankingQueryOptions(params, page),
+            );
+      },
     ]),
 });
-
-function AddressesRoute() {
-  return (
-    <Suspense fallback={<LazyThemePageFallback />}>
-      <DashAddressesPage />
-    </Suspense>
-  );
-}
