@@ -1,11 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { prefetchDashboard, statisticsSearch } from "@/lib/dashboard";
-import DashboardPage from "@/themes/DashboardPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { statisticsSearch } from "@/lib/dashboard";
 
 export const Route = createFileRoute("/dashboard")({
-  component: DashboardPage,
-  head: () => ({ meta: [{ title: "Network statistics | Dashscan" }] }),
   validateSearch: statisticsSearch,
-  loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => prefetchDashboard(context.queryClient, deps),
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/statistics", search, replace: true });
+  },
 });

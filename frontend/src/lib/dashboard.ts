@@ -1,7 +1,5 @@
-import type { QueryClient } from "@tanstack/react-query";
 import { chainHistoryQueryOptions } from "@/lib/api/stats";
-import { prefetchSsrData } from "@/lib/ssr-prefetch";
-import { defaultNetwork, type Network } from "@/lib/store";
+import type { Network } from "@/lib/store";
 import { DAY_MS, utcDayStart } from "@/lib/time";
 
 export const DASH_LAUNCH_DAY = Date.UTC(2014, 0, 18);
@@ -39,20 +37,4 @@ export function networkStatisticsQuery(
     timestampEnd: new Date(end).toISOString(),
     intervalsCount: all ? 90 : days === 1 ? 24 : Math.min(days, 90),
   });
-}
-
-export function prefetchDashboard(
-  queryClient: QueryClient,
-  {
-    days = 30,
-    end = utcDayStart(Date.now()),
-    range,
-  }: ReturnType<typeof statisticsSearch> = {},
-) {
-  return prefetchSsrData(queryClient, [
-    () =>
-      queryClient.prefetchQuery(
-        networkStatisticsQuery(defaultNetwork, end, days, range === "all"),
-      ),
-  ]);
 }

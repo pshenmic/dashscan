@@ -25,7 +25,7 @@ const NAV_ITEMS = [
       { to: "/masternodes", label: "Masternodes" },
       { to: "/peers", label: "Peers" },
       { to: "/addresses", label: "Address rankings" },
-      { to: "/dashboard", label: "Statistics" },
+      { to: "/statistics", label: "Statistics" },
       { to: "/api", label: "API" },
     ],
   },

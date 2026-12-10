@@ -12,8 +12,8 @@ import { HistoryPanel, metrics } from "../components/network-history-panel";
 export default function DashboardPage() {
   const network = useStore(appStore, (state) => state.network);
   const today = useClockValue(utcDayStart);
-  const search = useSearch({ from: "/dashboard" });
-  const navigate = useNavigate({ from: "/dashboard" });
+  const search = useSearch({ from: "/statistics" });
+  const navigate = useNavigate({ from: "/statistics" });
   const days = search.days ?? 30;
   const end = search.end ?? today;
   const all = search.range === "all";

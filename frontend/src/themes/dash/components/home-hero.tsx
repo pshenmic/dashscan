@@ -57,7 +57,7 @@ export function HomeHero() {
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-8">
             <Link
-              to="/dashboard"
+              to="/statistics"
               className="dash-home-action dash-home-action-subtle flex min-h-12 items-center gap-3 rounded-full px-5 text-base font-medium text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
               Explore statistics
