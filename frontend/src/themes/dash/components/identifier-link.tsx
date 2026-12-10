@@ -8,12 +8,14 @@ export function IdentifierLink({
   prefix,
   fragment,
   linkLabel,
+  viewedAddress,
 }: {
   value: string;
   kind: "address" | "block" | "transaction" | "masternode";
   prefix?: ReactNode;
   fragment?: string;
   linkLabel?: string;
+  viewedAddress?: string;
 }) {
   const destination =
     kind === "address"
@@ -25,7 +27,11 @@ export function IdentifierLink({
           }
         : kind === "masternode"
           ? { to: "/masternodes/$hash" as const, params: { hash: value } }
-          : { to: "/transactions/$hash" as const, params: { hash: value } };
+          : {
+              to: "/transactions/$hash" as const,
+              params: { hash: value },
+              search: viewedAddress ? { address: viewedAddress } : {},
+            };
 
   return (
     <div className="flex w-0 min-w-full items-center gap-2">

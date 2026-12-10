@@ -72,7 +72,11 @@ export function AddressOverview({ detail }: { detail: ApiAddressDetail }) {
             </dt>
             <dd className="mt-1 min-w-0 space-y-2 text-sm">
               {hash ? (
-                <IdentifierLink kind="transaction" value={hash} />
+                <IdentifierLink
+                  kind="transaction"
+                  value={hash}
+                  viewedAddress={detail.address}
+                />
               ) : (
                 <span className="text-muted-foreground">—</span>
               )}

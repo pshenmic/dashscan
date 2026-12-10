@@ -36,6 +36,7 @@ type IoEntry = {
   linkedHash?: string | null;
   linkedIndex?: number | null;
   fallback: string;
+  matchesViewedAddress: boolean;
 };
 
 const columns: ColumnDef<IoEntry>[] = [
@@ -86,7 +87,20 @@ const columns: ColumnDef<IoEntry>[] = [
     header: "Address",
     cell: ({ row: { original } }) =>
       original.address ? (
-        <IdentifierLink kind="address" value={original.address} />
+        <div
+          data-viewed-address={original.matchesViewedAddress || undefined}
+          className="min-w-0 rounded-md data-[viewed-address]:outline data-[viewed-address]:outline-offset-2 data-[viewed-address]:outline-accent/50"
+        >
+          <IdentifierLink
+            kind="address"
+            value={original.address}
+            linkLabel={
+              original.matchesViewedAddress
+                ? `Selected address: ${original.address}`
+                : undefined
+            }
+          />
+        </div>
       ) : (
         original.fallback
       ),
@@ -144,12 +158,15 @@ const columns: ColumnDef<IoEntry>[] = [
 export function TransactionInputsOutputs({
   transaction,
   coinbase,
+  viewedAddress,
 }: {
   transaction: ApiTransaction;
   coinbase: boolean;
+  viewedAddress?: string;
 }) {
   const fragment = useLocation({ select: (location) => location.hash });
   const titleId = useId();
+  const sectionId = `io-${transaction.hash}`;
   const { vIn, vOut } = transaction;
   const rows = useMemo<IoEntry[]>(
     () => [
@@ -158,6 +175,8 @@ export function TransactionInputsOutputs({
           type: "Input",
           index,
           address: input.address,
+          matchesViewedAddress:
+            !!viewedAddress && input.address === viewedAddress,
           amount: transactionAmount(input.amount),
           linkedHash: input.prevTxHash,
           linkedIndex: input.vOutIndex,
@@ -169,6 +188,8 @@ export function TransactionInputsOutputs({
           type: "Output",
           index: output.number,
           address: output.address,
+          matchesViewedAddress:
+            !!viewedAddress && output.address === viewedAddress,
           amount: transactionAmount(output.value),
           linkedHash: output.spentTxId,
           fallback: output.scriptPubKeyASM?.startsWith("OP_RETURN")
@@ -177,7 +198,7 @@ export function TransactionInputsOutputs({
         }),
       ),
     ],
-    [vIn, vOut, coinbase],
+    [vIn, vOut, coinbase, viewedAddress],
   );
   const table = useReactTable({
     data: rows,
@@ -188,13 +209,16 @@ export function TransactionInputsOutputs({
     getRowId: (row) => `${row.type}-${row.index}`,
   });
   useEffect(() => {
-    if (/^output-\d+$/.test(fragment))
+    if (fragment === sectionId) {
+      document.getElementById(sectionId)?.scrollIntoView({ block: "start" });
+    } else if (/^output-\d+$/.test(fragment))
       document.getElementById(fragment)?.scrollIntoView({ block: "center" });
-  }, [fragment]);
+  }, [fragment, sectionId]);
   return (
     <section
+      id={sectionId}
       aria-labelledby={titleId}
-      className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
+      className="min-w-0 scroll-mt-22 rounded-3xl bg-card p-4 sm:p-6 [&_tr:has([data-viewed-address])]:bg-action-subtle"
     >
       <TableHeading
         id={titleId}

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -86,7 +86,11 @@ function transactionColumns(
         />
       ),
       cell: ({ row }) => (
-        <IdentifierLink kind="transaction" value={row.original.hash} />
+        <IdentifierLink
+          kind="transaction"
+          value={row.original.hash}
+          viewedAddress={address}
+        />
       ),
     },
     {
@@ -111,7 +115,13 @@ function transactionColumns(
         const value = netChange(row.original, address);
         if (value == null) return "—";
         return (
-          <span className="inline-flex items-baseline tabular-nums">
+          <Link
+            to="/transactions/$hash"
+            params={{ hash: row.original.hash }}
+            search={{ address }}
+            hash={`io-${row.original.hash}`}
+            className="inline-flex items-baseline rounded-sm tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
             <span
               className={
                 value > 0 ? "text-success" : value < 0 ? "text-destructive" : ""
@@ -120,7 +130,7 @@ function transactionColumns(
               {value > 0 ? "+" : value < 0 ? "−" : ""}
             </span>
             <FormattedAmount value={metricDuffs(Math.abs(value))} />
-          </span>
+          </Link>
         );
       },
     },

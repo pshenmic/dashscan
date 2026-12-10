@@ -52,7 +52,13 @@ function BlockLink({ height }: { height: number }) {
   );
 }
 
-export default function TransactionDetailPage({ hash }: { hash: string }) {
+export default function TransactionDetailPage({
+  hash,
+  viewedAddress,
+}: {
+  hash: string;
+  viewedAddress?: string;
+}) {
   const network = useStore(appStore, (state) => state.network);
   const validHash = /^[a-fA-F0-9]{64}$/.test(hash);
   const query = useQuery({
@@ -89,6 +95,7 @@ export default function TransactionDetailPage({ hash }: { hash: string }) {
       transaction={transaction}
       coinbase={totals.coinbase}
     />
+      viewedAddress={viewedAddress}
   );
   const hasBlock =
     Number.isSafeInteger(transaction.blockHeight) &&
