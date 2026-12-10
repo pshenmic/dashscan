@@ -43,6 +43,36 @@ interface ExtraPayloadCardProps {
   payload: ApiExtraPayload | null | undefined;
 }
 
+const payloadTitles: Record<number, string> = {
+  1: "Masternode registration",
+  2: "Service update",
+  3: "Registrar update",
+  4: "Operator revocation",
+  5: "Coinbase commitments",
+  6: "Quorum commitment",
+  7: "Hard fork signal",
+  8: "DASH locked for Platform",
+  9: "Unlock request",
+  10: "Masternode dissolution",
+  11: "Collateral share update",
+  12: "Shared registrar update",
+};
+
+function PayloadCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card className="min-w-0 gap-3 rounded-3xl p-4 sm:p-6">
+      <h2 className="text-xl font-extrabold">{title}</h2>
+      {children}
+    </Card>
+  );
+}
+
 export function ExtraPayloadCard({
   txType,
   payload,
@@ -57,10 +87,11 @@ export function ExtraPayloadCard({
   if (typeNum === 9 && "requestedHeight" in payload)
     return <AssetUnlockTxBody p={payload} />;
   return (
-    <Card className="flex min-w-0 flex-col gap-0 border-0 px-6 py-5">
-      <h2 className="sr-only">Extra Payload</h2>
-      <div className="flex flex-col">{renderPayloadBody(typeNum, payload)}</div>
-    </Card>
+    <PayloadCard title={payloadTitles[typeNum] ?? "Transaction payload"}>
+      <div className="divide-y divide-border">
+        {renderPayloadBody(typeNum, payload)}
+      </div>
+    </PayloadCard>
   );
 }
 
@@ -221,23 +252,23 @@ function HexValue({ value }: { value: string | null | undefined }) {
 function HeightPill({ height }: { height: number | null | undefined }) {
   if (height == null) return <Muted />;
   return (
-    <Link
-      to="/blocks/$hashOrHeight"
-      params={{ hashOrHeight: String(height) }}
-      className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 transition-colors hover:bg-accent/10"
-    >
-      <span className="font-mono font-bold text-foreground">
-        {formatNumber(height)}
-      </span>
-      <CopyButton value={String(height)} />
-    </Link>
+    <span className="group inline-flex items-center gap-1.5">
+      <Link
+        to="/blocks/$hashOrHeight"
+        params={{ hashOrHeight: String(height) }}
+        className="dash-data-mono text-accent hover:underline"
+      >
+        #{formatNumber(height)}
+      </Link>
+      <CopyButton value={String(height)} label="Copy block height" />
+    </span>
   );
 }
 
 function TxHashLink({ hash }: { hash: string | null | undefined }) {
   if (!hash) return <Muted />;
   return (
-    <div className="flex min-w-0 items-center gap-1.5">
+    <div className="group flex min-w-0 items-center gap-1.5">
       <Link
         to="/transactions/$hash"
         params={{ hash }}
@@ -246,7 +277,7 @@ function TxHashLink({ hash }: { hash: string | null | undefined }) {
       >
         {hash}
       </Link>
-      <CopyButton value={hash} />
+      <CopyButton value={hash} label="Copy transaction hash" />
     </div>
   );
 }
@@ -360,8 +391,8 @@ function ProUpServTxBody({ p }: { p: ApiProUpServTxPayload }) {
       <PayloadRow label="Type">
         <Bold>{p.type}</Bold>
       </PayloadRow>
-      <PayloadRow label="Pro Tx Hash">
-        <HexValue value={p.proTxHash} />
+      <PayloadRow label="Registration transaction">
+        <TxHashLink hash={p.proTxHash} />
       </PayloadRow>
       <PayloadRow label="Service">
         <ServiceValue service={p} />
@@ -376,8 +407,8 @@ function ProUpRegTxBody({ p }: { p: ApiProUpRegTxPayload }) {
       <PayloadRow label="Version">
         <Bold>{p.version}</Bold>
       </PayloadRow>
-      <PayloadRow label="Pro Tx Hash">
-        <HexValue value={p.proTxHash} />
+      <PayloadRow label="Registration transaction">
+        <TxHashLink hash={p.proTxHash} />
       </PayloadRow>
       <PayloadRow label="Voting key ID">
         <HexValue value={p.keyIdVoting} />
@@ -396,8 +427,8 @@ function ProUpRevTxBody({ p }: { p: ApiProUpRevTxPayload }) {
       <PayloadRow label="Version">
         <Bold>{p.version}</Bold>
       </PayloadRow>
-      <PayloadRow label="Pro Tx Hash">
-        <HexValue value={p.proTxHash} />
+      <PayloadRow label="Registration transaction">
+        <TxHashLink hash={p.proTxHash} />
       </PayloadRow>
       <PayloadRow label="Reason">
         <span>
@@ -428,7 +459,7 @@ function CoinbasePayload({
       ? p.height - diff - 1
       : null;
   return (
-    <Card className="min-w-0 gap-4 rounded-3xl p-4 sm:p-6">
+    <PayloadCard title={payloadTitles[5]}>
       <div
         className={
           hasSignature
@@ -439,7 +470,7 @@ function CoinbasePayload({
         <div className="min-w-0 space-y-4">
           {p.creditPoolBalance != null && (
             <section className="min-w-0 space-y-2">
-              <h2 className="text-xl font-extrabold">Credit pool balance</h2>
+              <h3 className="text-sm font-semibold">Credit pool balance</h3>
               <p
                 className="whitespace-nowrap text-2xl font-bold tabular-nums"
                 title={`${metricDuffs(p.creditPoolBalance)} DASH`}
@@ -477,7 +508,7 @@ function CoinbasePayload({
         </div>
         {hasSignature && p.bestCLSignature && (
           <section className="grid min-w-0 gap-1">
-            <h2 className="text-sm font-semibold">
+            <h3 className="text-sm font-semibold">
               ChainLock
               {signedHeight != null && (
                 <>
@@ -492,7 +523,7 @@ function CoinbasePayload({
                   </Link>
                 </>
               )}
-            </h2>
+            </h3>
             <div className="min-w-0 text-xs">
               <HexValue value={p.bestCLSignature} />
             </div>
@@ -511,7 +542,7 @@ function CoinbasePayload({
           )}
         </div>
       )}
-    </Card>
+    </PayloadCard>
   );
 }
 
@@ -592,8 +623,7 @@ function MnHfTxBody({ p }: { p: ApiMnHfTxPayload }) {
 
 function AssetLockTxBody({ p }: { p: ApiAssetLockTxPayload }) {
   return (
-    <Card className="min-w-0 gap-3 rounded-3xl p-4 sm:p-6">
-      <h2 className="text-xl font-extrabold">DASH locked for Platform</h2>
+    <PayloadCard title={payloadTitles[8]}>
       {p.outputs?.length ? (
         <ol className="divide-y divide-border">
           {p.outputs.map((output, index) => {
@@ -633,15 +663,14 @@ function AssetLockTxBody({ p }: { p: ApiAssetLockTxPayload }) {
           No credit outputs available.
         </p>
       )}
-    </Card>
+    </PayloadCard>
   );
 }
 
 function AssetUnlockTxBody({ p }: { p: ApiAssetUnlockTxPayload }) {
   return (
-    <Card className="flex min-w-0 flex-col gap-5 rounded-3xl p-4 sm:p-6">
-      <section className="min-w-0 space-y-2">
-        <h2 className="text-xl font-extrabold">Unlock request</h2>
+    <PayloadCard title={payloadTitles[9]}>
+      <div className="min-w-0">
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 text-sm [&_dd]:text-right">
           <dt className="text-muted-foreground">Unlock index</dt>
           <dd className="tabular-nums">{p.index}</dd>
@@ -660,9 +689,9 @@ function AssetUnlockTxBody({ p }: { p: ApiAssetUnlockTxPayload }) {
             <TransactionAmount value={transactionAmount(p.fee)} />
           </dd>
         </dl>
-      </section>
+      </div>
       <section className="min-w-0 space-y-2">
-        <h2 className="text-xl font-extrabold">Quorum</h2>
+        <h3 className="text-sm font-semibold">Quorum</h3>
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-sm">
           <dt className="text-muted-foreground">Hash</dt>
           <dd className="min-w-0 text-xs">
@@ -674,6 +703,6 @@ function AssetUnlockTxBody({ p }: { p: ApiAssetUnlockTxPayload }) {
           </dd>
         </dl>
       </section>
-    </Card>
+    </PayloadCard>
   );
 }
