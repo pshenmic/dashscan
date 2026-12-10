@@ -47,14 +47,16 @@ export default function AddressDetailPage({
   }
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-16">
-      <header className="min-w-0 space-y-3">
-        <PageHeading label="Address" />
-        <div className="group flex min-w-0 items-center gap-2">
-          <span className="min-w-0 break-all font-mono text-sm leading-6 sm:text-base">
+      <header className="group flex min-w-0 items-center gap-2">
+        <PageHeading
+          label="Address"
+          className="flex min-w-0 items-baseline gap-[0.25em]"
+        >
+          <span className="truncate" title={address}>
             {address}
           </span>
-          <CopyButton value={address} label="Copy address" />
-        </div>
+        </PageHeading>
+        <CopyButton value={address} label="Copy address" />
       </header>
       {query.isError && (
         <output className="block text-sm text-muted-foreground">
@@ -89,13 +91,13 @@ function AddressSkeleton() {
       className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-16"
     >
       <output className="sr-only">Loading address…</output>
-      <div className="space-y-3">
+      <div className="flex items-center gap-2">
         <SkeletonBar className="h-[42px] w-40 sm:h-[60px] sm:w-56" />
-        <SkeletonBar className="h-6 w-full max-w-md" />
+        <SkeletonBar className="h-10 flex-1 sm:h-14" />
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="isolate grid min-w-0 gap-4 sm:gap-0">
-          <div className="rounded-3xl border border-border bg-card p-4 sm:row-start-2 sm:mr-6 sm:-mt-4 sm:px-5 sm:py-8">
+        <div className="grid min-w-0 gap-3">
+          <div className="rounded-3xl border border-border bg-card p-4 sm:p-5">
             <SkeletonBar className="h-6 w-24" />
             <SkeletonBar className="mt-1 h-9 w-64 max-w-full" />
             <div className="mt-3 grid gap-2 border-t border-border pt-3">
@@ -103,16 +105,18 @@ function AddressSkeleton() {
               <SkeletonBar className="h-5 w-full" />
             </div>
           </div>
-          {["first", "last"].map((field) => (
-            <div
-              key={field}
-              className={`relative z-10 min-w-0 space-y-2 rounded-2xl border border-border bg-card p-4 sm:w-[85%] ${field === "first" ? "sm:row-start-1 sm:justify-self-end" : "sm:row-start-3 sm:-mt-4 sm:justify-self-center"}`}
-            >
-              <SkeletonBar className="w-32" />
-              <SkeletonBar className="w-full" />
-              <SkeletonBar className="w-56 max-w-full" />
-            </div>
-          ))}
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            {["first", "last"].map((field) => (
+              <div
+                key={field}
+                className="min-w-0 space-y-2 rounded-2xl border border-border bg-card p-4"
+              >
+                <SkeletonBar className="w-32 max-w-full" />
+                <SkeletonBar className="w-full" />
+                <SkeletonBar className="w-56 max-w-full" />
+              </div>
+            ))}
+          </div>
         </div>
         <div className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-5 lg:self-center">
           <SkeletonBar className="h-8 w-56 max-w-full" />

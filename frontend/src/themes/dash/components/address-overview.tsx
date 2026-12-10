@@ -7,10 +7,10 @@ import { InfoPopover } from "./info-popover";
 
 export function AddressOverview({ detail }: { detail: ApiAddressDetail }) {
   return (
-    <div className="isolate grid min-w-0 gap-4 sm:gap-0">
+    <div className="grid min-w-0 gap-3">
       <section
         aria-label="Address balance"
-        className="min-w-0 rounded-3xl border border-border bg-card p-4 sm:row-start-2 sm:mr-6 sm:-mt-4 sm:px-5 sm:py-8"
+        className="min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-5"
       >
         <h2 className="text-xl font-extrabold">
           <InfoPopover label="Balance" trigger="Balance">
@@ -50,24 +50,22 @@ export function AddressOverview({ detail }: { detail: ApiAddressDetail }) {
           ))}
         </dl>
       </section>
-      <dl className="contents">
+      <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
         {[
           {
             label: "First transaction",
             hash: detail.firstSeenTx,
             timestamp: detail.firstSeenBlockTimestamp,
-            position: "sm:row-start-1 sm:justify-self-end",
           },
           {
             label: "Latest transaction",
             hash: detail.lastSeenTx,
             timestamp: detail.lastSeenBlockTimestamp,
-            position: "sm:row-start-3 sm:-mt-4 sm:justify-self-center",
           },
-        ].map(({ label, hash, timestamp, position }) => (
+        ].map(({ label, hash, timestamp }) => (
           <div
             key={label}
-            className={`group relative z-10 min-w-0 rounded-2xl border border-border bg-card p-4 shadow-[var(--card-shadow)] sm:w-[85%] ${position}`}
+            className="group min-w-0 rounded-2xl border border-border bg-card p-4"
           >
             <dt className="text-xs font-medium text-muted-foreground">
               {label}
