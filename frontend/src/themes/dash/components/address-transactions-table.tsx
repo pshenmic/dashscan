@@ -7,10 +7,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { type RefObject, useCallback, useId, useMemo, useRef } from "react";
-import {
-  addressTransactionsInfiniteQueryOptions,
-  addressTransactionsQueryOptions,
-} from "@/lib/api/addresses";
+import { addressTransactionsQueryOptions } from "@/lib/api/addresses";
 import { searchQueryOptions } from "@/lib/api/search";
 import { transactionQueryOptions } from "@/lib/api/transactions";
 import type { ApiTransaction } from "@/lib/api/types";
@@ -214,7 +211,7 @@ export function AddressTransactionsTable({
   const [storedMode, setMode] = useTableViewMode("dash-address-transactions");
   const mode = page > 1 ? "pagination" : storedMode;
   const isInfinite = mode === "infinite";
-  const transactions = useQuery({
+  const infinite = useInfiniteQuery({
     ...addressTransactionsQueryOptions({
       network,
       address,
@@ -223,32 +220,13 @@ export function AddressTransactionsTable({
       order,
       transactionType,
     }),
-    enabled: !searching && !isInfinite,
+    enabled: !searching,
     placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[4] === limit &&
       previousQuery?.queryKey[5] === order &&
       previousQuery?.queryKey[6] === transactionType
         ? previous
         : undefined,
-  });
-  const infinite = useInfiniteQuery({
-    ...addressTransactionsInfiniteQueryOptions({
-      network,
-      address,
-      limit,
-      order,
-      transactionType,
-    }),
-    enabled: !searching && isInfinite,
-    staleTime: 30_000,
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[3] === limit &&
-      previousQuery?.queryKey[4] === order &&
-      previousQuery?.queryKey[5] === transactionType
-        ? previous
-        : !transactions.isPlaceholderData &&
-            transactions.data?.pagination.page === 1
-          ? { pages: [transactions.data], pageParams: [1] }
-          : undefined,
   });
   const lookup = useQuery({
     ...searchQueryOptions({ network, query: hash ?? "" }),
@@ -267,7 +245,7 @@ export function AddressTransactionsTable({
           getTransactionType(found.type)?.name === transactionType)
         ? [found]
         : [];
-    if (!isInfinite) return transactions.data?.resultSet ?? [];
+    if (!isInfinite) return infinite.data?.pages[0]?.resultSet ?? [];
     const seen = new Set<string>();
     return (
       infinite.data?.pages.flatMap((batch) => batch.resultSet) ?? []
@@ -276,22 +254,12 @@ export function AddressTransactionsTable({
       seen.add(transaction.hash);
       return true;
     });
-  }, [
-    searching,
-    found,
-    address,
-    transactionType,
-    isInfinite,
-    transactions.data,
-    infinite.data,
-  ]);
+  }, [searching, found, address, transactionType, isInfinite, infinite.data]);
   const activeQuery = searching
     ? lookup.data?.transaction && !lookup.isError
       ? transaction
       : lookup
-    : isInfinite
-      ? infinite
-      : transactions;
+    : infinite;
   const columns = useMemo(
     () =>
       transactionColumns(
@@ -318,7 +286,7 @@ export function AddressTransactionsTable({
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.hash,
   });
-  const currentData = isInfinite ? infinite.data?.pages[0] : transactions.data;
+  const currentData = infinite.data?.pages[0];
   const count = searching
     ? activeQuery.isPending || activeQuery.isError
       ? null

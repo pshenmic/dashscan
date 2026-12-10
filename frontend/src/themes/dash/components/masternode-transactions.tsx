@@ -1,8 +1,4 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useQuery,
-} from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   type ColumnDef,
@@ -10,10 +6,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useId, useMemo } from "react";
-import {
-  masternodeTransactionsInfiniteQueryOptions,
-  masternodeTransactionsQueryOptions,
-} from "@/lib/api/masternodes";
+import { masternodeTransactionsQueryOptions } from "@/lib/api/masternodes";
 import type { ApiTransaction } from "@/lib/api/types";
 import type { PageSize } from "@/lib/pagination";
 import type { Network } from "@/lib/store";
@@ -101,39 +94,28 @@ export function MasternodeTransactions({
   );
   const mode = view ?? (page > 1 ? "pagination" : storedMode);
   const isInfinite = mode === "infinite";
-  const params = { network, hash, limit, order: "desc" as const };
-  const paged = useQuery({
-    ...masternodeTransactionsQueryOptions({ ...params, page }),
-    enabled: !isInfinite,
+  const query = useInfiniteQuery({
+    ...masternodeTransactionsQueryOptions({
+      network,
+      hash,
+      limit,
+      page: isInfinite ? 1 : page,
+    }),
     placeholderData: keepPreviousData,
-  });
-  const infinite = useInfiniteQuery({
-    ...masternodeTransactionsInfiniteQueryOptions(params),
-    enabled: isInfinite,
     staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    placeholderData: (previous) =>
-      previous ??
-      (paged.data?.pagination.page === 1 &&
-      paged.data.pagination.limit === limit
-        ? { pages: [paged.data], pageParams: [1] }
-        : undefined),
   });
-  const query = isInfinite ? infinite : paged;
   const rows = useMemo(() => {
     const entries = isInfinite
-      ? (infinite.data?.pages.flatMap((batch) => batch.resultSet) ?? [])
-      : (paged.data?.resultSet ?? []);
+      ? (query.data?.pages.flatMap((batch) => batch.resultSet) ?? [])
+      : (query.data?.pages[0]?.resultSet ?? []);
     const seen = new Set<string>();
     return entries.filter((entry) => {
       if (seen.has(entry.hash)) return false;
       seen.add(entry.hash);
       return true;
     });
-  }, [isInfinite, infinite.data, paged.data]);
-  const total = isInfinite
-    ? infinite.data?.pages[0]?.pagination.total
-    : paged.data?.pagination.total;
+  }, [isInfinite, query.data]);
+  const total = query.data?.pages[0]?.pagination.total;
   const pageCount = total != null && total >= 0 ? Math.ceil(total / limit) : 0;
   const table = useReactTable({
     data: rows,
@@ -201,11 +183,11 @@ export function MasternodeTransactions({
           className="min-w-[520px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_td]:tabular-nums [&_:is(th,td):nth-child(n+3)]:text-right max-lg:[&_:is(th,td):nth-child(3)]:hidden max-lg:[&_:is(th,td):nth-child(5)]:hidden lg:[&_td:not([data-grow])]:w-auto lg:[&_th:first-child]:w-[45%]"
         />
       </div>
-      {isInfinite && infinite.hasNextPage && (
+      {isInfinite && query.hasNextPage && (
         <LoadMore
-          loading={infinite.isFetching || infinite.isPlaceholderData}
-          failed={infinite.isFetchNextPageError}
-          onLoad={infinite.fetchNextPage}
+          loading={query.isFetching || query.isPlaceholderData}
+          failed={query.isFetchNextPageError}
+          onLoad={query.fetchNextPage}
           errorMessage="Could not load more transactions."
         />
       )}

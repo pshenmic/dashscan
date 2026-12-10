@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import type { Network } from "@/lib/store";
-import { apiFetch, getBaseUrl } from "./client";
+import { apiFetch, CLIENT_API_TIMEOUT_MS, getBaseUrl } from "./client";
 import type {
   ApiMasternode,
   ApiProposalVote,
@@ -134,6 +134,7 @@ interface FetchMasternodeTransactionsInput
 async function getMasternodeTransactions(
   params: FetchMasternodeTransactionsInput,
   signal?: AbortSignal,
+  timeoutMs?: number,
 ) {
   const url = new URL(
     `/masternode/${params.hash}/transactions`,
@@ -145,7 +146,7 @@ async function getMasternodeTransactions(
     url.searchParams.set("limit", String(params.limit));
   if (params.order !== undefined) url.searchParams.set("order", params.order);
 
-  const response = await apiFetch(url, { signal });
+  const response = await apiFetch(url, { signal, timeoutMs });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -159,34 +160,14 @@ export const fetchMasternodeTransactions = createServerFn({ method: "POST" })
 export function masternodeTransactionsQueryOptions(
   params: FetchMasternodeTransactionsInput,
 ) {
-  return queryOptions({
-    queryKey: [
-      "masternode-transactions",
-      params.network,
-      params.hash,
-      params.page,
-      params.limit,
-      params.order,
-    ],
-    queryFn: ({ signal }) => getMasternodeTransactions(params, signal),
-  });
-}
-
-interface InfiniteMasternodeTransactionsInput extends FetchMasternodeInput {
-  limit?: number;
-  order?: "asc" | "desc";
-}
-
-export function masternodeTransactionsInfiniteQueryOptions(
-  params: InfiniteMasternodeTransactionsInput,
-) {
   const limit = params.limit ?? 25;
   const order = params.order ?? "desc";
   return infiniteQueryOptions({
     queryKey: [
-      "masternode-transactions-infinite",
+      "masternode-transactions",
       params.network,
       params.hash,
+      params.page ?? 1,
       limit,
       order,
     ],
@@ -200,8 +181,9 @@ export function masternodeTransactionsInfiniteQueryOptions(
           order,
         },
         signal,
+        CLIENT_API_TIMEOUT_MS,
       ),
-    initialPageParam: 1,
+    initialPageParam: params.page ?? 1,
     getNextPageParam: (lastPage) => {
       const { page, limit: pageLimit, total } = lastPage.pagination;
       return page * pageLimit < total ? page + 1 : undefined;

@@ -2,7 +2,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import type { Network } from "@/lib/store";
 import type { TransactionTypeFilter } from "@/lib/transaction-types";
-import { apiFetch, getBaseUrl } from "./client";
+import { apiFetch, CLIENT_API_TIMEOUT_MS, getBaseUrl } from "./client";
 import type {
   ApiAddress,
   ApiAddressActivityEntry,
@@ -146,6 +146,7 @@ interface FetchAddressTransactionsInput
 async function getAddressTransactions(
   params: FetchAddressTransactionsInput,
   signal?: AbortSignal,
+  timeoutMs?: number,
 ) {
   const url = new URL(
     `/address/${params.address}/transactions`,
@@ -159,7 +160,7 @@ async function getAddressTransactions(
   if (params.transactionType)
     url.searchParams.set("transaction_type", params.transactionType);
 
-  const response = await apiFetch(url, { signal });
+  const response = await apiFetch(url, { signal, timeoutMs });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -173,36 +174,14 @@ export const fetchAddressTransactions = createServerFn({ method: "POST" })
 export function addressTransactionsQueryOptions(
   params: FetchAddressTransactionsInput,
 ) {
-  return queryOptions({
-    queryKey: [
-      "address-transactions",
-      params.network,
-      params.address,
-      params.page,
-      params.limit,
-      params.order,
-      params.transactionType,
-    ],
-    queryFn: ({ signal }) => getAddressTransactions(params, signal),
-  });
-}
-
-interface InfiniteAddressTransactionsInput extends FetchAddressInput {
-  limit?: number;
-  order?: "asc" | "desc";
-  transactionType?: TransactionTypeFilter;
-}
-
-export function addressTransactionsInfiniteQueryOptions(
-  params: InfiniteAddressTransactionsInput,
-) {
   const limit = params.limit ?? 25;
   const order = params.order ?? "desc";
   return infiniteQueryOptions({
     queryKey: [
-      "address-transactions-infinite",
+      "address-transactions",
       params.network,
       params.address,
+      params.page ?? 1,
       limit,
       order,
       params.transactionType,
@@ -218,8 +197,9 @@ export function addressTransactionsInfiniteQueryOptions(
           transactionType: params.transactionType,
         },
         signal,
+        CLIENT_API_TIMEOUT_MS,
       ),
-    initialPageParam: 1,
+    initialPageParam: params.page ?? 1,
     getNextPageParam: (lastPage, pages, lastPageParam) => {
       const { page, limit: pageLimit, total } = lastPage.pagination;
       if (

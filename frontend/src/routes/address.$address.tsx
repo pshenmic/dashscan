@@ -1,6 +1,9 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { z } from "zod";
-import { addressQueryOptions } from "@/lib/api/addresses";
+import {
+  addressQueryOptions,
+  addressTransactionsQueryOptions,
+} from "@/lib/api/addresses";
 import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
@@ -22,6 +25,7 @@ export const Route = createFileRoute("/address/$address")({
       .optional()
       .catch(undefined),
   }),
+  loaderDeps: ({ search }) => search,
   component: AddressDetailRoute,
   head: ({ params }) => ({
     meta: [
@@ -35,12 +39,28 @@ export const Route = createFileRoute("/address/$address")({
       { name: "twitter:image", content: `/og/address/${params.address}` },
     ],
   }),
-  loader: ({ context, params: { address } }) =>
+  loader: ({
+    context,
+    params: { address },
+    deps: { page, limit, order, type, hash },
+  }) =>
     prefetchSsrData(context.queryClient, [
-      () =>
-        context.queryClient.prefetchQuery(
+      async () => {
+        await context.queryClient.fetchQuery(
           addressQueryOptions({ network: defaultNetwork, address }),
-        ),
+        );
+        if (!hash)
+          void context.queryClient.prefetchInfiniteQuery(
+            addressTransactionsQueryOptions({
+              network: defaultNetwork,
+              address,
+              page,
+              limit,
+              order,
+              transactionType: type,
+            }),
+          );
+      },
     ]),
 });
 

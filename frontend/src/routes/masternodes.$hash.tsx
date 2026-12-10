@@ -1,6 +1,9 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { z } from "zod";
-import { masternodeQueryOptions } from "@/lib/api/masternodes";
+import {
+  masternodeQueryOptions,
+  masternodeTransactionsQueryOptions,
+} from "@/lib/api/masternodes";
 import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
@@ -13,6 +16,7 @@ export const Route = createFileRoute("/masternodes/$hash")({
   validateSearch: paginationSearchSchema.extend({
     view: z.enum(["pagination", "infinite"]).optional().catch(undefined),
   }),
+  loaderDeps: ({ search }) => search,
   component: MasternodeDetailRoute,
   head: ({ params }) => ({
     meta: [
@@ -26,12 +30,22 @@ export const Route = createFileRoute("/masternodes/$hash")({
       { name: "twitter:image", content: `/og/masternode/${params.hash}` },
     ],
   }),
-  loader: ({ context, params: { hash } }) =>
+  loader: ({ context, params: { hash }, deps: { page, limit, view } }) =>
     prefetchSsrData(context.queryClient, [
-      () =>
-        context.queryClient.prefetchQuery(
+      async () => {
+        const node = await context.queryClient.fetchQuery(
           masternodeQueryOptions({ network: defaultNetwork, hash }),
-        ),
+        );
+        if (node)
+          void context.queryClient.prefetchInfiniteQuery(
+            masternodeTransactionsQueryOptions({
+              network: defaultNetwork,
+              hash: node.proTxHash,
+              page: view === "infinite" ? 1 : page,
+              limit,
+            }),
+          );
+      },
     ]),
 });
 
