@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDownLeft, ArrowUpRight, ChevronDown } from "lucide-react";
 import { useEffect, useId, useMemo } from "react";
-import { Badge } from "@/components/explorer/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +26,7 @@ import { transactionAmount } from "@/themes/dash/lib/transaction-detail";
 import { DataTable, listTableClassName } from "./data-table";
 import { IdentifierLink } from "./identifier-link";
 import { TableHeading } from "./table-heading";
+import { TransactionIoBadge } from "./transaction-io-badge";
 
 type IoEntry = {
   type: "Input" | "Output";
@@ -79,7 +79,7 @@ const columns: ColumnDef<IoEntry>[] = [
         </DropdownMenu>
       );
     },
-    cell: ({ row }) => <Badge variant="soft">{row.original.type}</Badge>,
+    cell: ({ row }) => <TransactionIoBadge type={row.original.type} />,
   },
   { accessorKey: "index", header: "Index" },
   {
@@ -101,6 +101,13 @@ const columns: ColumnDef<IoEntry>[] = [
             }
           />
         </div>
+      ) : original.fallback === "Coinbase" ? (
+        <Tooltip>
+          <TooltipTrigger className="cursor-help rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+            Coinbase input
+          </TooltipTrigger>
+          <TooltipContent>Does not spend a previous output.</TooltipContent>
+        </Tooltip>
       ) : (
         original.fallback
       ),

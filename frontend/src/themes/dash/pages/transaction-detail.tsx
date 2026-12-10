@@ -19,6 +19,7 @@ import { PageStatus } from "@/themes/dash/components/page-status";
 import { TransactionAmount } from "@/themes/dash/components/transaction-amount";
 import { TransactionDetailSkeleton } from "@/themes/dash/components/transaction-detail-skeleton";
 import { TransactionInputsOutputs } from "@/themes/dash/components/transaction-inputs-outputs";
+import { TransactionIoBadge } from "@/themes/dash/components/transaction-io-badge";
 import { TransactionTypeBadge } from "@/themes/dash/components/transaction-type-badge";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import { transactionTotals } from "@/themes/dash/lib/transaction-detail";
@@ -27,7 +28,7 @@ function DetailRow({
   label,
   children,
 }: {
-  label: string;
+  label: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -94,8 +95,8 @@ export default function TransactionDetailPage({
       key={transaction.hash}
       transaction={transaction}
       coinbase={totals.coinbase}
-    />
       viewedAddress={viewedAddress}
+    />
   );
   const hasBlock =
     Number.isSafeInteger(transaction.blockHeight) &&
@@ -219,12 +220,12 @@ export default function TransactionDetailPage({
             {totals.monetary &&
               !totals.coinbase &&
               transaction.vIn?.length > 0 && (
-                <DetailRow label="Total input">
+                <DetailRow label={<TransactionIoBadge type="Input" />}>
                   <TransactionAmount value={totals.input} />
                 </DetailRow>
               )}
             {totals.monetary && (
-              <DetailRow label="Total output">
+              <DetailRow label={<TransactionIoBadge type="Output" />}>
                 <TransactionAmount value={totals.output} />
               </DetailRow>
             )}
