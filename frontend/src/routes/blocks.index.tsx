@@ -1,5 +1,4 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
 import { z } from "zod";
 import {
   blockLookupQueryOptions,
@@ -9,11 +8,7 @@ import {
 import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
-
-const ClassicBlocksListPage = lazy(
-  () => import("@/themes/dash/pages/blocks-list"),
-);
+import BlocksListPage from "@/themes/dash/pages/blocks-list";
 
 const blocksSearchSchema = paginationSearchSchema.extend({
   superblock: z.boolean().optional().catch(undefined),
@@ -80,19 +75,5 @@ export const Route = createFileRoute("/blocks/")({
 });
 
 function BlocksListRoute() {
-  const { page, limit, superblock, view, order, height, hash } =
-    Route.useSearch();
-  return (
-    <Suspense fallback={<LazyThemePageFallback />}>
-      <ClassicBlocksListPage
-        page={page}
-        limit={limit}
-        superblock={superblock}
-        view={view}
-        order={order}
-        height={height}
-        hash={hash}
-      />
-    </Suspense>
-  );
+  return <BlocksListPage {...Route.useSearch()} />;
 }

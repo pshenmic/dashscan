@@ -1,15 +1,10 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
 import { z } from "zod";
 import { masternodeQueryOptions } from "@/lib/api/masternodes";
 import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
-
-const ClassicMasternodeDetailPage = lazy(
-  () => import("@/themes/dash/pages/masternode-detail"),
-);
+import MasternodeDetailPage from "@/themes/dash/pages/masternode-detail";
 
 export const Route = createFileRoute("/masternodes/$hash")({
   search: {
@@ -42,9 +37,5 @@ export const Route = createFileRoute("/masternodes/$hash")({
 
 function MasternodeDetailRoute() {
   const { hash } = Route.useParams();
-  return (
-    <Suspense fallback={<LazyThemePageFallback />}>
-      <ClassicMasternodeDetailPage hash={hash} />
-    </Suspense>
-  );
+  return <MasternodeDetailPage hash={hash} />;
 }

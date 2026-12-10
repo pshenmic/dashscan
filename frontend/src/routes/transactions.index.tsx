@@ -1,5 +1,4 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
 import { z } from "zod";
 import { searchQueryOptions } from "@/lib/api/search";
 import {
@@ -10,11 +9,7 @@ import {
 import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
-
-const ClassicTransactionsListPage = lazy(
-  () => import("@/themes/dash/pages/transactions-list"),
-);
+import TransactionsListPage from "@/themes/dash/pages/transactions-list";
 
 const transactionsSearchSchema = paginationSearchSchema.extend({
   transaction_type: z.enum(TRANSACTION_TYPE_VALUES).optional().catch(undefined),
@@ -119,10 +114,5 @@ export const Route = createFileRoute("/transactions/")({
 });
 
 function TransactionsListRoute() {
-  const search = Route.useSearch();
-  return (
-    <Suspense fallback={<LazyThemePageFallback />}>
-      <ClassicTransactionsListPage {...search} />
-    </Suspense>
-  );
+  return <TransactionsListPage {...Route.useSearch()} />;
 }

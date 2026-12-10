@@ -1,13 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
 import { transactionQueryOptions } from "@/lib/api/transactions";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
-
-const ClassicTransactionDetailPage = lazy(
-  () => import("@/themes/dash/pages/transaction-detail"),
-);
+import TransactionDetailPage from "@/themes/dash/pages/transaction-detail";
 
 export const Route = createFileRoute("/transactions/$hash")({
   component: TransactionDetailRoute,
@@ -34,9 +29,5 @@ export const Route = createFileRoute("/transactions/$hash")({
 
 function TransactionDetailRoute() {
   const { hash } = Route.useParams();
-  return (
-    <Suspense fallback={<LazyThemePageFallback />}>
-      <ClassicTransactionDetailPage hash={hash} />
-    </Suspense>
-  );
+  return <TransactionDetailPage hash={hash} />;
 }
