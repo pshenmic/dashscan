@@ -68,7 +68,7 @@ export function ChartDateRange({
       className={cn(
         "flex min-w-0 max-w-full flex-wrap items-center gap-0.5",
         segmented &&
-          "flex-nowrap rounded-xl bg-secondary p-1 [&_button[aria-pressed=true]]:bg-card [&_button[aria-pressed=true]]:font-semibold [&_button[aria-pressed=true]]:text-accent",
+          "dash-heading-scrim flex-nowrap rounded-xl p-1 [&_button[aria-pressed=true]]:bg-card [&_button[aria-pressed=true]]:font-semibold [&_button[aria-pressed=true]]:text-accent",
       )}
     >
       <legend className="sr-only">Chart date range</legend>

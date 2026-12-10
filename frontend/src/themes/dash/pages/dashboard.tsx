@@ -95,7 +95,7 @@ export default function DashboardPage() {
           </button>
         </p>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="dash-stats-overview grid gap-4 lg:grid-cols-2">
         {metrics.map((metric) => (
           <HistoryPanel
             key={metric.title}

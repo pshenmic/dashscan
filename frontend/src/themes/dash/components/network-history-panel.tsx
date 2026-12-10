@@ -164,7 +164,7 @@ export function HistoryPanel({
   return (
     <article className="min-w-0 space-y-5 rounded-3xl dash-home-panel p-4 sm:p-5">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-base font-semibold leading-tight text-foreground">
+        <h2 className="dash-heading-scrim text-base font-semibold leading-tight text-foreground">
           <DaoHint description={metric.hint}>{title}</DaoHint>
         </h2>
         <div className="ml-auto flex flex-col items-end gap-x-4 gap-y-1 tabular-nums sm:flex-row sm:items-baseline">
@@ -173,7 +173,10 @@ export function HistoryPanel({
             const formatted = value == null ? "—" : format(value);
             const [amount, unit] = formatted.split(" ");
             return (
-              <span key={key} className="inline-flex items-baseline gap-2">
+              <span
+                key={key}
+                className="dash-heading-scrim inline-flex items-baseline gap-2"
+              >
                 {series.length > 1 && (
                   <span className="text-sm text-muted-foreground">
                     <span
