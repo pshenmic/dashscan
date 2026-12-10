@@ -63,7 +63,7 @@ export default function AddressDetailPage({
           Address updates are unavailable. Showing the last loaded data.
         </output>
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div className="dash-stats-overview grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <AddressOverview detail={detail} />
         <AddressBalanceChart
           key={`${network}:${address}`}
@@ -95,14 +95,14 @@ function AddressSkeleton() {
         <SkeletonBar className="h-[42px] w-40 sm:h-[60px] sm:w-56" />
         <SkeletonBar className="h-10 flex-1 sm:h-14" />
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div className="dash-stats-overview grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="grid min-w-0 gap-3">
-          <div className="rounded-3xl border border-border bg-card p-4 sm:p-5">
+          <div className="dash-home-panel rounded-3xl p-4 sm:p-5">
             <SkeletonBar className="h-6 w-24" />
             <SkeletonBar className="mt-1 h-9 w-64 max-w-full" />
-            <div className="mt-3 grid gap-2 border-t border-border pt-3">
-              <SkeletonBar className="h-5 w-full" />
-              <SkeletonBar className="h-5 w-full" />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <SkeletonBar className="h-8 w-40 max-w-full rounded-2xl" />
+              <SkeletonBar className="h-8 w-40 max-w-full rounded-2xl" />
             </div>
           </div>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -118,8 +118,11 @@ function AddressSkeleton() {
             ))}
           </div>
         </div>
-        <div className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-5 lg:self-center">
-          <SkeletonBar className="h-8 w-56 max-w-full" />
+        <div className="dash-home-panel space-y-4 rounded-3xl p-4 sm:p-5 lg:self-center">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <SkeletonBar className="h-6 w-24 rounded-full" />
+            <SkeletonBar className="h-7 w-32" />
+          </div>
           <SkeletonBar className="h-48 w-full" />
         </div>
       </div>

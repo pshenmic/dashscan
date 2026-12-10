@@ -10,7 +10,7 @@ export function AddressOverview({ detail }: { detail: ApiAddressDetail }) {
     <div className="grid min-w-0 gap-3">
       <section
         aria-label="Address balance"
-        className="min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-5"
+        className="dash-home-panel min-w-0 rounded-3xl p-4 sm:p-5"
       >
         <h2 className="text-xl font-extrabold">
           <InfoPopover label="Balance" trigger="Balance">
@@ -24,14 +24,14 @@ export function AddressOverview({ detail }: { detail: ApiAddressDetail }) {
             DASH
           </span>
         </p>
-        <dl className="mt-3 grid gap-2 border-t border-border pt-3">
+        <dl className="mt-3 flex flex-wrap gap-2">
           {[
             { label: "Received", value: detail.received },
             { label: "Sent", value: detail.sent },
           ].map(({ label, value }) => (
             <div
               key={label}
-              className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+              className="flex min-h-8 max-w-full flex-wrap items-baseline gap-x-2 rounded-2xl border border-border bg-card px-3 py-1"
             >
               <dt className="text-xs text-muted-foreground">
                 <InfoPopover label={label} trigger={label}>

@@ -51,17 +51,24 @@ export function AddressBalanceChart({
   return (
     <section
       aria-label="Balance history"
-      className="flex min-w-0 flex-col gap-4 rounded-3xl border border-border bg-card p-4 sm:p-5 lg:self-center"
+      className="dash-home-panel flex min-w-0 flex-col gap-4 rounded-3xl p-4 sm:p-5 lg:self-center"
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-xl font-extrabold">
-            <InfoPopover label="Balance history" trigger="Balance history">
-              Confirmed balance in DASH. Mempool changes are not included.
-            </InfoPopover>
-          </h2>
-        </div>
-        <ChartDateRange value={period} today={today} onChange={setPeriod} />
+        <h2 className="dash-heading-scrim text-xs font-medium text-muted-foreground">
+          <InfoPopover
+            label="Balance history"
+            trigger="Balance history"
+            triggerClassName="relative inline-flex min-h-7 items-center rounded-full border border-border bg-card px-3"
+          >
+            Confirmed balance in DASH. Mempool changes are not included.
+          </InfoPopover>
+        </h2>
+        <ChartDateRange
+          value={period}
+          today={today}
+          onChange={setPeriod}
+          segmented
+        />
       </div>
       <div className="flex min-h-48 items-center">
         {query.isPending ? (
