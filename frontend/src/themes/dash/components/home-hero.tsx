@@ -12,13 +12,14 @@ import { appStore } from "@/lib/store";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { HomeIcon } from "./home-icon";
 import SearchBar from "./search-bar";
+import { SkeletonBar } from "./skeleton";
 
 export function HomeHero() {
   const titleId = useId();
   const searchDescriptionId = useId();
   const network = useStore(appStore, (state) => state.network);
   const chain = useQuery(homeChainQueryOptions(network));
-  const { data: marketCap } = useQuery(
+  const { data: marketCap, isPending: marketPending } = useQuery(
     marketCapQueryOptions({ network, currency: "usd" }),
   );
   const { data: history } = useQuery(
@@ -87,15 +88,23 @@ export function HomeHero() {
               />
               {network === "mainnet" ? "Mainnet" : "Testnet"} · {status}
             </span>
-            <span className="inline-flex items-center gap-2 rounded-full bg-card px-2 py-1 shadow-card">
+            <span
+              aria-busy={marketPending}
+              className="inline-flex items-center gap-2 rounded-full bg-card px-2 py-1 shadow-card"
+            >
               <span className="text-muted-foreground">
                 {network === "testnet"
                   ? "Mainnet Market Cap (USD):"
                   : "Market Cap (USD):"}
               </span>{" "}
-              {marketCap?.usd !== undefined && Number.isFinite(marketCap.usd)
-                ? formatCompactUsdShort(marketCap.usd)
-                : "—"}
+              {marketCap?.usd !== undefined &&
+              Number.isFinite(marketCap.usd) ? (
+                formatCompactUsdShort(marketCap.usd)
+              ) : marketPending ? (
+                <SkeletonBar className="h-4 w-12" />
+              ) : (
+                "—"
+              )}
               {change !== undefined && Number.isFinite(change) && (
                 <span
                   className={change >= 0 ? "text-success" : "text-destructive"}

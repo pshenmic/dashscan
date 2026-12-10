@@ -14,6 +14,7 @@ import {
   sortedHistory,
 } from "@/themes/dash/lib/home-metrics";
 import { AreaChart } from "./area-chart";
+import { SkeletonBar } from "./skeleton";
 
 function chartDate(timestamp: number) {
   const date = timestamp * 1000;
@@ -60,9 +61,7 @@ export function HomeMarket() {
             Number.isFinite(query.data.usd) &&
             query.data.usd >= 0
               ? formatCompactUsdShort(query.data.usd)
-              : query.isPending
-                ? "…"
-                : "—";
+              : "—";
           return (
             <div
               key={label}
@@ -74,8 +73,13 @@ export function HomeMarket() {
               >
                 {label}
               </dt>
-              <dd className="shrink-0 text-base font-semibold tabular-nums text-foreground">
-                {query.isError ? (
+              <dd
+                aria-busy={query.isPending}
+                className="shrink-0 text-base font-semibold tabular-nums text-foreground"
+              >
+                {query.isPending ? (
+                  <SkeletonBar className="h-[1lh] w-12" />
+                ) : query.isError ? (
                   <button
                     type="button"
                     aria-label={`Retry ${label.toLowerCase()}`}
@@ -97,14 +101,19 @@ export function HomeMarket() {
           <h3 className="dash-body-compact text-muted-foreground">
             Dash Price (USD)
           </h3>
-          <p className="dash-metric text-foreground">
+          <p
+            aria-busy={price.isPending}
+            className="dash-metric text-foreground"
+          >
             {price.data?.usd != null &&
             Number.isFinite(price.data.usd) &&
-            price.data.usd >= 0
-              ? `$${metricNumber(price.data.usd)}`
-              : price.isPending
-                ? "…"
-                : "—"}
+            price.data.usd >= 0 ? (
+              `$${metricNumber(price.data.usd)}`
+            ) : price.isPending ? (
+              <SkeletonBar className="h-[1lh] w-20" />
+            ) : (
+              "—"
+            )}
           </p>
           <div className="flex flex-wrap items-center gap-1 text-xs">
             <span className="rounded-lg bg-secondary px-2 py-1 text-muted-foreground">
@@ -130,7 +139,10 @@ export function HomeMarket() {
           </div>
         </div>
         <div className="min-w-24 flex-1">
-          <div className="flex min-h-[62px] items-center">
+          <div
+            aria-busy={history.isPending}
+            className="flex min-h-[62px] items-center"
+          >
             {points.length > 1 ? (
               <AreaChart
                 key={network}
@@ -151,10 +163,8 @@ export function HomeMarket() {
                 formatYLabel={(value) => `$${metricNumber(value)}`}
                 minimumMax={0}
               />
-            ) : history.isFetching ? (
-              <output className="text-xs text-muted-foreground">
-                Loading chart…
-              </output>
+            ) : history.isPending ? (
+              <SkeletonBar className="h-[62px] w-full rounded-xl" />
             ) : (
               <button
                 type="button"

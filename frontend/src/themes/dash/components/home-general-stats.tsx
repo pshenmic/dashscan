@@ -18,6 +18,7 @@ import { metricNumber, supplyInDash } from "@/themes/dash/lib/home-metrics";
 import { ChainHistoryChart } from "./chain-history-chart";
 import { HomeMarket } from "./home-market";
 import { MissingApiData } from "./missing-api-data";
+import { SkeletonBar } from "./skeleton";
 
 function StatCard({
   label,
@@ -25,12 +26,14 @@ function StatCard({
   detail,
   children,
   className = "",
+  pending,
 }: {
   label: string;
   value: ReactNode;
   detail: ReactNode;
   children?: ReactNode;
   className?: string;
+  pending: boolean;
 }) {
   return (
     <div
@@ -41,7 +44,12 @@ function StatCard({
     >
       <div className="min-w-0 space-y-2">
         <h3 className="dash-body-compact text-muted-foreground">{label}</h3>
-        <p className="dash-metric break-words text-foreground">{value}</p>
+        <p
+          aria-busy={pending}
+          className="dash-metric break-words text-foreground"
+        >
+          {pending ? <SkeletonBar className="h-[1lh] w-24" /> : value}
+        </p>
         <div className="dash-label-small text-muted-foreground">{detail}</div>
       </div>
       {children}
@@ -136,6 +144,7 @@ export function HomeGeneralStats() {
         <HomeMarket />
         <StatCard
           label="Network Supply"
+          pending={networkSupply.isPending}
           value={
             supply === null ? (
               "—"
@@ -164,6 +173,7 @@ export function HomeGeneralStats() {
         />
         <StatCard
           label="Network Hashrate"
+          pending={chain.isPending}
           value={
             <span
               className="whitespace-nowrap text-base tabular-nums @[18rem]:text-2xl"
@@ -238,6 +248,7 @@ export function HomeGeneralStats() {
         </StatCard>
         <StatCard
           label="Pending Transactions"
+          pending={chain.isPending}
           value={
             <span title="Number of pending transactions currently indexed.">
               {metricNumber(stats?.mempoolSize, 0)}{" "}
@@ -252,6 +263,7 @@ export function HomeGeneralStats() {
         />
         <StatCard
           label="Current TPS"
+          pending={chain.isPending}
           value={
             <span title="Average transactions per second over the last 20 indexed blocks.">
               {metricNumber(stats?.transactionsPerSecond)}{" "}
