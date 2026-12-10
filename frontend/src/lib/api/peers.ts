@@ -62,7 +62,7 @@ interface FetchPeersInput extends PaginationParams {
   ip?: string;
 }
 
-async function getPeers(params: FetchPeersInput) {
+async function getPeers(params: FetchPeersInput, signal?: AbortSignal) {
   const url = new URL("/peers", getBaseUrl(params.network));
   if (params.page !== undefined)
     url.searchParams.set("page", String(params.page));
@@ -75,7 +75,7 @@ async function getPeers(params: FetchPeersInput) {
   if (params.userAgent) url.searchParams.set("user_agent", params.userAgent);
   if (params.ip) url.searchParams.set("ip", params.ip);
 
-  const response = await apiFetch(url);
+  const response = await apiFetch(url, { signal });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -133,8 +133,11 @@ export function decodeServices(services: number | null): {
   return { names, unknownBits };
 }
 
-async function getAllPeers(params: FetchAllPeersInput): Promise<ApiPeer[]> {
-  const snapshot = await getPeers({ ...params, order: "desc" });
+async function getAllPeers(
+  params: FetchAllPeersInput,
+  signal?: AbortSignal,
+): Promise<ApiPeer[]> {
+  const snapshot = await getPeers({ ...params, order: "desc" }, signal);
   if (snapshot.resultSet.length >= snapshot.pagination.total) {
     return snapshot.resultSet;
   }
@@ -143,13 +146,10 @@ async function getAllPeers(params: FetchAllPeersInput): Promise<ApiPeer[]> {
   let loaded = 0;
   let total: number | undefined;
   while (true) {
-    const response = await getPeers({
-      network: params.network,
-      available: params.available,
-      order: "desc",
-      page,
-      limit: 100,
-    });
+    const response = await getPeers(
+      { ...params, order: "desc", page, limit: 100 },
+      signal,
+    );
     total ??= response.pagination.total;
     if (response.pagination.page !== page) {
       throw new Error("Incomplete peer list returned by API");
@@ -185,7 +185,7 @@ export const fetchAllPeers = createServerFn({ method: "POST" })
 export function allPeersQueryOptions(params: FetchAllPeersInput) {
   return queryOptions({
     queryKey: ["peers-all", params.network, params.available],
-    queryFn: () => getAllPeers(params),
+    queryFn: ({ signal }) => getAllPeers(params, signal),
     staleTime: 5 * 60 * 1000,
   });
 }

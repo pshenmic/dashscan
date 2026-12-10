@@ -21,15 +21,15 @@ describe("route data loading", () => {
       blockDetailRoute,
       transactionsRoute,
       transactionDetailRoute,
-      masternodesRoute,
       masternodeDetailRoute,
       addressDetailRoute,
       addressesRoute,
       daoRoute,
       proposalDetailRoute,
-      peersRoute,
     ];
 
+    expect(masternodesRoute.options.loader).toBeUndefined();
+    expect(peersRoute.options.loader).toBeUndefined();
     for (const route of routes) {
       expect(route.options.loader).toBeTypeOf("function");
     }
