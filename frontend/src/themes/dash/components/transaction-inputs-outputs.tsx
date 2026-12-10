@@ -2,6 +2,7 @@ import { useLocation } from "@tanstack/react-router";
 import {
   type ColumnDef,
   getCoreRowModel,
+  getFacetedUniqueValues,
   getFilteredRowModel,
   useReactTable,
 } from "@tanstack/react-table";
@@ -15,6 +16,11 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { ApiTransaction } from "@/lib/api/types";
 import { metricDuffs } from "@/themes/dash/lib/home-metrics";
 import { transactionAmount } from "@/themes/dash/lib/transaction-detail";
@@ -38,6 +44,7 @@ const columns: ColumnDef<IoEntry>[] = [
     filterFn: "equals",
     header: ({ column }) => {
       const selected = column.getFilterValue() as IoEntry["type"] | undefined;
+      const counts = column.getFacetedUniqueValues();
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -61,25 +68,17 @@ const columns: ColumnDef<IoEntry>[] = [
                 All types
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="Input">
-                Inputs
+                Inputs ({counts.get("Input") ?? 0})
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="Output">
-                Outputs
+                Outputs ({counts.get("Output") ?? 0})
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       );
     },
-    cell: ({ row }) => (
-      <Badge
-        variant={
-          row.original.type === "Input" ? "soft-success" : "soft-destructive"
-        }
-      >
-        {row.original.type}
-      </Badge>
-    ),
+    cell: ({ row }) => <Badge variant="soft">{row.original.type}</Badge>,
   },
   { accessorKey: "index", header: "Index" },
   {
@@ -97,12 +96,21 @@ const columns: ColumnDef<IoEntry>[] = [
     header: "Related transaction",
     cell: ({ row: { original } }) => {
       const { linkedHash, linkedIndex, type } = original;
-      if (!linkedHash)
-        return type === "Input"
-          ? "—"
-          : original.fallback === "Unspendable output"
-            ? "OP_RETURN"
-            : "No recorded spend";
+      if (!linkedHash) {
+        if (type === "Input") return "—";
+        if (original.fallback === "OP_RETURN") return "Unspendable";
+        return (
+          <Tooltip>
+            <TooltipTrigger className="cursor-help rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+              No recorded spend
+            </TooltipTrigger>
+            <TooltipContent className="max-w-64">
+              The explorer has not indexed a transaction that spends this
+              output.
+            </TooltipContent>
+          </Tooltip>
+        );
+      }
       const Icon = type === "Input" ? ArrowDownLeft : ArrowUpRight;
       const relation =
         type === "Output"
@@ -115,10 +123,10 @@ const columns: ColumnDef<IoEntry>[] = [
           kind="transaction"
           value={linkedHash}
           prefix={
-            <Icon
-              aria-hidden="true"
-              className={`size-3.5 ${type === "Input" ? "text-success" : "text-destructive"}`}
-            />
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
+              <Icon aria-hidden="true" className="size-3.5" />
+              {type === "Input" ? "From" : "Spent by"}
+            </span>
           }
           fragment={linkedIndex != null ? `output-${linkedIndex}` : undefined}
           linkLabel={`${relation}: ${linkedHash}`}
@@ -164,7 +172,7 @@ export function TransactionInputsOutputs({
           amount: transactionAmount(output.value),
           linkedHash: output.spentTxId,
           fallback: output.scriptPubKeyASM?.startsWith("OP_RETURN")
-            ? "Unspendable output"
+            ? "OP_RETURN"
             : "Script output",
         }),
       ),
@@ -175,6 +183,7 @@ export function TransactionInputsOutputs({
     data: rows,
     columns,
     getCoreRowModel: getCoreRowModel(),
+    getFacetedUniqueValues: getFacetedUniqueValues(),
     getFilteredRowModel: getFilteredRowModel(),
     getRowId: (row) => `${row.type}-${row.index}`,
   });
