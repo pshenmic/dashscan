@@ -11,6 +11,7 @@ import {
   DataTable,
   listTableClassName,
 } from "@/themes/dash/components/data-table";
+import { FormattedAmount } from "@/themes/dash/components/formatted-amount";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
 import {
   metricBytes,
@@ -35,32 +36,8 @@ const columns: ColumnDef<ApiBlock>[] = [
       <Link
         to="/blocks/$hashOrHeight"
         params={{ hashOrHeight: row.original.hash }}
-        className="flex items-center gap-2 text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        className="rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <svg
-          viewBox="0 0 24 24"
-          width={24}
-          height={24}
-          aria-hidden="true"
-          className="size-6 shrink-0 text-brand"
-          fill="none"
-        >
-          <rect width="24" height="24" rx="12" className="fill-card" />
-          <rect
-            x="0.5"
-            y="0.5"
-            width="23"
-            height="23"
-            rx="11.5"
-            stroke="currentColor"
-            strokeOpacity="0.12"
-          />
-          <path
-            d="M12 17.5L7 14.5385V9.46154L12 6.5L17 9.46154V14.5385L12 17.5ZM17 9.46154L12 12.4231M7 9.46154L12 12.4231M12 12.4231V17.5"
-            strokeLinecap="round"
-            stroke="currentColor"
-          />
-        </svg>
         {metricNumber(row.original.height, 0)}
       </Link>
     ),
@@ -69,7 +46,7 @@ const columns: ColumnDef<ApiBlock>[] = [
     accessorKey: "hash",
     header: () => <BlockColumnSearch kind="hash" />,
     cell: ({ row }) => (
-      <IdentifierLink kind="block" value={row.original.hash} />
+      <IdentifierLink accent kind="block" value={row.original.hash} />
     ),
   },
   {
@@ -80,7 +57,9 @@ const columns: ColumnDef<ApiBlock>[] = [
   {
     accessorKey: "fees",
     header: "Fees (DASH)",
-    cell: ({ row }) => metricDuffs(row.original.fees),
+    cell: ({ row }) => (
+      <FormattedAmount emphasized value={metricDuffs(row.original.fees)} />
+    ),
   },
   {
     accessorKey: "size",
@@ -147,7 +126,6 @@ export function BlocksTable({
         skeletonWidths={[
           "w-24",
           "w-52",
-          "w-20",
           "w-10",
           "w-24",
           "w-16",
@@ -160,7 +138,7 @@ export function BlocksTable({
             ? "Indexed blocks, highest first"
             : "Indexed blocks, lowest first"
         }
-        className={`${listTableClassName} min-w-[960px] [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_[data-column=height]]:min-w-36 [&_[data-column=difficulty]]:min-w-44 [&_[data-column]:not([data-column=height]):not([data-column=hash])]:text-right`}
+        className={`${listTableClassName} min-w-[960px] [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_[data-column=difficulty]]:min-w-44 [&_[data-column]:not([data-column=height]):not([data-column=hash])]:text-right`}
       />
     </div>
   );

@@ -196,17 +196,9 @@ export function TransactionsListTable({
           <div className="flex items-center gap-2 max-sm:w-36">
             <div className="min-w-0 flex-1">
               <IdentifierLink
+                accent
                 kind="transaction"
                 value={row.original.hash}
-                prefix={
-                  <img
-                    src="/icons/home/transaction.svg"
-                    alt=""
-                    width={24}
-                    height={24}
-                    className="size-6 shrink-0"
-                  />
-                }
               />
             </div>
             <span className="flex size-6 shrink-0 items-center justify-center">
@@ -265,7 +257,7 @@ export function TransactionsListTable({
             <Link
               to="/blocks/$hashOrHeight"
               params={{ hashOrHeight: row.original.blockHash }}
-              className="text-brand hover:underline"
+              className="rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
               {metricNumber(row.original.blockHeight, 0)}
             </Link>
@@ -367,6 +359,7 @@ export function TransactionsListTable({
         ),
         cell: ({ row }) => (
           <FormattedAmount
+            emphasized
             value={transactionAmount(row.original.amount).replace(/ DASH$/, "")}
           />
         ),

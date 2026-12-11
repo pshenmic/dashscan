@@ -140,25 +140,34 @@ const columns: ColumnDef<IoEntry>[] = [
             ? `Previous output #${linkedIndex}`
             : "Previous transaction";
       return (
-        <IdentifierLink
-          kind="transaction"
-          value={linkedHash}
-          prefix={
-            <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
-              <Icon aria-hidden="true" className="size-3.5" />
-              {type === "Input" ? "From" : "Spent by"}
-            </span>
-          }
-          fragment={linkedIndex != null ? `output-${linkedIndex}` : undefined}
-          linkLabel={`${relation}: ${linkedHash}`}
-        />
+        <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-2">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
+            <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+            {type === "Input" ? "From" : "Spent by"}
+          </span>
+          <div className="min-w-0">
+            <IdentifierLink
+              accent
+              kind="transaction"
+              value={linkedHash}
+              fragment={
+                linkedIndex != null ? `output-${linkedIndex}` : undefined
+              }
+              linkLabel={`${relation}: ${linkedHash}`}
+            />
+          </div>
+        </div>
       );
     },
   },
   {
     accessorKey: "amount",
     header: "Amount (DASH)",
-    cell: ({ row }) => metricDuffs(row.original.amount),
+    cell: ({ row }) => (
+      <span className="font-semibold tabular-nums">
+        {metricDuffs(row.original.amount)}
+      </span>
+    ),
   },
 ];
 

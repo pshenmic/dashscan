@@ -87,6 +87,7 @@ function transactionColumns(
       ),
       cell: ({ row }) => (
         <IdentifierLink
+          accent
           kind="transaction"
           value={row.original.hash}
           viewedAddress={address}
@@ -129,7 +130,7 @@ function transactionColumns(
             >
               {value > 0 ? "+" : value < 0 ? "−" : ""}
             </span>
-            <FormattedAmount value={metricDuffs(Math.abs(value))} />
+            <FormattedAmount emphasized value={metricDuffs(Math.abs(value))} />
           </Link>
         );
       },

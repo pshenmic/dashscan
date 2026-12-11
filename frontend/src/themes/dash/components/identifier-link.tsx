@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
 
 export function IdentifierLink({
@@ -9,6 +10,7 @@ export function IdentifierLink({
   fragment,
   linkLabel,
   viewedAddress,
+  accent = false,
 }: {
   value: string;
   kind: "address" | "block" | "transaction" | "masternode";
@@ -16,6 +18,7 @@ export function IdentifierLink({
   fragment?: string;
   linkLabel?: string;
   viewedAddress?: string;
+  accent?: boolean;
 }) {
   const destination =
     kind === "address"
@@ -41,7 +44,10 @@ export function IdentifierLink({
         hash={fragment}
         title={linkLabel ?? value}
         aria-label={linkLabel}
-        className="dash-data-mono min-w-0 flex-1 truncate hover:text-accent focus-visible:outline-2 focus-visible:outline-ring"
+        className={cn(
+          "dash-data-mono min-w-0 flex-1 truncate hover:text-accent focus-visible:outline-2 focus-visible:outline-ring",
+          accent && "text-accent hover:underline",
+        )}
       >
         {value}
       </Link>

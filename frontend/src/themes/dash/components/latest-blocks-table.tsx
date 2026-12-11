@@ -14,15 +14,8 @@ const columns: ColumnDef<ApiBlock>[] = [
       <Link
         to="/blocks/$hashOrHeight"
         params={{ hashOrHeight: row.original.hash }}
-        className="flex items-center gap-2 whitespace-nowrap text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        className="whitespace-nowrap rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <img
-          src="/icons/home/block.svg"
-          alt=""
-          width={24}
-          height={24}
-          className="size-6 shrink-0 rounded-full bg-white dark:bg-secondary"
-        />
         {metricNumber(row.original.height, 0)}
       </Link>
     ),
@@ -31,7 +24,7 @@ const columns: ColumnDef<ApiBlock>[] = [
     accessorKey: "hash",
     header: "Block Hash",
     cell: ({ row }) => (
-      <IdentifierLink kind="block" value={row.original.hash} />
+      <IdentifierLink accent kind="block" value={row.original.hash} />
     ),
   },
   {
@@ -71,7 +64,7 @@ export function LatestBlocksTable({
       highlightedHashes={highlightedHashes}
       caption="Recently mined blocks, highest first"
       emptyMessage={error ? "Block data unavailable" : "No blocks found."}
-      className="[&_[data-column=height]]:min-w-36 [&_[data-column]:not([data-column=height]):not([data-column=hash])]:text-right"
+      className="[&_[data-column]:not([data-column=height]):not([data-column=hash])]:text-right"
     />
   );
 }

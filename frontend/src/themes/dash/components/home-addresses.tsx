@@ -153,6 +153,7 @@ function AddressTable({
             >
               <td data-grow className="px-3 py-[18px]">
                 <IdentifierLink
+                  accent
                   kind="address"
                   value={row.address}
                   prefix={

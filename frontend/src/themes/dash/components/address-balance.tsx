@@ -34,7 +34,7 @@ export function AddressBalance({
   usdPrice: number | null;
 }) {
   const value = transactionAmount(balance).replace(/ DASH$/, "");
-  const amount = <FormattedAmount value={value} />;
+  const amount = <FormattedAmount emphasized value={value} />;
   if (value === "—" || usdPrice == null) return amount;
   const usd = (Number(balance) / 100_000_000) * usdPrice;
   if (!Number.isFinite(usd)) return amount;

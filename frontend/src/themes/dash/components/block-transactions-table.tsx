@@ -21,6 +21,7 @@ import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { metricBytes, metricDuffs } from "@/themes/dash/lib/home-metrics";
 import { ColumnSearch } from "./column-search";
 import { DataTable } from "./data-table";
+import { FormattedAmount } from "./formatted-amount";
 import { IdentifierLink } from "./identifier-link";
 import { InfoPopover } from "./info-popover";
 import { LoadMore } from "./load-more";
@@ -39,7 +40,7 @@ const columns: ColumnDef<ApiTransaction>[] = [
       />
     ),
     cell: ({ row }) => (
-      <IdentifierLink kind="transaction" value={row.original.hash} />
+      <IdentifierLink accent kind="transaction" value={row.original.hash} />
     ),
   },
   {
@@ -64,7 +65,9 @@ const columns: ColumnDef<ApiTransaction>[] = [
         sender. This is not necessarily the amount sent to someone else.
       </InfoPopover>
     ),
-    cell: ({ row }) => metricDuffs(row.original.amount),
+    cell: ({ row }) => (
+      <FormattedAmount emphasized value={metricDuffs(row.original.amount)} />
+    ),
   },
 ];
 

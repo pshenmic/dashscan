@@ -22,19 +22,7 @@ const columns: ColumnDef<ApiTransaction>[] = [
     cell: ({ row: { original: transaction } }) => (
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <IdentifierLink
-            kind="transaction"
-            value={transaction.hash}
-            prefix={
-              <img
-                src="/icons/home/transaction.svg"
-                alt=""
-                width={24}
-                height={24}
-                className="size-6 shrink-0 rounded-full bg-white dark:bg-secondary"
-              />
-            }
-          />
+          <IdentifierLink accent kind="transaction" value={transaction.hash} />
         </div>
         <span className="flex size-6 shrink-0 items-center justify-center">
           {transaction.instantLock && (
@@ -74,6 +62,7 @@ const columns: ColumnDef<ApiTransaction>[] = [
     ),
     cell: ({ row }) => (
       <FormattedAmount
+        emphasized
         value={transactionAmount(row.original.amount).replace(/ DASH$/, "")}
       />
     ),
@@ -142,7 +131,7 @@ export function LatestTransactionsTable({
           emptyMessage={
             error ? "Transaction data unavailable" : "No transactions found."
           }
-          className="[&_th:first-child]:pl-11 [&_[data-column=amount]]:text-right [&_[data-column=timestamp]]:text-right"
+          className="[&_[data-column=amount]]:text-right [&_[data-column=timestamp]]:text-right"
         />
       </div>
     </div>
