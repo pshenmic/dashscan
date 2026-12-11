@@ -476,6 +476,12 @@ export interface ApiProposalVote {
 }
 
 export interface ApiProposalDetail extends ApiGovernanceObject {
+  payouts?: {
+    height: number;
+    timestamp: string;
+    amount: number;
+    txid: string;
+  }[];
   fundingResult: ApiVoteResult | null;
   deleteResult: ApiVoteResult | null;
   endorsedResult: ApiVoteResult | null;

@@ -20,6 +20,7 @@ import { DaoHint } from "@/themes/dash/components/dao-hint";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { ProposalMasternodeVotes } from "@/themes/dash/components/proposal-masternode-votes";
+import { ProposalPayoutTimeline } from "@/themes/dash/components/proposal-payout-timeline";
 import { ProposalVoteHistory } from "@/themes/dash/components/proposal-vote-history";
 
 const metadataBadge =
@@ -306,10 +307,15 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
             )}
             <section
               aria-label="Proposal timeline"
-              className="space-y-1.5 rounded-2xl bg-card px-3 py-2"
+              className="dash-heading-scrim w-full min-w-0 space-y-3 rounded-2xl p-4 sm:p-6"
             >
               <div className="flex items-start justify-between gap-2 text-sm">
-                <h2 className="font-medium">Proposal Timeline</h2>
+                <div>
+                  <h2 className="font-medium">Proposal Timeline</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Start: <strong>{date(start)}</strong>
+                  </p>
+                </div>
                 <div className="text-right">
                   {elapsed != null && end != null && (
                     <p className="font-semibold text-accent">
@@ -326,45 +332,19 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
                       )}
                     </p>
                   )}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    End: <strong>{date(end)}</strong>
+                  </p>
                 </div>
               </div>
-              {elapsed != null && (
-                <div className="mx-1">
-                  {active && (
-                    <div
-                      className="relative mb-1 w-24 -translate-x-1/2 text-center"
-                      style={{
-                        left: `clamp(3rem, ${elapsed * 100}%, calc(100% - 3rem))`,
-                      }}
-                    >
-                      <span className="rounded-full bg-action-subtle px-2 py-1 text-xs font-medium text-accent">
-                        {date(now * 1000)}
-                      </span>
-                    </div>
-                  )}
-                  <div
-                    aria-hidden="true"
-                    className="relative border-t-2 border-dashed border-brand/25"
-                  >
-                    <span
-                      className="absolute -top-0.5 left-0 h-0.5 bg-brand"
-                      style={{ width: `${elapsed * 100}%` }}
-                    />
-                    <span className="absolute -left-1 -top-1 size-1.5 rounded-full border-2 border-brand bg-card" />
-                    <span className="absolute -right-1 -top-1 size-1.5 rounded-full border-2 border-brand/40 bg-card" />
-                    {active && (
-                      <span
-                        className="absolute -top-1 size-1.5 -translate-x-1/2 rounded-full bg-brand ring-4 ring-brand/10"
-                        style={{ left: `${elapsed * 100}%` }}
-                      />
-                    )}
-                  </div>
-                </div>
+              {(elapsed != null || !!proposal.payouts?.length) && (
+                <ProposalPayoutTimeline
+                  payouts={proposal.payouts ?? []}
+                  start={start}
+                  end={end}
+                  now={now * 1000}
+                />
               )}
-              <div className="flex justify-between gap-2 text-xs text-muted-foreground">
-                <span>Start: {date(start)}</span>
-                <span className="text-right">End: {date(end)}</span>
-              </div>
             </section>
           </section>
           <ProposalVoteHistory
