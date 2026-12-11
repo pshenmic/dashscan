@@ -41,6 +41,8 @@ export function ChartDateRange({
   allSelected = false,
   onSelectAll,
   segmented = false,
+  className,
+  include24h = false,
 }: {
   value: ChartPeriod;
   today: number;
@@ -48,6 +50,8 @@ export function ChartDateRange({
   allSelected?: boolean;
   onSelectAll?: () => void;
   segmented?: boolean;
+  className?: string;
+  include24h?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DateRange>();
@@ -69,9 +73,21 @@ export function ChartDateRange({
         "flex min-w-0 max-w-full flex-wrap items-center gap-0.5",
         segmented &&
           "dash-heading-scrim flex-nowrap rounded-xl p-1 [&_button[aria-pressed=true]]:bg-card [&_button[aria-pressed=true]]:font-semibold [&_button[aria-pressed=true]]:text-accent",
+        className,
       )}
     >
       <legend className="sr-only">Chart date range</legend>
+      {include24h && (
+        <button
+          type="button"
+          aria-label="Last 24 hours"
+          aria-pressed={!allSelected && value.end == null && value.days === 1}
+          className={presetClass}
+          onClick={() => apply({ days: 1 })}
+        >
+          24H
+        </button>
+      )}
       {PRESETS.map((preset) => (
         <button
           key={preset}
