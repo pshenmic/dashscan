@@ -90,14 +90,6 @@ export default function TransactionDetailPage({
   const totals = transactionTotals(transaction);
   const normalLayout =
     txTypeNum(transaction.type) === 0 && !transaction.extraPayload;
-  const inputsOutputs = totals.monetary && (
-    <TransactionInputsOutputs
-      key={transaction.hash}
-      transaction={transaction}
-      coinbase={totals.coinbase}
-      viewedAddress={viewedAddress}
-    />
-  );
   const hasBlock =
     Number.isSafeInteger(transaction.blockHeight) &&
     transaction.blockHeight >= 0 &&
@@ -106,6 +98,13 @@ export default function TransactionDetailPage({
     transaction.instantLock === true ||
     (typeof transaction.instantLock === "string" &&
       transaction.instantLock.length > 0);
+  const payload = (
+    <ExtraPayloadCard
+      txType={transaction.type}
+      payload={transaction.extraPayload}
+      blockHeight={hasBlock ? transaction.blockHeight : undefined}
+    />
+  );
   const timestamp =
     transaction.timestamp && Number.isFinite(Date.parse(transaction.timestamp))
       ? transaction.timestamp
@@ -166,88 +165,91 @@ export default function TransactionDetailPage({
       )}
       <div
         className={
-          normalLayout
+          totals.monetary
             ? "grid items-start gap-4 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
             : transaction.extraPayload
               ? "grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
               : "max-w-lg"
         }
       >
-        <section
+        <div
           className={cn(
-            "min-w-0 rounded-3xl bg-card p-4 sm:p-6",
+            "grid min-w-0 gap-4",
             normalLayout && "xl:top-22 xl:[@media(min-height:40rem)]:sticky",
           )}
         >
-          <h2 className="text-xl font-extrabold">Transaction details</h2>
-          <dl className="mt-2 divide-y divide-border text-sm">
-            <DetailRow label="Type">
-              <TransactionTypeBadge type={transaction.type} />
-            </DetailRow>
-            {transaction.coinjoin && (
-              <DetailRow label="Classification">CoinJoin</DetailRow>
-            )}
-            <DetailRow label="Block">
-              {hasBlock ? (
-                <BlockLink height={transaction.blockHeight} />
-              ) : confirmations === 0 ? (
-                "Unconfirmed"
-              ) : (
-                "—"
+          <section className="min-w-0 rounded-3xl bg-card p-4 sm:p-6">
+            <h2 className="text-xl font-extrabold">Transaction details</h2>
+            <dl className="mt-2 divide-y divide-border text-sm">
+              <DetailRow label="Type">
+                <TransactionTypeBadge type={transaction.type} />
+              </DetailRow>
+              {transaction.coinjoin && (
+                <DetailRow label="Classification">CoinJoin</DetailRow>
               )}
-            </DetailRow>
-            <DetailRow label="Confirmations">
-              {hasConfirmations ? metricNumber(confirmations, 0) : "—"}
-            </DetailRow>
-            {hasBlock && (
-              <DetailRow label="ChainLock">
-                {transaction.chainLocked === true
-                  ? "Locked"
-                  : transaction.chainLocked === false
-                    ? "Not locked"
-                    : "—"}
+              <DetailRow label="Block">
+                {hasBlock ? (
+                  <BlockLink height={transaction.blockHeight} />
+                ) : confirmations === 0 ? (
+                  "Unconfirmed"
+                ) : (
+                  "—"
+                )}
               </DetailRow>
-            )}
-            {totals.monetary && !totals.coinbase && (
-              <DetailRow label="InstantSend">
-                {instantLocked
-                  ? "Locked"
-                  : transaction.instantLock === false
-                    ? "Not locked"
-                    : "—"}
+              <DetailRow label="Confirmations">
+                {hasConfirmations ? metricNumber(confirmations, 0) : "—"}
               </DetailRow>
-            )}
-            {totals.monetary &&
-              !totals.coinbase &&
-              transaction.vIn?.length > 0 && (
-                <DetailRow label={<TransactionIoBadge type="Input" />}>
-                  <TransactionAmount value={totals.input} />
+              {hasBlock && (
+                <DetailRow label="ChainLock">
+                  {transaction.chainLocked === true
+                    ? "Locked"
+                    : transaction.chainLocked === false
+                      ? "Not locked"
+                      : "—"}
                 </DetailRow>
               )}
-            {totals.monetary && (
-              <DetailRow label={<TransactionIoBadge type="Output" />}>
-                <TransactionAmount value={totals.output} />
-              </DetailRow>
-            )}
-            {totals.feeApplicable && (
-              <DetailRow label="Fee">
-                <TransactionAmount value={totals.fee} />
-              </DetailRow>
-            )}
-            <DetailRow label="Size">{size}</DetailRow>
-          </dl>
-        </section>
-        {normalLayout ? (
-          inputsOutputs
-        ) : (
-          <ExtraPayloadCard
-            txType={transaction.type}
-            payload={transaction.extraPayload}
-            blockHeight={hasBlock ? transaction.blockHeight : undefined}
+              {totals.monetary && !totals.coinbase && (
+                <DetailRow label="InstantSend">
+                  {instantLocked
+                    ? "Locked"
+                    : transaction.instantLock === false
+                      ? "Not locked"
+                      : "—"}
+                </DetailRow>
+              )}
+              {totals.monetary &&
+                !totals.coinbase &&
+                transaction.vIn?.length > 0 && (
+                  <DetailRow label={<TransactionIoBadge type="Input" />}>
+                    <TransactionAmount value={totals.input} />
+                  </DetailRow>
+                )}
+              {totals.monetary && (
+                <DetailRow label={<TransactionIoBadge type="Output" />}>
+                  <TransactionAmount value={totals.output} />
+                </DetailRow>
+              )}
+              {totals.feeApplicable && (
+                <DetailRow label="Fee">
+                  <TransactionAmount value={totals.fee} />
+                </DetailRow>
+              )}
+              <DetailRow label="Size">{size}</DetailRow>
+            </dl>
+          </section>
+          {totals.monetary && payload}
+        </div>
+        {totals.monetary ? (
+          <TransactionInputsOutputs
+            key={transaction.hash}
+            transaction={transaction}
+            coinbase={totals.coinbase}
+            viewedAddress={viewedAddress}
           />
+        ) : (
+          payload
         )}
       </div>
-      {!normalLayout && inputsOutputs}
     </main>
   );
 }

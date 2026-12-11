@@ -15,6 +15,7 @@ import type {
 } from "@/lib/api/types";
 import { formatNumber, txTypeNum } from "@/lib/format";
 import { CopyButton } from "@/themes/dash/components/copy-button";
+import { InfoPopover } from "@/themes/dash/components/info-popover";
 import { TransactionAmount } from "@/themes/dash/components/transaction-amount";
 import { metricDuffs } from "@/themes/dash/lib/home-metrics";
 import { transactionAmount } from "@/themes/dash/lib/transaction-detail";
@@ -48,7 +49,7 @@ const payloadTitles: Record<number, string> = {
   2: "Service update",
   3: "Registrar update",
   4: "Operator revocation",
-  5: "Coinbase commitments",
+  5: "Coinbase payload",
   6: "Quorum commitment",
   7: "Hard fork signal",
   8: "DASH locked for Platform",
@@ -60,14 +61,18 @@ const payloadTitles: Record<number, string> = {
 
 function PayloadCard({
   title,
+  hideTitle = false,
   children,
 }: {
   title: string;
+  hideTitle?: boolean;
   children: ReactNode;
 }) {
   return (
     <Card className="min-w-0 gap-3 rounded-3xl p-4 sm:p-6">
-      <h2 className="text-xl font-extrabold">{title}</h2>
+      <h2 className={hideTitle ? "sr-only" : "text-xl font-extrabold"}>
+        {title}
+      </h2>
       {children}
     </Card>
   );
@@ -459,76 +464,75 @@ function CoinbasePayload({
       ? p.height - diff - 1
       : null;
   return (
-    <PayloadCard title={payloadTitles[5]}>
-      <div
-        className={
-          hasSignature
-            ? "grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-            : undefined
-        }
-      >
-        <div className="min-w-0 space-y-4">
-          {p.creditPoolBalance != null && (
-            <section className="min-w-0 space-y-2">
-              <h3 className="text-sm font-semibold">Credit pool balance</h3>
-              <p
-                className="whitespace-nowrap text-2xl font-bold tabular-nums"
-                title={`${metricDuffs(p.creditPoolBalance)} DASH`}
-              >
-                {metricDuffs(p.creditPoolBalance, 2)}{" "}
-                <span className="text-xs font-medium text-muted-foreground">
-                  DASH
-                </span>
-              </p>
+    <PayloadCard title={payloadTitles[5]} hideTitle>
+      {p.creditPoolBalance != null && (
+        <dl className="flex items-baseline justify-between gap-3 text-sm">
+          <dt className="font-semibold">
+            <InfoPopover label="Pool: Platform credit pool" trigger="Pool">
+              Total DASH in the Platform credit pool at this block, not a
+              payment from this transaction.
+            </InfoPopover>
+          </dt>
+          <dd
+            className="whitespace-nowrap text-right font-medium tabular-nums"
+            title={`${metricDuffs(p.creditPoolBalance)} DASH`}
+          >
+            {metricDuffs(p.creditPoolBalance, 2)}{" "}
+            <span className="text-xs text-muted-foreground">DASH</span>
+          </dd>
+        </dl>
+      )}
+      <div className="@container">
+        <div
+          className={
+            hasSignature
+              ? "grid items-start gap-5 @lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+              : undefined
+          }
+        >
+          <div className="min-w-0 space-y-4">
+            <dl aria-label="Merkle roots" className="grid min-w-0 gap-3">
+              {[
+                ["Masternode list root", p.merkleRootMNList],
+                ["Quorum root", p.merkleRootQuorums],
+                ["Asset unlock root", p.merkleRootAssetUnlocks],
+              ].map(
+                ([label, value]) =>
+                  value != null && (
+                    <div key={label} className="grid min-w-0 gap-1">
+                      <dt className="text-sm font-semibold">{label}</dt>
+                      <dd className="flex min-w-0 text-xs">
+                        <HexValue value={value} />
+                      </dd>
+                    </div>
+                  ),
+              )}
+            </dl>
+          </div>
+          {hasSignature && p.bestCLSignature && (
+            <section className="grid min-w-0 gap-1">
+              <h3 className="text-sm font-semibold">
+                ChainLock
+                {signedHeight != null && (
+                  <>
+                    {" "}
+                    for{" "}
+                    <Link
+                      to="/blocks/$hashOrHeight"
+                      params={{ hashOrHeight: String(signedHeight) }}
+                      className="text-accent hover:underline"
+                    >
+                      #{formatNumber(signedHeight)}
+                    </Link>
+                  </>
+                )}
+              </h3>
+              <div className="flex min-w-0 text-xs">
+                <HexValue value={p.bestCLSignature} />
+              </div>
             </section>
           )}
-          <dl
-            aria-label="Merkle roots"
-            className="grid gap-x-3 gap-y-2 sm:grid-cols-[max-content_minmax(0,1fr)]"
-          >
-            {[
-              ["Masternode list", p.merkleRootMNList],
-              ["Quorums", p.merkleRootQuorums],
-              ["Asset unlocks", p.merkleRootAssetUnlocks],
-            ].map(
-              ([label, value]) =>
-                value != null && (
-                  <div
-                    key={label}
-                    className="grid min-w-0 gap-y-0.5 sm:col-span-2 sm:grid-cols-subgrid sm:items-center"
-                  >
-                    <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd className="flex min-w-0 justify-end text-xs">
-                      <HexValue value={value} />
-                    </dd>
-                  </div>
-                ),
-            )}
-          </dl>
         </div>
-        {hasSignature && p.bestCLSignature && (
-          <section className="grid min-w-0 gap-1">
-            <h3 className="text-sm font-semibold">
-              ChainLock
-              {signedHeight != null && (
-                <>
-                  {" "}
-                  for{" "}
-                  <Link
-                    to="/blocks/$hashOrHeight"
-                    params={{ hashOrHeight: String(signedHeight) }}
-                    className="text-accent hover:underline"
-                  >
-                    #{formatNumber(signedHeight)}
-                  </Link>
-                </>
-              )}
-            </h3>
-            <div className="min-w-0 text-xs">
-              <HexValue value={p.bestCLSignature} />
-            </div>
-          </section>
-        )}
       </div>
       {(p.height !== blockHeight || (signedHeight == null && diff != null)) && (
         <div className="flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">
