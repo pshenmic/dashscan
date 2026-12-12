@@ -13,7 +13,7 @@ export function IdentifierLink({
   accent = false,
 }: {
   value: string;
-  kind: "address" | "block" | "transaction" | "masternode";
+  kind: "address" | "block" | "transaction" | "masternode" | "proposal";
   prefix?: ReactNode;
   fragment?: string;
   linkLabel?: string;
@@ -30,11 +30,13 @@ export function IdentifierLink({
           }
         : kind === "masternode"
           ? { to: "/masternodes/$hash" as const, params: { hash: value } }
-          : {
-              to: "/transactions/$hash" as const,
-              params: { hash: value },
-              search: viewedAddress ? { address: viewedAddress } : {},
-            };
+          : kind === "proposal"
+            ? { to: "/dao/$hash" as const, params: { hash: value } }
+            : {
+                to: "/transactions/$hash" as const,
+                params: { hash: value },
+                search: viewedAddress ? { address: viewedAddress } : {},
+              };
 
   return (
     <div className="flex w-0 min-w-full items-center gap-2">

@@ -215,20 +215,20 @@ function proposalColumns(
     },
     {
       id: "name",
-      accessorFn: (row) => row.name || row.hash || undefined,
+      accessorFn: (row) => row.name || undefined,
       sortingFn: "alphanumeric",
       sortDescFirst: false,
       sortUndefined: "last",
       header: ({ column }) => <SortHeader column={column} label="Proposal" />,
       cell: ({ row: { original } }) =>
-        original.hash ? (
+        original.hash && original.name ? (
           <Link
             to="/dao/$hash"
             params={{ hash: original.hash }}
-            title={original.name || original.hash}
+            title={original.name}
             className="block max-w-64 truncate font-semibold text-accent hover:underline"
           >
-            {original.name || original.hash}
+            {original.name}
           </Link>
         ) : (
           <span
@@ -240,15 +240,11 @@ function proposalColumns(
         ),
     },
     {
-      accessorKey: "paymentAddress",
-      header: () => (
-        <span className={headerLayout} title="Payment address">
-          Payment<span className="sr-only"> address</span>
-        </span>
-      ),
+      accessorKey: "hash",
+      header: () => <span className={headerLayout}>Hash</span>,
       cell: ({ row: { original } }) =>
-        original.paymentAddress ? (
-          <IdentifierLink kind="address" value={original.paymentAddress} />
+        original.hash ? (
+          <IdentifierLink kind="proposal" value={original.hash} />
         ) : (
           "—"
         ),
@@ -421,7 +417,7 @@ export function ProposalsSection({
           }
           externalSearch={search}
           caption="Governance proposals and funding votes"
-          growColumn="paymentAddress"
+          growColumn="hash"
           rows={filtered}
           columns={columns}
           skeletonWidths={columns.map((_, index) =>
