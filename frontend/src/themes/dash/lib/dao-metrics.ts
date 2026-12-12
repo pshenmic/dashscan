@@ -6,7 +6,7 @@ import type {
 } from "@/lib/api/types";
 import { DUFFS_PER_DASH } from "@/lib/format";
 
-export function forecastOutsideBudget(
+export function forecastFunding(
   proposals: ApiGovernanceObject[],
   budget: ApiGovernanceBudget | undefined,
   nextTime: number,
@@ -16,7 +16,6 @@ export function forecastOutsideBudget(
     budget.requiredVotes == null ||
     budget.enoughVotesAndFundsCount == null ||
     budget.enoughVotesAndFundsTotal == null ||
-    budget.enoughVotesCount <= budget.enoughVotesAndFundsCount ||
     !Number.isFinite(nextTime)
   )
     return;
@@ -24,6 +23,7 @@ export function forecastOutsideBudget(
   const candidates = proposals
     .filter(
       (proposal) =>
+        proposal.objectType === "Proposal" &&
         proposal.startEpoch != null &&
         proposal.startEpoch * 1000 <= nextTime &&
         proposal.endEpoch != null &&
@@ -39,7 +39,8 @@ export function forecastOutsideBudget(
 
   const limit = Math.round(budget.totalBudget * DUFFS_PER_DASH);
   let allocated = 0;
-  const skipped: string[] = [];
+  const funding = new Map<string, boolean>();
+  let funded = 0;
   for (const [index, proposal] of candidates.entries()) {
     if (
       !proposal.hash ||
@@ -48,22 +49,58 @@ export function forecastOutsideBudget(
     )
       return;
     const amount = Math.round(proposal.paymentAmount * DUFFS_PER_DASH);
-    if (allocated + amount <= limit) allocated += amount;
-    else {
+    const fits = allocated + amount <= limit;
+    if (fits) {
+      allocated += amount;
+      funded++;
+    } else {
       if (
         candidates[index - 1]?.absoluteYesCount === proposal.absoluteYesCount ||
         candidates[index + 1]?.absoluteYesCount === proposal.absoluteYesCount
       )
         return;
-      skipped.push(proposal.hash);
     }
+    funding.set(proposal.hash, fits);
   }
   if (
     allocated ===
       Math.round(budget.enoughVotesAndFundsTotal * DUFFS_PER_DASH) &&
-    candidates.length - skipped.length === budget.enoughVotesAndFundsCount
+    funded === budget.enoughVotesAndFundsCount
   )
-    return skipped;
+    return funding;
+}
+
+export function nextPayoutTime(latest?: ApiBlock, previous?: ApiBlock) {
+  const last = Date.parse(latest?.timestamp ?? "");
+  const prior = Date.parse(previous?.timestamp ?? "");
+  return last > prior ? last + (last - prior) : Number.NaN;
+}
+
+export function projectedFunding(
+  proposal: ApiGovernanceObject,
+  nextTime: number,
+  budget: ApiGovernanceBudget | undefined,
+  ranking: ApiGovernanceObject[] | undefined,
+) {
+  if (
+    !Number.isFinite(nextTime) ||
+    proposal.startEpoch == null ||
+    proposal.endEpoch == null
+  )
+    return null;
+  if (
+    nextTime < proposal.startEpoch * 1000 ||
+    nextTime >= proposal.endEpoch * 1000
+  )
+    return false;
+  if (
+    budget?.requiredVotes != null &&
+    proposal.absoluteYesCount != null &&
+    proposal.absoluteYesCount < budget.requiredVotes
+  )
+    return false;
+  if (!ranking || !proposal.hash) return null;
+  return forecastFunding(ranking, budget, nextTime)?.get(proposal.hash) ?? null;
 }
 
 export function activeProposals(

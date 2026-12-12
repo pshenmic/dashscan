@@ -24,7 +24,7 @@ import { BlockAge } from "@/themes/dash/components/block-age";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { SkeletonBar } from "@/themes/dash/components/skeleton";
 import { TableRefresh } from "@/themes/dash/components/table-refresh";
-import { forecastOutsideBudget } from "@/themes/dash/lib/dao-metrics";
+import { forecastFunding, nextPayoutTime } from "@/themes/dash/lib/dao-metrics";
 import { ProposalsSection, useListedProposals } from "./proposals";
 
 const estimateDateOptions = {
@@ -128,7 +128,6 @@ export default function BudgetPage() {
       .filter((block) => start != null && block.height < start)
       .slice(0, 5) ?? [];
   const previousBlock = pastBlocks[0];
-  const previous = previousBlock?.height;
   const historyPending =
     chain.isPending || (start != null && history.isPending);
   const pastRewards = useQueries({
@@ -152,19 +151,9 @@ export default function BudgetPage() {
     ...(start != null ? [history, lastReward] : []),
     ...pastRewards,
   ];
-  const lastTime = Date.parse(lastBlock?.timestamp ?? "");
-  const previousTime = Date.parse(previousBlock?.timestamp ?? "");
-  const nextTime =
-    end != null &&
-    start != null &&
-    previous != null &&
-    end > start &&
-    lastTime > previousTime
-      ? lastTime +
-        ((lastTime - previousTime) * (end - start)) / (start - previous)
-      : Number.NaN;
-  const outsideBudgetProposalHashes = useMemo(
-    () => forecastOutsideBudget(proposals.rows, data, nextTime),
+  const nextTime = nextPayoutTime(lastBlock, previousBlock);
+  const funding = useMemo(
+    () => forecastFunding(proposals.rows, data, nextTime),
     [proposals.rows, data, nextTime],
   );
   return (
@@ -227,7 +216,7 @@ export default function BudgetPage() {
                   data.totalBudget != null &&
                   data.totalRequested > data.totalBudget
                     ? `Over budget by ${funds(data.totalRequested - data.totalBudget)}.`
-                    : "Requested this cycle, not approved."}
+                    : "Total requested this cycle."}
                 </TooltipContent>
               </Tooltip>
               <Tooltip>
@@ -503,7 +492,7 @@ export default function BudgetPage() {
         }
         search={search}
         threshold={data?.requiredVotes}
-        outsideBudgetProposalHashes={outsideBudgetProposalHashes}
+        funding={funding}
       />
     </main>
   );

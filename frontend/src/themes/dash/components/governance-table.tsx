@@ -28,6 +28,7 @@ export function GovernanceTable<Row>({
   externalSearch,
   filterKey,
   initialSorting = [],
+  skeletonWidths = columns.map(() => "w-16"),
 }: {
   rows: Row[];
   columns: ColumnDef<Row>[];
@@ -42,6 +43,7 @@ export function GovernanceTable<Row>({
   externalSearch?: string;
   filterKey?: string | null;
   initialSorting?: SortingState;
+  skeletonWidths?: string[];
 }) {
   const [mode, setMode] = useTableViewMode(storageKey);
   const [localSearch, setSearch] = useState("");
@@ -123,7 +125,7 @@ export function GovernanceTable<Row>({
           growColumn={growColumn}
           isFetching={busy}
           isEmpty={!rows.length}
-          skeletonWidths={columns.map(() => "w-16")}
+          skeletonWidths={skeletonWidths}
           emptyMessage={
             search && rows.length ? "No matching results." : emptyMessage
           }

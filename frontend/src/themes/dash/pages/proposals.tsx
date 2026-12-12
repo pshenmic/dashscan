@@ -27,6 +27,7 @@ import type { ApiGovernanceObject } from "@/lib/api/types";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { proposalsAnchor } from "@/lib/governance";
 import { appStore } from "@/lib/store";
+import { DAY_MS } from "@/lib/time";
 import { BlockAge } from "@/themes/dash/components/block-age";
 import { DaoHint } from "@/themes/dash/components/dao-hint";
 import { GovernanceTable } from "@/themes/dash/components/governance-table";
@@ -53,6 +54,8 @@ function paymentPeriod(
 
 type ListedProposal = ApiGovernanceObject & {
   period: ReturnType<typeof paymentPeriod>;
+  daysUntilStart: number | null;
+  rank: number | undefined;
 };
 const headerLayout =
   "inline-flex min-h-6 items-center gap-1 whitespace-nowrap align-middle text-sm font-semibold text-foreground";
@@ -63,10 +66,12 @@ function SortHeader({
   column,
   label,
   hint,
+  compact = false,
 }: {
   column: Column<ListedProposal>;
   label: string;
   hint?: string;
+  compact?: boolean;
 }) {
   const order = column.getIsSorted();
   const Icon =
@@ -82,12 +87,20 @@ function SortHeader({
       }
       className={`${headerLayout} group rounded-md focus-visible:outline-2 focus-visible:outline-ring`}
     >
-      <span>{label}</span>
-      <span
-        className={`inline-flex size-6 items-center justify-center rounded-md group-hover:bg-action-subtle group-hover:text-accent ${order ? "text-accent" : "text-muted-foreground"}`}
-      >
-        <Icon className="size-3" aria-hidden="true" />
-      </span>
+      {compact ? (
+        <span aria-hidden="true" className="grid size-6 place-items-center">
+          {order ? <Icon className="size-3" /> : "#"}
+        </span>
+      ) : (
+        <>
+          <span>{label}</span>
+          <span
+            className={`inline-flex size-6 items-center justify-center rounded-md group-hover:bg-action-subtle group-hover:text-accent ${order ? "text-accent" : "text-muted-foreground"}`}
+          >
+            <Icon className="size-3" aria-hidden="true" />
+          </span>
+        </>
+      )}
     </button>
   );
   return hint ? (
@@ -105,7 +118,7 @@ function PeriodHeader() {
 }
 function proposalColumns(
   threshold: number | null | undefined,
-  outsideBudgetProposalHashes?: string[],
+  funding?: Map<string, boolean>,
 ): ColumnDef<ListedProposal>[] {
   const voteColumns: ColumnDef<ListedProposal>[] = (
     [
@@ -117,12 +130,12 @@ function proposalColumns(
       [
         "yesCount",
         "Yes",
-        "Votes for funding. Regular masternodes count once; evonodes count four times.",
+        "Weighted votes for funding: masternode 1, evonode 4.",
       ],
       [
         "noCount",
         "No",
-        "Votes against funding. Regular masternodes count once; evonodes count four times.",
+        "Weighted votes against funding: masternode 1, evonode 4.",
       ],
       [
         "abstainCount",
@@ -150,8 +163,7 @@ function proposalColumns(
             enoughVotes={row.original.enoughVotes}
             threshold={threshold}
             outsideBudget={
-              !!row.original.hash &&
-              outsideBudgetProposalHashes?.includes(row.original.hash)
+              !!row.original.hash && funding?.get(row.original.hash) === false
             }
           />
         );
@@ -161,35 +173,42 @@ function proposalColumns(
   }));
   return [
     {
+      accessorKey: "rank",
+      sortUndefined: "last",
+      sortDescFirst: false,
+      sortingFn: "basic",
+      header: ({ column }) => (
+        <SortHeader
+          column={column}
+          label="Rank"
+          compact
+          hint="Rank by net yes across all listed proposals. Ties share a rank."
+        />
+      ),
+      cell: ({ row }) => (
+        <span className="tabular-nums">{row.original.rank ?? "—"}</span>
+      ),
+    },
+    {
       accessorKey: "period",
       header: PeriodHeader,
       cell: ({
         row: {
-          original: { period, startEpoch, endEpoch },
+          original: { period, startEpoch, endEpoch, daysUntilStart },
         },
       }) => {
         const boundary = period === "Upcoming" ? startEpoch : endEpoch;
         if (period === "Unknown" || boundary == null)
           return <span className={periodBadge(period)}>Unknown</span>;
-        const [label, hint] = {
-          Upcoming: [
-            "Starts",
-            "The payment period has not started. Funding is not guaranteed.",
-          ],
-          Active: [
-            "Ends",
-            "The payment period is active. This is not the voting deadline.",
-          ],
-          Ended: [
-            "Ended",
-            "The payment period has ended. This does not confirm a payout.",
-          ],
+        const hint = {
+          Upcoming: `Starts in ${daysUntilStart} ${daysUntilStart === 1 ? "day" : "days"}.`,
+          Active: "End of the active payment period.",
+          Ended: "End of the payment period.",
         }[period];
+        const date = calendarDate(boundary * 1000);
         return (
-          <DaoHint description={hint}>
-            <span className={periodBadge(period)}>
-              {label} {calendarDate(boundary * 1000)}
-            </span>
+          <DaoHint label={`${period}: ${date}`} description={hint}>
+            <span className={periodBadge(period)}>{date}</span>
           </DaoHint>
         );
       },
@@ -244,7 +263,7 @@ function proposalColumns(
         <SortHeader
           column={column}
           label="Requested"
-          hint="DASH requested per budget cycle, not a confirmed payout."
+          hint="DASH requested per budget cycle."
         />
       ),
       cell: ({ row }) =>
@@ -279,16 +298,32 @@ export function useListedProposals() {
     ...proposalsQueryOptions({ network, proposalType: "all" }),
     refetchInterval: 30_000,
   });
-  const rows = useMemo(
-    () =>
-      (query.data ?? [])
-        .filter((row) => row.objectType === "Proposal")
-        .map<ListedProposal>((row) => ({
-          ...row,
-          period: paymentPeriod(row, minute * 60),
-        })),
-    [query.data, minute],
-  );
+  const rows = useMemo(() => {
+    const proposals = (query.data ?? []).filter(
+      (row) => row.objectType === "Proposal",
+    );
+    const scores = proposals
+      .flatMap(({ absoluteYesCount }) =>
+        absoluteYesCount == null ? [] : [absoluteYesCount],
+      )
+      .sort((a, b) => b - a);
+    const ranks = new Map<number, number>();
+    scores.forEach((score, index) => {
+      if (!ranks.has(score)) ranks.set(score, index + 1);
+    });
+    return proposals.map<ListedProposal>((row) => ({
+      ...row,
+      rank:
+        row.absoluteYesCount == null
+          ? undefined
+          : ranks.get(row.absoluteYesCount),
+      period: paymentPeriod(row, minute * 60),
+      daysUntilStart:
+        row.startEpoch != null && row.startEpoch > minute * 60
+          ? Math.ceil((row.startEpoch * 1000 - minute * 60_000) / DAY_MS)
+          : null,
+    }));
+  }, [query.data, minute]);
   return { query, rows, network };
 }
 
@@ -298,13 +333,13 @@ export function ProposalsSection({
   network,
   search,
   threshold,
-  outsideBudgetProposalHashes,
+  funding,
   refresh,
 }: ReturnType<typeof useListedProposals> & {
   refresh: ReactNode;
   search: string;
   threshold: number | null | undefined;
-  outsideBudgetProposalHashes?: string[];
+  funding?: Map<string, boolean>;
 }) {
   const [period, setPeriod] = useState("all");
   const periods = useMemo(() => {
@@ -321,8 +356,8 @@ export function ProposalsSection({
     );
   }, [period, rows, search]);
   const columns = useMemo(
-    () => proposalColumns(threshold, outsideBudgetProposalHashes),
-    [threshold, outsideBudgetProposalHashes],
+    () => proposalColumns(threshold, funding),
+    [threshold, funding],
   );
   const periodHeader = (
     <Select value={period} onValueChange={setPeriod}>
@@ -366,7 +401,7 @@ export function ProposalsSection({
     <section
       id={proposalsAnchor}
       aria-label="Listed proposals"
-      className="min-w-0 scroll-mt-24 rounded-3xl bg-card p-4 sm:p-6 [&_thead_th]:py-2"
+      className="min-w-0 scroll-mt-24 rounded-3xl bg-card p-4 sm:p-6 [&_thead_th]:py-2 [&_[data-column=rank]]:px-1.5 [&_[data-column=rank]]:text-center"
     >
       <PeriodHeaderContext.Provider value={periodHeader}>
         <GovernanceTable
@@ -389,6 +424,9 @@ export function ProposalsSection({
           growColumn="paymentAddress"
           rows={filtered}
           columns={columns}
+          skeletonWidths={columns.map((_, index) =>
+            index === 0 ? "w-3" : "w-16",
+          )}
           searchLabel="Name, hash or address"
           searchText={searchText}
           busy={query.isPending}
