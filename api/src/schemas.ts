@@ -52,6 +52,18 @@ const schemas = [
     },
   },
   {
+    $id: 'transactionHex',
+    type: 'object',
+    required: ['hex'],
+    properties: {
+      hex: {
+        type: 'string',
+        minLength: 20,
+        pattern: '^[0-9a-fA-F]+$',
+      },
+    },
+  },
+  {
     $id: 'addressCsv',
     type: ['string', 'null'],
     maxLength: 3599,

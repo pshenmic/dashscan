@@ -1,6 +1,7 @@
 import RpcClient from '@dashevo/dashd-rpc/promise';
 import ServiceNotAvailableError from './errors/ServiceNotAvailableError';
 import GovernanceVoteError from './errors/GovernanceVoteError';
+import TransactionBroadcastError from './errors/TransactionBroadcastError';
 
 export interface UtxoInfoRPC {
   height: number;
@@ -200,6 +201,17 @@ export class DashCoreRPC {
 
   async getTransactionByHash(hash: string, json: number = 1): Promise<TransactionRPC> {
     return this.callMethod('getRawTransaction', [hash, json]);
+  }
+
+  async sendRawTransaction(hex: string): Promise<string> {
+    return this.callMethod('sendRawTransaction', [hex], (e) => {
+      // Transport errors are Error instances; JSON-RPC rejections are plain objects.
+      if (e instanceof Error) {
+        return;
+      }
+
+      throw new TransactionBroadcastError(e.message);
+    });
   }
 
   async getMasternodes(): Promise<any> {

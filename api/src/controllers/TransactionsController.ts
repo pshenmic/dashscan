@@ -5,12 +5,15 @@ import {PaginatedQuery} from "./types";
 import {calculateInterval, iso8601duration} from "../utils";
 import Intervals from "../enums/Intervals";
 import {TransactionType} from "../enums/TransactionType";
+import {DashCoreRPC} from "../dashcoreRPC";
 
 export default class TransactionsController {
   private transactionsDAO: TransactionsDAO;
+  private dashCoreRPC: DashCoreRPC;
 
-  constructor(knex: Knex) {
+  constructor(knex: Knex, dashCoreRPC: DashCoreRPC) {
     this.transactionsDAO = new TransactionsDAO(knex);
+    this.dashCoreRPC = dashCoreRPC;
   }
 
   getTransactions = async (request: FastifyRequest<{ Querystring: PaginatedQuery }>, response: FastifyReply): Promise<void> => {
@@ -36,6 +39,12 @@ export default class TransactionsController {
     }
 
     return response.send(transaction);
+  };
+
+  broadcastTransaction = async (request: FastifyRequest<{ Body: { hex: string } }>, response: FastifyReply): Promise<void> => {
+    const txid = await this.dashCoreRPC.sendRawTransaction(request.body.hex);
+
+    return response.send({txid});
   };
 
   getTransactionsByBlockHeight = async (request: FastifyRequest<{ Querystring: PaginatedQuery; Params: { height?: number } }>, response: FastifyReply): Promise<void> => {

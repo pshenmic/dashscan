@@ -14,6 +14,7 @@ import InvalidXpubError from './errors/InvalidXpubError';
 import InvalidCursorError from './errors/InvalidCursorError';
 import MarketDataUnavailableError from './errors/MarketDataUnavailableError';
 import GovernanceVoteError from './errors/GovernanceVoteError';
+import TransactionBroadcastError from './errors/TransactionBroadcastError';
 import BlocksController from './controllers/BlocksController';
 import TransactionsController from './controllers/TransactionsController';
 import AddressesController from './controllers/AddressesController';
@@ -40,7 +41,12 @@ function errorHandler(err: FastifyError, req: FastifyRequest, reply: FastifyRepl
     return;
   }
 
-  if (err instanceof InvalidXpubError || err instanceof InvalidCursorError || err instanceof GovernanceVoteError) {
+  if (
+    err instanceof InvalidXpubError ||
+    err instanceof InvalidCursorError ||
+    err instanceof GovernanceVoteError ||
+    err instanceof TransactionBroadcastError
+  ) {
     reply.status(400).send({ error: err.message });
     return;
   }
@@ -97,7 +103,7 @@ export const start = async (): Promise<FastifyInstance> => {
 
   const mainController = new MainController(dashcoreRPC, cache, knex);
   const blocksController = new BlocksController(knex, dashcoreRPC);
-  const transactionsController = new TransactionsController(knex);
+  const transactionsController = new TransactionsController(knex, dashcoreRPC);
   const addressesController = new AddressesController(knex, dashcoreRPC, cache);
   const masternodesController = new MasternodesController(knex, geoIPService);
   const marketController = new MarketController(marketService);

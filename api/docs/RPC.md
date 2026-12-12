@@ -703,6 +703,28 @@ confirmed one is reported.
 
 ---
 
+### POST /transaction/broadcast
+
+Broadcasts a signed raw transaction to the Dash network via Dash Core `sendrawtransaction`. The API never sees private keys: the transaction signature is the authorization. Core validates the transaction and its fee before relaying.
+
+**Body**
+
+| Field | Type   | Description                        |
+|-------|--------|------------------------------------|
+| `hex` | string | Signed raw transaction, hex-encoded |
+
+**Response `200`**
+
+```json
+{ "txid": "abcdef1234..." }
+```
+
+**Response `400`** — malformed body, or Core rejected the transaction (decode error, missing or already-spent inputs, mempool conflict, fee outside Core's accepted range, etc.).
+
+**Response `503`** — the API's Dash Core node is unavailable.
+
+---
+
 ### GET /transactions/height/:height
 
 Returns a paginated list of transactions for a specific block height.

@@ -84,6 +84,14 @@ export default function Routes({ fastify, mainController, blocksController, tran
       },
     },
     {
+      path: '/transaction/broadcast',
+      method: 'post',
+      handler: transactionsController.broadcastTransaction,
+      schema: {
+        body: { $ref: 'transactionHex#' },
+      },
+    },
+    {
       path: '/transactions/stats',
       method: 'get',
       handler: transactionsController.getTransactionStats,
