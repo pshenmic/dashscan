@@ -70,7 +70,7 @@ function PayloadCard({
   children: ReactNode;
 }) {
   return (
-    <Card className="min-w-0 gap-3 rounded-3xl p-4 sm:p-6">
+    <Card className="min-w-0 gap-2 rounded-3xl p-4 sm:p-6">
       <h2 className={hideTitle ? "sr-only" : "text-xl font-extrabold"}>
         {title}
       </h2>
@@ -206,14 +206,14 @@ function PayloadRow({
 }) {
   return (
     <div
-      className={`flex gap-3 py-2.5 ${
+      className={`flex gap-4 py-2 text-sm ${
         align === "start" ? "items-baseline" : "items-center"
       }`}
     >
-      <span className="max-w-[45%] shrink-0 text-xs text-muted-foreground">
+      <span className="max-w-[45%] shrink-0 text-muted-foreground">
         {label}
       </span>
-      <div className="flex min-w-0 flex-1 items-center justify-end text-right text-xs">
+      <div className="flex min-w-0 flex-1 items-center justify-end text-right font-medium tabular-nums">
         {children}
       </div>
     </div>
@@ -262,7 +262,7 @@ function HeightPill({ height }: { height: number | null | undefined }) {
       <Link
         to="/blocks/$hashOrHeight"
         params={{ hashOrHeight: String(height) }}
-        className="dash-data-mono text-accent hover:underline"
+        className="font-mono text-accent hover:underline"
       >
         #{formatNumber(height)}
       </Link>
@@ -605,9 +605,7 @@ function QcTxBody({ p }: { p: ApiQcTxPayload }) {
 function MnHfTxBody({ p }: { p: ApiMnHfTxPayload }) {
   return (
     <>
-      <PayloadRow label="Version">
-        <Bold>{p.version}</Bold>
-      </PayloadRow>
+      <PayloadRow label="Payload version">{p.version}</PayloadRow>
       <section className="mt-2 min-w-0">
         <h3 className="text-sm font-semibold">Signal</h3>
         <div className="divide-y divide-border">

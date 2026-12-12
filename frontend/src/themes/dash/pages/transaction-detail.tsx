@@ -139,23 +139,24 @@ export default function TransactionDetailPage({
             label={`Block timestamp: ${formatDateTime(timestamp)}`}
             trigger={
               <time dateTime={timestamp}>
-                {formatDateTime(timestamp, {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
+                <RelativeTime timestamp={timestamp} />
               </time>
             }
           >
-            {formatDateTime(timestamp, {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-              hourCycle: "h23",
-              timeZoneName: "short",
-            })}
-            {" · "}
-            <RelativeTime timestamp={timestamp} />
+            <span className="block text-center tabular-nums">
+              {new Date(timestamp).toLocaleDateString("en-GB", {
+                timeZone: "UTC",
+              })}
+            </span>
+            <span className="block text-center tabular-nums">
+              {formatDateTime(timestamp, {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hourCycle: "h23",
+                timeZoneName: "short",
+              })}
+            </span>
           </InfoPopover>
         )}
       </header>
@@ -209,15 +210,13 @@ export default function TransactionDetailPage({
                       : "—"}
                 </DetailRow>
               )}
-              {totals.monetary && !totals.coinbase && (
-                <DetailRow label="InstantSend">
-                  {instantLocked
-                    ? "Locked"
-                    : transaction.instantLock === false
-                      ? "Not locked"
-                      : "—"}
-                </DetailRow>
-              )}
+              {totals.monetary &&
+                !totals.coinbase &&
+                (instantLocked || transaction.instantLock === false) && (
+                  <DetailRow label="InstantSend">
+                    {instantLocked ? "Locked" : "Not locked"}
+                  </DetailRow>
+                )}
               {totals.monetary &&
                 !totals.coinbase &&
                 transaction.vIn?.length > 0 && (
