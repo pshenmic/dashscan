@@ -63,7 +63,7 @@ function ProposalName({
     proposal.enoughVotes == null
       ? "Vote threshold status unavailable"
       : proposal.enoughVotes
-        ? "Vote threshold reached; funding is not guaranteed"
+        ? "Vote threshold met"
         : "Vote threshold not reached";
   return (
     <div className="flex w-0 min-w-full items-center gap-2">
@@ -138,8 +138,7 @@ export function DaoLeaderboard({
             label="About the proposals leaderboard"
             trigger="Proposals Leaderboard"
           >
-            Active proposals ranked by net yes votes (yes minus no). Amounts are
-            requested payments per cycle, not confirmed payouts.
+            Active proposals ranked by net yes (Yes − No).
           </InfoPopover>
         </h3>
       </div>
@@ -190,11 +189,7 @@ export function DaoProposalsTable({
               label="About proposal statuses"
               trigger="Budget Proposals"
             >
-              Check marks indicate the vote threshold has been reached, not that
-              a payout has occurred. A dash means the threshold has not yet been
-              reached, not that the proposal was rejected. This list shows
-              active payment periods, not just proposals eligible for the next
-              superblock. Dates are shown in UTC.
+              Active proposals. A check mark means the vote threshold is met.
             </InfoPopover>
           }
         />
@@ -227,8 +222,8 @@ export function DaoProposalsTable({
                       <DaoHint
                         description={
                           label === "Requested"
-                            ? "Requested DASH payment per budget cycle, not a confirmed payout."
-                            : "Proposal expiry in UTC, not the voting deadline."
+                            ? "DASH requested per budget cycle."
+                            : "End of the payment period (UTC)."
                         }
                       >
                         {label === "Requested" ? "Requested (DASH)" : label}

@@ -160,7 +160,7 @@ function DaoTimingCards({
       <div className="relative isolate flex min-h-[132px] flex-wrap items-center justify-between gap-3 rounded-3xl dash-home-panel px-6 py-4">
         <div className="min-w-[170px] flex-1 space-y-2">
           <h3 className="dash-body-compact text-muted-foreground">
-            <DaoHint description="Estimated cutoff for the next funding cycle, supplied by the API. This is not the proposal expiry date. Timing may change as blocks are mined.">
+            <DaoHint description="Estimated voting cutoff for the next superblock.">
               Voting Deadline
             </DaoHint>
           </h3>
@@ -185,13 +185,13 @@ function DaoTimingCards({
         <DaoRing
           value={timing.votingProgress}
           estimated
-          label="Estimated voting window elapsed, not voter turnout. Calculated from the API deadline and estimated cycle start; timing is not a protocol guarantee."
+          label="Estimated share of the voting window elapsed."
         />
       </div>
       <div className="relative isolate flex min-h-[132px] flex-wrap items-center justify-between gap-3 rounded-3xl dash-home-panel px-6 py-4">
         <div className="min-w-[170px] flex-1 space-y-2">
           <h3 className="dash-body-compact text-muted-foreground">
-            <DaoHint description="Next treasury payout block. The countdown is an estimate, not a scheduled block time.">
+            <DaoHint description="Estimated time until the next treasury payout.">
               Next Superblock
             </DaoHint>
           </h3>
@@ -209,14 +209,14 @@ function DaoTimingCards({
         </div>
         <DaoRing
           value={timing.blockProgress}
-          label="Share of blocks mined in the current superblock cycle, not voter turnout."
+          label="Share of blocks mined in this superblock cycle."
         />
       </div>
       {showMissingDeadline && timing.votingDeadline == null && (
         <MissingApiData
           label="Unavailable"
           compact
-          description="This backend does not provide the voting deadline."
+          description="Voting deadline unavailable."
         />
       )}
     </>
@@ -263,9 +263,7 @@ export function DaoBudgetCards({
                 label="About the cycle budget"
                 trigger="Cycle Budget"
               >
-                The ring shows the share allocated to proposals with enough
-                votes and funding capacity. This is a projection, not a
-                confirmed payout.
+                Projected share of this cycle’s budget allocated to proposals.
               </InfoPopover>
             </h3>
           </div>
@@ -330,7 +328,7 @@ export function DaoBudgetCards({
             <MissingApiData
               label="Unavailable"
               compact
-              description="The backend does not provide a valid combined votes-and-funding allocation for this cycle."
+              description="Budget allocation unavailable for this cycle."
             />
           ) : null}
         </div>
@@ -346,7 +344,7 @@ export function DaoBudgetCards({
           icon="minimum-votes"
           decoration={Vote}
           label="Vote Threshold"
-          description="Required weighted Net Yes (Yes − No). Passing the threshold does not guarantee payment."
+          description="Required net yes (weighted Yes − No)."
           value={
             <>
               {metricNumber(currentBudget?.requiredVotes, 0)}{" "}
@@ -359,7 +357,7 @@ export function DaoBudgetCards({
               Net Yes
             </span>
             {currentBudget?.enoughVotesCount != null && (
-              <DaoHint description="Proposals in the next budget projection that currently meet the vote threshold. This does not guarantee funding.">
+              <DaoHint description="Proposals meeting the vote threshold for the next cycle.">
                 {metricNumber(currentBudget.enoughVotesCount, 0)} proposals
                 qualify
               </DaoHint>
@@ -370,7 +368,7 @@ export function DaoBudgetCards({
                 <MissingApiData
                   label="Unavailable"
                   compact
-                  description="The API does not expose the required vote threshold."
+                  description="Vote threshold unavailable."
                 />
               )}
           </div>
@@ -379,7 +377,7 @@ export function DaoBudgetCards({
           icon="proposals"
           decoration={Layers}
           label="Active Proposals"
-          description="Proposals with an active payment period. Not all are eligible for the next superblock."
+          description="Proposals with an active payment period."
           value={
             <>
               {proposalsPending && proposalStats.isPending
@@ -393,7 +391,7 @@ export function DaoBudgetCards({
           }
         >
           {currentBudget?.enoughVotesAndFundsCount != null && (
-            <DaoHint description="Proposals that currently meet the vote threshold and fit the next cycle’s budget. This is projected funding, not confirmed payouts.">
+            <DaoHint description="Proposals meeting the threshold within the next cycle’s budget.">
               Projected funding ·{" "}
               {metricNumber(currentBudget.enoughVotesAndFundsCount, 0)}
             </DaoHint>
@@ -403,7 +401,7 @@ export function DaoBudgetCards({
           icon="remaining-budget"
           decoration={Coins}
           label="Unallocated"
-          description="Budget remaining after projected funding, not a treasury account balance."
+          description="Budget remaining after projected funding."
           value={
             <DaoHint
               description={`${metricNumber(allocation?.remaining, 8)} DASH remaining after projected funding. Unallocated funds are not created, rather than carried over to the next cycle.`}

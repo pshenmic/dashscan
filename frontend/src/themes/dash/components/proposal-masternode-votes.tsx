@@ -200,6 +200,7 @@ export function ProposalMasternodeVotes({
           caption={title}
           controls={
             <TableHeading
+              className="mr-auto"
               label={title}
               count={votes == null ? undefined : rows.length}
             />

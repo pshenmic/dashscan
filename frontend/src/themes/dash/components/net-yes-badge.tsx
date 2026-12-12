@@ -28,15 +28,19 @@ export function NetYesBadge({
   return (
     <DaoHint
       description={
-        <>
-          {yes != null && no != null && yes - no === value
-            ? `${formatNumber(yes)} yes − ${formatNumber(no)} no = ${formatNumber(value)}. `
-            : "Net yes = yes − no. "}
-          {status}.
-          {skipped
-            ? " The requested payment exceeds the remaining budget in the next payout forecast."
-            : met && " Payout is not guaranteed."}
-        </>
+        <span className="grid gap-1 text-left tabular-nums">
+          <span>
+            {yes != null && no != null && yes - no === value
+              ? `${formatNumber(yes)} yes − ${formatNumber(no)} no = ${formatNumber(value)}`
+              : "Net yes = yes − no"}
+          </span>
+          <span>
+            {threshold != null
+              ? `Threshold: ${formatNumber(threshold)}`
+              : status}
+            {skipped && " · Outside projected budget"}
+          </span>
+        </span>
       }
     >
       <span

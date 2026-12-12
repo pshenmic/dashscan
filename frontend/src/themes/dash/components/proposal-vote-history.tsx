@@ -105,7 +105,7 @@ export function ProposalVoteHistory({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-border bg-card px-3 py-1 text-xs tabular-nums">
           <h2 className="font-medium text-muted-foreground">
-            <DaoHint description="Weighted funding votes per interval. Select a count to isolate an outcome; select it again to see all votes.">
+            <DaoHint description="Weighted votes per interval. Select a count to filter.">
               Voting activity
             </DaoHint>
           </h2>
