@@ -4,6 +4,7 @@ import { useStore } from "@tanstack/react-store";
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import { useClockValue } from "@/components/render-clock";
+import { blocksQueryOptions } from "@/lib/api/blocks";
 import {
   budgetQueryOptions,
   proposalQueryOptions,
@@ -22,6 +23,10 @@ import { PageHeading } from "@/themes/dash/components/page-heading";
 import { ProposalMasternodeVotes } from "@/themes/dash/components/proposal-masternode-votes";
 import { ProposalPayoutTimeline } from "@/themes/dash/components/proposal-payout-timeline";
 import { ProposalVoteHistory } from "@/themes/dash/components/proposal-vote-history";
+import {
+  nextPayoutTime,
+  projectedFunding,
+} from "@/themes/dash/lib/dao-metrics";
 
 const metadataBadge =
   "inline-flex h-8 items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm";
@@ -62,13 +67,23 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
     ...proposalsQueryOptions({ network, proposalType: "all" }),
     enabled: active,
   });
+  const superblocks = useQuery({
+    ...blocksQueryOptions({
+      network,
+      superblock: true,
+      limit: 2,
+      order: "desc",
+    }),
+    enabled: active,
+    staleTime: 60_000,
+  });
   const price = useQuery({
     ...priceQueryOptions({ network, currency: "usd" }),
     enabled: network === "mainnet",
   });
   const stats = useQuery({
     ...masternodeStatsQueryOptions(network),
-    enabled: active && proposal?.votes != null,
+    enabled: proposal?.votes != null,
   });
   if (!proposal)
     return (
@@ -110,14 +125,13 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
   );
   const voters =
     fundingVotes && new Set(fundingVotes.map((vote) => vote.outpoint)).size;
-  const registeredVoters =
-    active && fundingVotes
-      ? new Set(
-          fundingVotes.flatMap((vote) =>
-            vote.proTxHash ? [vote.proTxHash] : [],
-          ),
-        ).size
-      : null;
+  const registeredVoters = fundingVotes
+    ? new Set(
+        fundingVotes.flatMap((vote) =>
+          vote.proTxHash ? [vote.proTxHash] : [],
+        ),
+      ).size
+    : null;
   const total = stats.data?.total;
   const share =
     registeredVoters != null &&
@@ -139,17 +153,20 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
     source?.origin === "https://www.dashcentral.org" ||
     source?.origin === "https://dashcentral.org";
   const start = proposal.startEpoch == null ? null : proposal.startEpoch * 1000;
+  const upcoming = start != null && start > now * 1000;
   const end = proposal.endEpoch == null ? null : proposal.endEpoch * 1000;
   const deadline =
     end != null && end <= now * 1000 ? null : budget.data?.votingDeadline;
   const threshold = budget.data?.requiredVotes;
-  const ranked = active
-    ? ranking.data?.find((item) => item.hash === hash)
+  const blocks = superblocks.data?.resultSet;
+  const projected = active
+    ? projectedFunding(
+        proposal,
+        nextPayoutTime(blocks?.[0], blocks?.[1]),
+        budget.data,
+        ranking.data,
+      )
     : null;
-  const projected =
-    ranked?.enoughVotes != null && ranked.enoughFunds != null
-      ? ranked.enoughVotes && ranked.enoughFunds
-      : null;
   const yes = proposal.fundingResult?.yesCount ?? proposal.yesCount;
   const no = proposal.fundingResult?.noCount ?? proposal.noCount;
   const elapsed =
@@ -276,14 +293,26 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
               <div>
                 <dt
                   className="text-sm text-muted-foreground"
-                  title="Projection based on vote and budget ranking, not a confirmed payment"
+                  title="Projected funding for the next superblock."
                 >
                   Funding
                 </dt>
                 <dd
-                  className={`${metricValue} ${projected ? "text-success" : "text-foreground"}`}
+                  className={`${metricValue} ${upcoming ? "text-brand" : projected ? "text-success" : "text-foreground"}`}
                 >
-                  {projected == null ? "—" : projected ? "Yes" : "No"}
+                  {upcoming ? (
+                    <DaoHint
+                      description={`Payment period starts ${date(start)}.`}
+                    >
+                      Upcoming
+                    </DaoHint>
+                  ) : projected == null ? (
+                    "—"
+                  ) : projected ? (
+                    "Yes"
+                  ) : (
+                    "No"
+                  )}
                 </dd>
                 {net != null && (
                   <dd className={metricNote}>
@@ -312,7 +341,7 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
                     <p className="font-semibold text-accent">
                       {timeLeft && deadline ? (
                         <DaoHint
-                          description={`Est. voting deadline · ${formatDateTime(deadline)} (current funding cycle). The countdown is to the end of the proposal period.`}
+                          description={`Time left in the payment period. Voting cutoff: ${formatDateTime(deadline)} (est.).`}
                         >
                           <span className="underline decoration-dotted underline-offset-4">
                             {timeLeft}
