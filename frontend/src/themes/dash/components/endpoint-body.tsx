@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { Endpoint } from "@/lib/api/reference";
 import { exampleFor } from "@/lib/api/reference-examples";
 import { parameterDescription, statusRows } from "@/lib/api/reference-fields";
@@ -58,9 +58,11 @@ function ReferenceTable({
 export function EndpointBody({
   endpoint,
   baseUrl,
+  highlight,
 }: {
   endpoint: Endpoint;
   baseUrl: string;
+  highlight: boolean;
 }) {
   const { path, method, params } = endpoint;
   const sample = exampleFor(defaultNetwork, path);
@@ -69,14 +71,15 @@ export function EndpointBody({
   const pathParams = [...path.matchAll(/:(\w+)/g)].map(([, name]) => name);
   const [format, setFormat] = useState<"HTTP" | "cURL">("HTTP");
   const [expanded, setExpanded] = useState(false);
-  const responseId = useId();
   const url = baseUrl.replace(/\/$/, "") + target;
   const request =
     format === "HTTP"
-      ? `${method} ${target}${payload ? "\nContent-Type: application/json\n\n" + payload : ""}`
+      ? `${method} ${target}${payload ? `\nContent-Type: application/json\n\n${payload}` : ""}`
       : `curl ${payload ? `--json '${payload}' ` : ""}'${url}'`;
   const json = JSON.stringify(sample.response, null, 2);
   const lines = json.split("\n");
+  const preview =
+    lines.length > 9 ? `${lines.slice(0, 9).join("\n")}\n…` : json;
   return (
     <div className="space-y-5 border-t border-border p-4 text-sm">
       {pathParams.length > 0 && (
@@ -124,37 +127,41 @@ export function EndpointBody({
           </span>
           <CopyButton value={json} label="Copy JSON response" />
         </div>
-        <pre
-          id={responseId}
-          className="whitespace-pre-wrap break-all rounded-lg bg-secondary p-3"
-        >
-          <JsonHighlight
-            text={
-              expanded || lines.length <= 9
-                ? json
-                : `${lines.slice(0, 9).join("\n")}\n…`
-            }
-          />
-        </pre>
-        {lines.length > 9 && (
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls={responseId}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-secondary px-3 text-sm font-semibold text-foreground hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring"
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded
-              ? "Show less"
-              : sample.excerpt
-                ? "View full example"
-                : "View full response"}
-            <ChevronDown
-              aria-hidden="true"
-              className={`size-4 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
-            />
-          </button>
-        )}
+        <div className="space-y-2 has-[details[open]]:[&>pre]:hidden">
+          <pre className="whitespace-pre-wrap break-all rounded-lg bg-secondary p-3">
+            {highlight ? (
+              <JsonHighlight text={preview} />
+            ) : (
+              <code>{preview}</code>
+            )}
+          </pre>
+          {lines.length > 9 && (
+            <details
+              className="group/sample"
+              onToggle={(event) => setExpanded(event.currentTarget.open)}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-lg bg-secondary px-3 text-sm font-semibold hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                <span className="group-open/sample:hidden">
+                  {sample.excerpt ? "View full example" : "View full response"}
+                </span>
+                <span className="hidden group-open/sample:inline">
+                  Show less
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 motion-safe:transition-transform group-open/sample:rotate-180"
+                />
+              </summary>
+              <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-secondary p-3">
+                {highlight && expanded ? (
+                  <JsonHighlight text={json} />
+                ) : (
+                  <code>{json}</code>
+                )}
+              </pre>
+            </details>
+          )}
+        </div>
         {path === "/blocks" && (
           <p className="text-muted-foreground">
             For unfiltered lists, pagination.total is an estimate. Empty pages

@@ -42,7 +42,7 @@ function EndpointRow({
           className="size-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-open/endpoint:rotate-180"
         />
       </summary>
-      {open && <EndpointBody endpoint={endpoint} baseUrl={baseUrl} />}
+      <EndpointBody endpoint={endpoint} baseUrl={baseUrl} highlight={open} />
     </details>
   );
 }
