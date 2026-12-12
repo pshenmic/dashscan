@@ -1,0 +1,216 @@
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import {
+  type ColumnDef,
+  getCoreRowModel,
+  useReactTable,
+} from "@tanstack/react-table";
+import { useId, useMemo } from "react";
+import { masternodeTransactionsQueryOptions } from "@/lib/api/masternodes";
+import type { ApiTransaction } from "@/lib/api/types";
+import type { PageSize } from "@/lib/pagination";
+import type { Network } from "@/lib/store";
+import {
+  type TableViewMode,
+  useTableViewMode,
+} from "@/lib/use-table-view-mode";
+import { TableHeading } from "@/themes/dash/components/table-heading";
+import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
+import {
+  metricBytes,
+  metricDuffs,
+  metricNumber,
+} from "@/themes/dash/lib/home-metrics";
+import { BlockAge } from "./block-age";
+import { ColumnLabel } from "./column-label";
+import { DataTable } from "./data-table";
+import { IdentifierLink } from "./identifier-link";
+import { LoadMore } from "./load-more";
+import { Pagination } from "./pagination";
+import { TransactionTypeBadge } from "./transaction-type-badge";
+
+const columns: ColumnDef<ApiTransaction>[] = [
+  {
+    accessorKey: "hash",
+    header: "Transaction Hash",
+    cell: ({ row }) => (
+      <IdentifierLink kind="transaction" value={row.original.hash} />
+    ),
+  },
+  {
+    accessorKey: "type",
+    header: "Type",
+    cell: ({ row }) => <TransactionTypeBadge type={row.original.type} />,
+  },
+  {
+    accessorKey: "size",
+    header: "Size",
+    cell: ({ row }) => metricBytes(row.original.size),
+  },
+  {
+    accessorKey: "amount",
+    header: () => (
+      <ColumnLabel
+        label="Output total (DASH)"
+        description="Sum of all transaction outputs, including change. This is not the masternode’s reward."
+      />
+    ),
+    cell: ({ row }) => metricDuffs(row.original.amount),
+  },
+  {
+    accessorKey: "confirmations",
+    header: "Confirmations",
+    cell: ({ row }) => metricNumber(row.original.confirmations, 0),
+  },
+  {
+    accessorKey: "timestamp",
+    header: () => (
+      <ColumnLabel
+        label="Timestamp"
+        description="Time since the containing block was mined. Transactions in the same block share this time."
+      />
+    ),
+    cell: ({ row }) => <BlockAge timestamp={row.original.timestamp} />,
+  },
+];
+
+export function MasternodeTransactions({
+  network,
+  hash,
+  page,
+  limit,
+  view,
+}: {
+  network: Network;
+  hash: string;
+  page: number;
+  limit: PageSize;
+  view?: TableViewMode;
+}) {
+  const navigate = useNavigate({ from: "/masternodes/$hash" });
+  const titleId = useId();
+  const [storedMode, setMode] = useTableViewMode(
+    "dash-masternode-transactions",
+  );
+  const mode = view ?? (page > 1 ? "pagination" : storedMode);
+  const isInfinite = mode === "infinite";
+  const query = useInfiniteQuery({
+    ...masternodeTransactionsQueryOptions({
+      network,
+      hash,
+      limit,
+      page: isInfinite ? 1 : page,
+    }),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+  const rows = useMemo(() => {
+    const entries = isInfinite
+      ? (query.data?.pages.flatMap((batch) => batch.resultSet) ?? [])
+      : (query.data?.pages[0]?.resultSet ?? []);
+    const seen = new Set<string>();
+    return entries.filter((entry) => {
+      if (seen.has(entry.hash)) return false;
+      seen.add(entry.hash);
+      return true;
+    });
+  }, [isInfinite, query.data]);
+  const total = query.data?.pages[0]?.pagination.total;
+  const pageCount = total != null && total >= 0 ? Math.ceil(total / limit) : 0;
+  const table = useReactTable({
+    data: rows,
+    columns,
+    manualPagination: true,
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: (row) => row.hash,
+  });
+  const changeMode = (next: TableViewMode) => {
+    setMode(next);
+    void navigate({
+      search: { page: 1, limit, view: next },
+      resetScroll: false,
+    });
+  };
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="min-w-0 rounded-3xl bg-card p-4 sm:p-6"
+    >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <TableHeading
+          id={titleId}
+          label={
+            <ColumnLabel
+              label="Related transactions"
+              description="Transactions involving the masternode’s current owner, voting, collateral or payout addresses."
+            />
+          }
+          count={total}
+        />
+        <TableViewToggle
+          value={mode}
+          onChange={changeMode}
+          label="Transaction loading mode"
+        />
+      </div>
+      {query.isError && (
+        <p role="alert" className="mb-3 text-sm text-destructive">
+          Could not load transactions.{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => void query.refetch()}
+          >
+            Try again
+          </button>
+        </p>
+      )}
+      <div className="overflow-x-auto">
+        <DataTable
+          table={table}
+          isFetching={query.isFetching}
+          isEmpty={rows.length === 0}
+          variant="plain"
+          growColumn="hash"
+          caption="Transactions involving the masternode's current owner, voting, collateral or payout addresses. Output total is the transaction's total, not the masternode reward."
+          skeletonRows={limit}
+          skeletonWidths={["w-52", "w-24", "w-16", "w-28", "w-16", "w-16"]}
+          emptyMessage={
+            query.isError
+              ? "Transactions unavailable"
+              : "No related transactions on this page."
+          }
+          className="min-w-[520px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_td]:tabular-nums [&_:is(th,td):nth-child(n+3)]:text-right max-lg:[&_:is(th,td):nth-child(3)]:hidden max-lg:[&_:is(th,td):nth-child(5)]:hidden lg:[&_td:not([data-grow])]:w-auto lg:[&_th:first-child]:w-[45%]"
+        />
+      </div>
+      {isInfinite && query.hasNextPage && (
+        <LoadMore
+          loading={query.isFetching || query.isPlaceholderData}
+          failed={query.isFetchNextPageError}
+          onLoad={query.fetchNextPage}
+          errorMessage="Could not load more transactions."
+        />
+      )}
+      {!isInfinite && pageCount > 0 && (
+        <Pagination
+          page={page}
+          pageCount={pageCount}
+          pageSize={limit}
+          align="end"
+          onPageChange={(next) =>
+            void navigate({
+              search: { page: next, limit, view: mode },
+              resetScroll: false,
+            })
+          }
+          onPageSizeChange={(size) =>
+            void navigate({
+              search: { page: 1, limit: size, view: mode },
+              resetScroll: false,
+            })
+          }
+        />
+      )}
+    </section>
+  );
+}

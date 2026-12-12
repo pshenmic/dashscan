@@ -1,19 +1,31 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
-import { addressQueryOptions } from "@/lib/api/addresses";
-import { paginationSearchSchema } from "@/lib/pagination";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
+import { z } from "zod";
+import {
+  addressQueryOptions,
+  addressTransactionsQueryOptions,
+} from "@/lib/api/addresses";
+import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import { useActiveTheme } from "@/themes/active";
-import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
-import RedesignAddressDetailPage from "@/themes/neo/pages/address-detail";
-
-const ClassicAddressDetailPage = lazy(
-  () => import("@/themes/dash/pages/address-detail"),
-);
+import { TRANSACTION_TYPE_VALUES } from "@/lib/transaction-types";
+import AddressDetailPage from "@/themes/dash/pages/address-detail";
 
 export const Route = createFileRoute("/address/$address")({
-  validateSearch: paginationSearchSchema,
+  search: {
+    middlewares: [stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE })],
+  },
+  validateSearch: paginationSearchSchema.extend({
+    order: z.enum(["asc", "desc"]).optional().catch(undefined),
+    type: z.enum(TRANSACTION_TYPE_VALUES).optional().catch(undefined),
+    hash: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional()
+      .catch(undefined),
+  }),
+  loaderDeps: ({ search }) => search,
   component: AddressDetailRoute,
   head: ({ params }) => ({
     meta: [
@@ -27,23 +39,33 @@ export const Route = createFileRoute("/address/$address")({
       { name: "twitter:image", content: `/og/address/${params.address}` },
     ],
   }),
-  loader: ({ context, params: { address } }) =>
+  loader: ({
+    context,
+    params: { address },
+    deps: { page, limit, order, type, hash },
+  }) =>
     prefetchSsrData(context.queryClient, [
-      () =>
-        context.queryClient.prefetchQuery(
+      async () => {
+        await context.queryClient.fetchQuery(
           addressQueryOptions({ network: defaultNetwork, address }),
-        ),
+        );
+        if (!hash)
+          void context.queryClient.prefetchInfiniteQuery(
+            addressTransactionsQueryOptions({
+              network: defaultNetwork,
+              address,
+              page,
+              limit,
+              order,
+              transactionType: type,
+            }),
+          );
+      },
     ]),
 });
 
 function AddressDetailRoute() {
-  const theme = useActiveTheme();
   const { address } = Route.useParams();
   const { page, limit } = Route.useSearch();
-  if (theme === "neo") return <RedesignAddressDetailPage address={address} />;
-  return (
-    <Suspense fallback={<LazyThemePageFallback />}>
-      <ClassicAddressDetailPage address={address} page={page} limit={limit} />
-    </Suspense>
-  );
+  return <AddressDetailPage address={address} page={page} limit={limit} />;
 }

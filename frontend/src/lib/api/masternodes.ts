@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import type { Network } from "@/lib/store";
-import { apiFetch, getBaseUrl } from "./client";
+import { apiFetch, CLIENT_API_TIMEOUT_MS, getBaseUrl } from "./client";
 import type {
   ApiMasternode,
   ApiProposalVote,
@@ -27,7 +27,24 @@ interface FetchMasternodesInput extends PaginationParams {
   network: Network;
 }
 
-async function getMasternodes(params: FetchMasternodesInput) {
+export function masternodeStatsQueryOptions(network: Network) {
+  return queryOptions({
+    queryKey: ["masternode-stats", network],
+    queryFn: async () => {
+      const response = await apiFetch(
+        new URL("/masternodes/stats", getBaseUrl(network)),
+      );
+      if (!response.ok) throw new Error(`API error: ${response.status}`);
+      return response.json() as Promise<{ total: number | null }>;
+    },
+    staleTime: 60_000,
+  });
+}
+
+async function getMasternodes(
+  params: FetchMasternodesInput,
+  signal?: AbortSignal,
+) {
   const url = new URL("/masternodes", getBaseUrl(params.network));
   if (params.page !== undefined)
     url.searchParams.set("page", String(params.page));
@@ -35,7 +52,7 @@ async function getMasternodes(params: FetchMasternodesInput) {
     url.searchParams.set("limit", String(params.limit));
   if (params.order !== undefined) url.searchParams.set("order", params.order);
 
-  const response = await apiFetch(url);
+  const response = await apiFetch(url, { signal });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -51,15 +68,29 @@ interface FetchMasternodeInput {
   hash: string;
 }
 
-async function getMasternode(params: FetchMasternodeInput) {
+async function getMasternode(
+  params: FetchMasternodeInput,
+  signal?: AbortSignal,
+) {
+  if (!/^[a-f\d]{64}$/i.test(params.hash)) return null;
   const url = new URL("/search", getBaseUrl(params.network));
   url.searchParams.set("query", params.hash);
-  const response = await apiFetch(url);
+  const response = await apiFetch(url, { signal });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
   const json = (await response.json()) as SearchResponse;
-  return json.masternode;
+  if (!json.masternode) return null;
+  const registration = json.transaction;
+  return {
+    ...json.masternode,
+    registrationTimestamp:
+      registration?.hash.toLowerCase() ===
+        json.masternode.proTxHash.toLowerCase() &&
+      registration.type === "PROVIDER_REGISTRATION"
+        ? registration.timestamp
+        : null,
+  };
 }
 
 export const fetchMasternode = createServerFn({ method: "POST" })
@@ -69,17 +100,19 @@ export const fetchMasternode = createServerFn({ method: "POST" })
 export function masternodeQueryOptions(params: FetchMasternodeInput) {
   return queryOptions({
     queryKey: ["masternode", params.network, params.hash],
-    queryFn: () => getMasternode(params),
+    queryFn: ({ signal }) => getMasternode(params, signal),
   });
 }
 
-async function getMasternodeVotes(params: FetchMasternodeInput) {
+async function getMasternodeVotes(
+  params: FetchMasternodeInput,
+  signal?: AbortSignal,
+) {
   const url = new URL(
     `/masternode/${params.hash}/votes`,
     getBaseUrl(params.network),
   );
-  const response = await apiFetch(url);
-  if (response.status === 404) return [];
+  const response = await apiFetch(url, { signal });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -89,7 +122,7 @@ async function getMasternodeVotes(params: FetchMasternodeInput) {
 export function masternodeVotesQueryOptions(params: FetchMasternodeInput) {
   return queryOptions({
     queryKey: ["masternode-votes", params.network, params.hash],
-    queryFn: () => getMasternodeVotes(params),
+    queryFn: ({ signal }) => getMasternodeVotes(params, signal),
     staleTime: 60 * 1000,
   });
 }
@@ -100,6 +133,8 @@ interface FetchMasternodeTransactionsInput
 
 async function getMasternodeTransactions(
   params: FetchMasternodeTransactionsInput,
+  signal?: AbortSignal,
+  timeoutMs?: number,
 ) {
   const url = new URL(
     `/masternode/${params.hash}/transactions`,
@@ -111,7 +146,7 @@ async function getMasternodeTransactions(
     url.searchParams.set("limit", String(params.limit));
   if (params.order !== undefined) url.searchParams.set("order", params.order);
 
-  const response = await apiFetch(url);
+  const response = await apiFetch(url, { signal, timeoutMs });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -125,46 +160,30 @@ export const fetchMasternodeTransactions = createServerFn({ method: "POST" })
 export function masternodeTransactionsQueryOptions(
   params: FetchMasternodeTransactionsInput,
 ) {
-  return queryOptions({
-    queryKey: [
-      "masternode-transactions",
-      params.network,
-      params.hash,
-      params.page,
-      params.limit,
-      params.order,
-    ],
-    queryFn: () => getMasternodeTransactions(params),
-  });
-}
-
-interface InfiniteMasternodeTransactionsInput extends FetchMasternodeInput {
-  limit?: number;
-  order?: "asc" | "desc";
-}
-
-export function masternodeTransactionsInfiniteQueryOptions(
-  params: InfiniteMasternodeTransactionsInput,
-) {
   const limit = params.limit ?? 25;
   const order = params.order ?? "desc";
   return infiniteQueryOptions({
     queryKey: [
-      "masternode-transactions-infinite",
+      "masternode-transactions",
       params.network,
       params.hash,
+      params.page ?? 1,
       limit,
       order,
     ],
-    queryFn: ({ pageParam }) =>
-      getMasternodeTransactions({
-        network: params.network,
-        hash: params.hash,
-        page: pageParam,
-        limit,
-        order,
-      }),
-    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      getMasternodeTransactions(
+        {
+          network: params.network,
+          hash: params.hash,
+          page: pageParam,
+          limit,
+          order,
+        },
+        signal,
+        CLIENT_API_TIMEOUT_MS,
+      ),
+    initialPageParam: params.page ?? 1,
     getNextPageParam: (lastPage) => {
       const { page, limit: pageLimit, total } = lastPage.pagination;
       return page * pageLimit < total ? page + 1 : undefined;
@@ -182,34 +201,6 @@ export function masternodesQueryOptions(params: FetchMasternodesInput) {
       params.order,
     ],
     queryFn: () => getMasternodes(params),
-  });
-}
-
-interface InfiniteMasternodesInput {
-  network: Network;
-  limit?: number;
-  order?: "asc" | "desc";
-}
-
-export function masternodesInfiniteQueryOptions(
-  params: InfiniteMasternodesInput,
-) {
-  const limit = params.limit ?? 25;
-  const order = params.order ?? "desc";
-  return infiniteQueryOptions({
-    queryKey: ["masternodes-infinite", params.network, limit, order],
-    queryFn: ({ pageParam }) =>
-      getMasternodes({
-        network: params.network,
-        page: pageParam,
-        limit,
-        order,
-      }),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const { page, limit: pageLimit, total } = lastPage.pagination;
-      return page * pageLimit < total ? page + 1 : undefined;
-    },
   });
 }
 
@@ -249,11 +240,15 @@ function toGeoPoints(masternodes: ApiMasternode[]): MasternodeGeoPoint[] {
 
 async function getAllMasternodes(
   params: FetchAllMasternodesInput,
+  signal?: AbortSignal,
 ): Promise<ApiMasternode[]> {
-  const response = await getMasternodes({
-    network: params.network,
-    order: "desc",
-  });
+  const response = await getMasternodes(
+    { network: params.network, order: "desc" },
+    signal,
+  );
+  if (response.resultSet.length !== response.pagination.total) {
+    throw new Error("The API returned an incomplete masternode list.");
+  }
   return response.resultSet;
 }
 
@@ -264,7 +259,8 @@ export const fetchAllMasternodes = createServerFn({ method: "POST" })
 function allMasternodesBaseQueryOptions(params: FetchAllMasternodesInput) {
   return {
     queryKey: ["masternodes-all", params.network] as const,
-    queryFn: () => getAllMasternodes(params),
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      getAllMasternodes(params, signal),
     staleTime: 5 * 60 * 1000,
   };
 }
