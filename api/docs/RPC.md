@@ -890,6 +890,153 @@ address's full history.
 
 ---
 
+### GET /addresses/payouts
+
+Returns the latest 100 coinbase payouts and a full-history summary for up to 100
+addresses in one call. A payout is a block reward output paid to the address:
+miner, masternode payee, or treasury. Ordinary transfers are not included — use
+[`GET /address/:address/transactions`](#get-addressaddresstransactions) for
+those.
+
+**Query Parameters**
+
+| Parameter   | Type   | Constraints                                             | Description            |
+|-------------|--------|---------------------------------------------------------|------------------------|
+| `addresses` | string | 1–100 addresses, comma-separated, each length 33–35 alphanumeric (`[0-9A-Za-z]`) | Addresses to look up. Required. |
+
+```
+GET /addresses/payouts?addresses=XwykuvxKBWT2dGN2Q9Y4Dqwo5riyf3C2At,XdAUmwtig27HBG6WfYyHAzP8n6XC9jESEw
+```
+
+**Response `200`**
+
+```json
+[
+  {
+    "address": "XwykuvxKBWT2dGN2Q9Y4Dqwo5riyf3C2At",
+    "payouts": [
+      {
+        "txid": "abcdef1234...",
+        "amount": "150000000",
+        "timestamp": "2023-01-01T00:00:00.000Z"
+      },
+      {
+        "txid": "0123456789...",
+        "amount": "140000000",
+        "timestamp": "2022-12-31T00:00:00.000Z"
+      }
+    ],
+    "summary": {
+      "payoutCount": 42,
+      "totalAmount": "6300000000"
+    }
+  },
+  {
+    "address": "XdAUmwtig27HBG6WfYyHAzP8n6XC9jESEw",
+    "payouts": [],
+    "summary": {
+      "payoutCount": 0,
+      "totalAmount": "0"
+    }
+  }
+]
+```
+
+#### Address Payouts Object
+
+| Field     | Type           | Description                                             |
+|-----------|----------------|---------------------------------------------------------|
+| `address` | string         | Dash address                                            |
+| `payouts` | Payout[]       | Latest 100 payouts, newest first                        |
+| `summary` | PayoutSummary  | Totals over the address's entire payout history         |
+
+#### Payout Object
+
+| Field       | Type   | Description                                  |
+|-------------|--------|----------------------------------------------|
+| `txid`      | string | Hash of the coinbase transaction             |
+| `amount`    | string | Payout value in duffs                        |
+| `timestamp` | string | Block timestamp (ISO 8601)                   |
+
+#### Payout Summary Object
+
+| Field         | Type   | Description                                      |
+|---------------|--------|--------------------------------------------------|
+| `payoutCount` | number | Total number of payouts, all time                |
+| `totalAmount` | string | Sum of all payouts in duffs, all time            |
+
+Entries come back in the order they were requested, one per requested address — a
+repeated address yields a repeated entry. Addresses with no payouts (including
+addresses that have never appeared on chain) return an empty `payouts` array and
+a zero summary; there is no `404` for this endpoint.
+
+The response is bounded by `addresses × 100`: the endpoint never walks the
+address's full history. `summary` is computed from a per-address covering index,
+not by joining every historical payout. For a paginated full history instead,
+use [`GET /address/:address/transactions`](#get-addressaddresstransactions)
+with `transaction_type=COINBASE`.
+
+**Response `400`** — `addresses` missing, malformed, or over 100 entries.
+
+---
+
+### GET /address/:address/payouts
+
+Returns the full coinbase payout history for one address, paginated. Uses the
+same precomputed payout index as
+[`GET /addresses/payouts`](#get-addressespayouts); the page and the count are
+index range scans, so the cost does not grow with the address's history.
+
+**Path Parameters**
+
+| Parameter | Type   | Constraints                                | Description  |
+|-----------|--------|--------------------------------------------|--------------|
+| `address` | string | length 33–35, alphanumeric (`[0-9A-Za-z]`) | Dash address |
+
+**Query Parameters:** [Pagination](#pagination-query-parameters)
+
+`order` defaults to `desc` (newest first) for this endpoint.
+
+```
+GET /address/XwykuvxKBWT2dGN2Q9Y4Dqwo5riyf3C2At/payouts?page=1&limit=10&order=desc
+```
+
+**Response `200`**
+
+```json
+{
+  "resultSet": [
+    {
+      "txid": "abcdef1234...",
+      "amount": "150000000",
+      "timestamp": "2023-01-01T00:00:00.000Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 42
+  }
+}
+```
+
+#### Payout Object
+
+| Field       | Type   | Description                                  |
+|-------------|--------|----------------------------------------------|
+| `txid`      | string | Hash of the coinbase transaction             |
+| `amount`    | string | Payout value in duffs                        |
+| `timestamp` | string | Block timestamp (ISO 8601)                   |
+
+Entries are coinbase payouts only (miner, masternode payee, treasury), newest
+first by default. Unknown addresses have never appeared on chain and return an
+empty `resultSet`; per the standard paginated wrapper, `total` is `-1` when the
+page is empty.
+
+**Response `400`** — invalid address, `page`, `limit`, or `order`.
+
+---
+
 ### GET /address/:address/transactions
 
 Returns a paginated list of transactions (confirmed and pending) involving the given address — either as input sender or output recipient.
@@ -1634,7 +1781,7 @@ Additional optional filters:
 | `last_paid_before`   | string  | ISO 8601 date-time                                 | Only masternodes whose `lastPaidTime` is strictly before this point |
 | `has_penalty`        | boolean |                                                    | `true` → `posPenaltyScore > 0`; `false` → `posPenaltyScore = 0`     |
 | `country`            | string  | ISO 3166-1 alpha-2 (e.g. `US`)                     | Filter by GeoIP country code resolved from the masternode address   |
-| `owner_address`      | string  | Comma-separated, up to 100 addresses               | Masternodes with one of these owner addresses                       |
+| `owner_address`      | string  | Comma-separated, up to 100 addresses               | Masternodes whose owner address, or any shared-masternode share owner, is in the list |
 | `voting_address`     | string  | Comma-separated, up to 100 addresses               | Masternodes with one of these voting addresses                      |
 | `collateral_address` | string  | Comma-separated, up to 100 addresses               | Masternodes with one of these collateral addresses                  |
 | `pub_key_operator`   | string  | Comma-separated, up to 100 BLS keys (96 hex chars) | Masternodes with one of these operator public keys                  |
@@ -1656,7 +1803,21 @@ The four key filters are combined with OR: a masternode matches if any of its ke
       "consecutivePayments": 0,
       "lastPaidTime": "2026-05-20T01:59:22.000Z",
       "lastPaidBlock": 1999000,
-      "ownerAddress": "XoBC...",
+      "ownerAddress": ["XoBC...", "XsBC..."],
+      "shares": [
+        {
+          "ownerAddress": "XoBC...",
+          "amountDuffs": 50000000000,
+          "refundAddress": "XrBC...",
+          "rewardAddress": "XwBC..."
+        },
+        {
+          "ownerAddress": "XsBC...",
+          "amountDuffs": 50000000000,
+          "refundAddress": "XrBD...",
+          "rewardAddress": "XwBD..."
+        }
+      ],
       "votingAddress": "XvBC...",
       "collateralAddress": "XcBC...",
       "pubKeyOperator": "abc123...",
@@ -1696,7 +1857,8 @@ The four key filters are combined with OR: a masternode matches if any of its ke
 | `consecutivePayments` | number            | Number of consecutive payments received                           |
 | `lastPaidTime`        | number            | Unix timestamp of last payment                                    |
 | `lastPaidBlock`       | number            | Block height of last payment                                      |
-| `ownerAddress`        | string            | Owner address                                                     |
+| `ownerAddress`        | string \| string[] | Owner address; an array when a shared masternode has several owners |
+| `shares`               | MasternodeShare[] | Collateral shares; empty for a regular masternode                 |
 | `votingAddress`       | string            | Voting address                                                    |
 | `collateralAddress`   | string            | Collateral address                                                |
 | `pubKeyOperator`      | string            | Operator public key                                               |
@@ -1707,6 +1869,20 @@ The four key filters are combined with OR: a masternode matches if any of its ke
 | `platformNodeId`      | string \| null    | Platform node ID. Evo nodes only                                  |
 | `platformP2PPort`     | number \| null    | Platform P2P port. Evo nodes only                                 |
 | `platformHTTPPort`    | number \| null    | Platform HTTP port. Evo nodes only                                |
+
+
+### MasternodeShare Object
+
+One participant's collateral contribution to a shared masternode, in the
+consensus-significant order of the ProRegTx share table. A shared masternode's
+`shares` amounts sum to its collateral.
+
+| Field           | Type           | Description                                      |
+|-----------------|----------------|--------------------------------------------------|
+| `ownerAddress`  | string         | Share owner address                              |
+| `amountDuffs`   | number         | Contribution in duffs (not DASH)                 |
+| `refundAddress` | string \| null | Immutable principal refund address               |
+| `rewardAddress` | string \| null | Reward address; refund address when not overridden |
 
 
 ### GeoIpInfo Object
@@ -2092,7 +2268,7 @@ Returns DASH trading volume for the past 24 hours, compacted to one point per ho
 
 ### GET /governance/proposal/:hash
 
-Returns a single governance proposal by its hash, fetched directly via `gobject get`, plus the full per-vote list from `gobject getcurrentvotes <hash>` on the `votes` field. `enoughVotes` is computed against `requiredProposalVotes` from `/masternodes/stats`. `enoughFunds` is not set on this endpoint — that flag depends on global ranking and is only meaningful on the list view.
+Returns a single governance proposal by its hash, fetched directly via `gobject get`, plus the full per-vote list from `gobject getcurrentvotes <hash>` on the `votes` field and the proposal's superblock payouts on the `payouts` field. `enoughVotes` is computed against `requiredProposalVotes` from `/masternodes/stats`. `enoughFunds` is not set on this endpoint — that flag depends on global ranking and is only meaningful on the list view.
 
 ```json
 {
@@ -2142,6 +2318,14 @@ Returns a single governance proposal by its hash, fetched directly via `gobject 
       "outcome": "no",
       "signal": "funding"
     }
+  ],
+  "payouts": [
+    {
+      "height": 2131184,
+      "timestamp": "2026-05-01T00:00:00.000Z",
+      "amount": 5196,
+      "txid": "d3b5e540f6c7404eb725763bc301ea2d7a5ca4edd724bf3cb533c494614a1f75"
+    }
   ]
 }
 ```
@@ -2165,6 +2349,17 @@ Each vote carries a **signal** (which question it answers) and an **outcome** (`
 | `endorsedResult` | `endorsed` | Watchdog/sentinel **endorsement** signal. Effectively unused on modern networks (near-always zeros).                                                                              |
 
 Each block is a [VoteResult Object](#voteresult-object): `{ absoluteYesCount (= yesCount − noCount), yesCount, noCount, abstainCount }`.
+
+`payouts` lists the proposal's already-made superblock payouts, oldest first. A payout is a coinbase output on a superblock paying the proposal's `paymentAddress` exactly its `paymentAmount` after the proposal was created. Core prunes the trigger that pairs each payment with its proposal hash, so the API reconstructs the match from the payment address, amount and creation time.
+
+| Field       | Type   | Description                                       |
+|-------------|--------|---------------------------------------------------|
+| `height`    | number | Superblock height                                 |
+| `timestamp` | string | Block timestamp (ISO 8601)                        |
+| `amount`    | number | Paid amount in DASH                               |
+| `txid`      | string | Hash of the coinbase transaction                  |
+
+Non-proposal objects and proposals without a payment address, amount or creation time get an empty array. The field is present only on the single-proposal endpoint.
 
 **Path Parameters**
 
@@ -2306,6 +2501,7 @@ Returns a list of governance proposals from Dash Core RPC.
 | `fundingResult`     | VoteResult   | Vote tally on the **funding** signal — whether the proposal should be paid from the superblock budget. Decisive tally for proposals; only populated on the single-proposal endpoint (`null` on the list) |
 | `deleteResult`      | VoteResult   | Vote tally on the **delete** signal — whether masternodes want the object removed from the governance list                |
 | `endorsedResult`    | VoteResult   | Vote tally on the **endorsed** signal — watchdog/sentinel endorsement. Effectively unused on modern networks              |
+| `payouts`           | array        | Superblock payouts already made to this proposal. Only present on the single-proposal endpoint (omitted from the list) |
 
 The proposal-specific fields (`endEpoch`, `startEpoch`, `name`, `paymentAddress`, `paymentAmount`, `type`, `url`) are decoded from `dataHex` and are `null` for non-proposal objects (e.g. triggers).
 

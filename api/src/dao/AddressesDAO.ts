@@ -4,6 +4,8 @@ import PaginatedResultSet from '../models/PaginatedResultSet';
 import SeriesData from '../models/SeriesData';
 import AddressBalance from "../models/AddressBalance";
 import AddressInfo from "../models/AddressInfo";
+import AddressPayout, {Payout} from "../models/AddressPayout";
+import {PayoutRow} from "../types/address";
 import Utxo from "../models/Utxo";
 import XpubSummary from "../models/XpubSummary";
 import {
@@ -117,6 +119,95 @@ export default class AddressesDAO {
     });
   }
 
+  /**
+   * Latest 100 coinbase payouts per address plus a full-history summary, in a
+   * single query. A payout is a block reward: miner, masternode payee or
+   * treasury.
+   */
+  getAddressesPayouts = async (addresses: string[]): Promise<AddressPayout[]> => {
+    const unique = [...new Set(addresses)];
+
+    const summary = this.knex('address_payouts as p')
+      .join('addresses as a2', 'a2.id', 'p.address_id')
+      .whereIn('a2.address', unique)
+      .groupBy('p.address_id')
+      .select('p.address_id')
+      .select(this.knex.raw('COUNT(*)::text as payout_count'))
+      .select(this.knex.raw('SUM(p.amount)::text as total_amount'));
+
+    const latestPayouts = this.knex('address_payouts')
+      .select('tx_id', 'vout_index', 'block_height', 'amount')
+      .whereRaw('address_id = a.id')
+      .orderBy('block_height', 'desc')
+      .orderBy('vout_index', 'desc')
+      .limit(100);
+
+    const rows = await this.knex('addresses as a')
+      .join(summary.as('s'), 's.address_id', 'a.id')
+      .joinRaw('CROSS JOIN LATERAL ? AS p', [latestPayouts])
+      .join('transactions as t', 't.id', 'p.tx_id')
+      .join('blocks as b', 'b.height', 'p.block_height')
+      .whereIn('a.address', unique)
+      .select(
+        'a.id as address_id',
+        'a.address as address',
+        't.hash as txid',
+        'b.timestamp as timestamp',
+        'p.amount as amount',
+        's.payout_count',
+        's.total_amount',
+      )
+      .orderBy('a.address', 'asc')
+      .orderBy('p.block_height', 'desc')
+      .orderBy('p.vout_index', 'desc');
+
+    const byAddress = rows.reduce<Record<string, PayoutRow[]>>((acc, row) => {
+      (acc[row.address] ??= []).push(row);
+
+      return acc;
+    }, {});
+
+    return addresses.map((address) => AddressPayout.fromRows(address, byAddress[address] ?? []));
+  }
+
+  // Paginated full payout history for one address. The count and the page are
+  // both index range scans; transactions/blocks are joined only for the page.
+  getAddressPayouts = async (address: string, page: number, limit: number, order: string): Promise<PaginatedResultSet<Payout>> => {
+    const fromRank = (page - 1) * limit;
+
+    const addressIdSubquery = this.knex('addresses').select('id').where('address', address);
+
+    const countSubquery = this.knex('address_payouts')
+      .where('address_id', addressIdSubquery)
+      .count('* as total');
+
+    const pageSubquery = this.knex('address_payouts')
+      .where('address_id', addressIdSubquery)
+      .select('tx_id', 'vout_index', 'block_height', 'amount')
+      .orderBy('block_height', order)
+      .orderBy('vout_index', order)
+      .limit(limit)
+      .offset(fromRank);
+
+    const rows = await this.knex('page')
+      .with('total_count', countSubquery)
+      .with('page', pageSubquery)
+      .join('transactions', 'transactions.id', 'page.tx_id')
+      .join('blocks', 'blocks.height', 'page.block_height')
+      .select(
+        'transactions.hash as txid',
+        'blocks.timestamp as timestamp',
+        'page.amount as amount',
+      )
+      .select(this.knex('total_count').select('total').as('total_count'))
+      .orderBy('page.block_height', order)
+      .orderBy('page.vout_index', order);
+
+    const [row] = rows;
+
+    return new PaginatedResultSet(rows.map((row) => Payout.fromRow(row)), page, limit, row?.total_count ?? -1);
+  }
+
   // A row exists only once the indexer has seen the address on chain, so
   // presence means "used". Feeds the xpub gap scan.
   getAddressIds = async (addresses: string[]): Promise<{ id: number; address: string }[]> => {
@@ -183,23 +274,32 @@ export default class AddressesDAO {
     // is read live along with the rest of the window.
     const startDay = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()));
 
-    const [heights] = await this.knex('blocks')
-      .whereBetween('timestamp', [startDay.toISOString(), end.toISOString()])
-      .select(
-        this.knex.raw('MIN(height) as height_from'),
-        this.knex.raw('MAX(height) as height_to'),
-      ) as any[];
+    const [heights] = await this.knex.select(
+      this.knex('blocks')
+        .where('timestamp', '>=', startDay.toISOString())
+        .orderBy('timestamp', 'asc')
+        .limit(1)
+        .select('height')
+        .as('height_from'),
+      this.knex('blocks')
+        .where('timestamp', '<=', end.toISOString())
+        .orderBy('timestamp', 'desc')
+        .limit(1)
+        .select('height')
+        .as('height_to'),
+    ) as any[];
 
     const windowTxsCTE = this.knex('address_transactions')
-      .where('address_id', addressIdSubquery)
+      .join('blocks', 'blocks.height', 'address_transactions.block_height')
+      .where('address_transactions.address_id', addressIdSubquery)
       .modify((builder) => {
-        if (heights?.height_from == null) {
+        if (heights?.height_from == null || heights?.height_to == null) {
           builder.whereRaw('false');
         } else {
-          builder.whereBetween('block_height', [heights.height_from, heights.height_to]);
+          builder.whereBetween('address_transactions.block_height', [heights.height_from, heights.height_to]);
         }
       })
-      .select('tx_id', 'block_height');
+      .select('address_transactions.tx_id', 'blocks.timestamp');
 
     const openingCTE = this.knex('address_balance_deltas')
       .where('address_id', addressIdSubquery)
@@ -218,34 +318,39 @@ export default class AddressesDAO {
 
     const allTxsCTE = this.knex('window_txs')
       .join('tx_outputs', 'tx_outputs.tx_id', 'window_txs.tx_id')
-      .join('blocks', 'blocks.height', 'window_txs.block_height')
       .where('tx_outputs.address_id', addressIdSubquery)
-      .select('blocks.timestamp', this.knex.raw('tx_outputs.value::bigint as value'), this.knex.raw("'received' as direction"))
+      .select('window_txs.timestamp', this.knex.raw('tx_outputs.value::bigint as value'), this.knex.raw("'received' as direction"))
       .unionAll(
         this.knex('window_txs')
           .join('tx_inputs', 'tx_inputs.tx_id', 'window_txs.tx_id')
-          .join('blocks', 'blocks.height', 'window_txs.block_height')
           .where('tx_inputs.address_id', addressIdSubquery)
-          .select('blocks.timestamp', this.knex.raw('COALESCE(tx_inputs.amount, 0)::bigint as value'), this.knex.raw("'spent' as direction"))
+          .select('window_txs.timestamp', this.knex.raw('COALESCE(tx_inputs.amount, 0)::bigint as value'), this.knex.raw("'spent' as direction"))
       );
 
-    // Rollup days before the window, plus the first partial day before `start`.
-    const initialBalanceCTE = this.knex('all_txs')
-      .where('timestamp', '<', start.toISOString())
-      .select(
-        this.knex.raw("(SELECT opening FROM opening) + COALESCE(SUM(value) FILTER (WHERE direction = 'received'), 0)::bigint - COALESCE(SUM(value) FILTER (WHERE direction = 'spent'), 0)::bigint AS initial_balance")
-      );
-
-    const bucketsCTE = this.knex('ranges')
-      .select('date_from')
+    const flowsCTE = this.knex('all_txs')
+      .select('timestamp')
       .select(
         this.knex.raw(
           "COALESCE(SUM(value) FILTER (WHERE direction = 'received'), 0)::bigint - COALESCE(SUM(value) FILTER (WHERE direction = 'spent'), 0)::bigint AS net_change"
         )
       )
-      .leftJoin('all_txs', function () {
-        this.on('all_txs.timestamp', '>', 'ranges.date_from')
-          .andOn('all_txs.timestamp', '<=', 'ranges.date_to');
+      .groupBy('timestamp');
+
+    // Rollup days before the window, plus the first partial day before `start`.
+    const initialBalanceCTE = this.knex('flows')
+      .where('timestamp', '<', start.toISOString())
+      .select(
+        this.knex.raw('(SELECT opening FROM opening) + COALESCE(SUM(net_change), 0)::bigint AS initial_balance')
+      );
+
+    const bucketsCTE = this.knex('ranges')
+      .select('date_from')
+      .select(
+        this.knex.raw('COALESCE(SUM(flows.net_change), 0)::bigint AS net_change')
+      )
+      .leftJoin('flows', function () {
+        this.on('flows.timestamp', '>', 'ranges.date_from')
+          .andOn('flows.timestamp', '<=', 'ranges.date_to');
       })
       .groupBy('date_from');
 
@@ -253,6 +358,7 @@ export default class AddressesDAO {
       .with('opening', openingCTE)
       .with('window_txs', windowTxsCTE)
       .with('all_txs', allTxsCTE)
+      .with('flows', flowsCTE)
       .with('ranges', ranges)
       .with('initial_balance', initialBalanceCTE)
       .with('buckets', bucketsCTE)

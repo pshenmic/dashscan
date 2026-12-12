@@ -196,6 +196,28 @@ export default class GovernanceDAO {
         return vote
       })
 
+    const {paymentAddress, paymentAmount, creationTime} = proposal
+
+    const paymentQuery = this.knex('address_payouts as p')
+      .join('transactions as t', 't.id', 'p.tx_id')
+      .join('blocks as b', 'b.height', 'p.block_height')
+      .where('p.address_id', this.knex('addresses').select('id').where('address', paymentAddress))
+      .where('p.amount', Math.round(paymentAmount * 100000000))
+      .where('b.superblock', true)
+      .where('b.timestamp', '>=', creationTime)
+      .distinctOn('p.block_height')
+      .orderBy('p.block_height', 'asc')
+      .select('p.block_height as height', 'b.timestamp', 'p.amount as value', 't.hash as txid')
+
+    proposal.payouts = paymentAddress != null && paymentAmount != null && creationTime != null
+      ? (await paymentQuery).map(({height, timestamp, value, txid}) => ({
+        height,
+        timestamp,
+        amount: Number(value) / 100000000,
+        txid,
+      }))
+      : []
+
     return proposal
   }
 

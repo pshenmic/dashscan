@@ -59,12 +59,13 @@ async fn main() {
                          DROP MATERIALIZED VIEW IF EXISTS address_balances; \
                          DROP TABLE IF EXISTS address_activity; \
                          DROP TABLE IF EXISTS address_activity_weekly; \
+                         DROP TABLE IF EXISTS address_payouts; \
                          DROP TABLE IF EXISTS address_transactions; \
                          DROP TABLE IF EXISTS address_balance_deltas; \
                          DROP TABLE IF EXISTS chain_stats_hourly; \
                          DROP TABLE IF EXISTS transaction_type_counts; \
                          DROP TABLE IF EXISTS proposals; \
-                         DROP TABLE IF EXISTS masternodes; \
+                         DROP TABLE IF EXISTS masternode_shares; \
                          DROP TABLE IF EXISTS masternodes; \
                          DROP TABLE IF EXISTS utxo; \
                          DROP TABLE IF EXISTS special_transactions; \
@@ -75,6 +76,7 @@ async fn main() {
                          DROP TABLE IF EXISTS blocks; \
                          DROP TABLE IF EXISTS miner_pools; \
                          DROP TABLE IF EXISTS miner_names; \
+                         DROP TABLE IF EXISTS network_snapshots; \
                          DROP TABLE IF EXISTS refinery_schema_history; \
                          COMMIT;",
                     )

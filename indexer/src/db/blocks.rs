@@ -191,12 +191,27 @@ impl Database {
             )
             .await?;
 
+        client
+            .execute(
+                "DELETE FROM address_payouts WHERE block_height = $1",
+                &[&h],
+            )
+            .await?;
+
         // Outputs spent by this block's inputs go back to unspent.
         client
             .execute(
                 "UPDATE tx_outputs o SET spent_by_tx_id = NULL, spent_by_vin_index = NULL \
                  WHERE o.spent_by_tx_id IN \
                  (SELECT id FROM transactions WHERE block_height = $1)",
+                &[&h],
+            )
+            .await?;
+
+        client
+            .execute(
+                "DELETE FROM masternode_shares WHERE pro_tx_hash IN \
+                 (SELECT txid FROM transactions WHERE block_height = $1)",
                 &[&h],
             )
             .await?;

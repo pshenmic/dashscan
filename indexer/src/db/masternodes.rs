@@ -7,6 +7,14 @@ use super::{Database, BATCH_SIZE, build_placeholders};
 use crate::miner_pool::MinerPool;
 use crate::rpc::MasternodeEntry;
 
+pub struct MasternodeShare {
+    pub pro_tx_hash: String,
+    pub owner_address: String,
+    pub amount_duffs: i64,
+    pub refund_address: Option<String>,
+    pub reward_address: Option<String>,
+}
+
 impl Database {
     pub async fn ensure_miner_pools(
         &self,
@@ -130,6 +138,65 @@ impl Database {
                 params.push(&m.platform_node_id);
                 params.push(&m.platform_p2p_port);
                 params.push(&m.platform_http_port);
+            }
+
+            client.execute(query.as_str(), &params).await?;
+        }
+
+        Ok(())
+    }
+
+    /// Drop masternodes Core no longer reports (e.g. dissolved nodes) and their shares.
+    pub async fn prune_masternodes(
+        &self,
+        client: &impl GenericClient,
+        active_hashes: &[String],
+    ) -> Result<u64, PoolError> {
+        client
+            .execute(
+                "DELETE FROM masternode_shares WHERE pro_tx_hash::text <> ALL($1)",
+                &[&active_hashes],
+            )
+            .await?;
+
+        let deleted = client
+            .execute(
+                "DELETE FROM masternodes WHERE pro_tx_hash::text <> ALL($1)",
+                &[&active_hashes],
+            )
+            .await?;
+
+        Ok(deleted)
+    }
+
+    pub async fn upsert_masternode_shares_batch(
+        &self,
+        client: &impl GenericClient,
+        shares: &[MasternodeShare],
+    ) -> Result<(), PoolError> {
+        if shares.is_empty() {
+            return Ok(());
+        }
+
+        for chunk in shares.chunks(BATCH_SIZE) {
+            let query = format!(
+                "INSERT INTO masternode_shares \
+                 (pro_tx_hash, owner_address, amount_duffs, refund_address, reward_address) \
+                 VALUES {} \
+                 ON CONFLICT (pro_tx_hash, owner_address) DO UPDATE SET \
+                   amount_duffs  = EXCLUDED.amount_duffs, \
+                   refund_address = EXCLUDED.refund_address, \
+                   reward_address = EXCLUDED.reward_address",
+                build_placeholders(chunk.len(), 5)
+            );
+
+            let mut params: Vec<&(dyn ToSql + Sync)> = Vec::with_capacity(chunk.len() * 5);
+            for share in chunk {
+                params.push(&share.pro_tx_hash);
+                params.push(&share.owner_address);
+                params.push(&share.amount_duffs);
+                params.push(&share.refund_address);
+                params.push(&share.reward_address);
             }
 
             client.execute(query.as_str(), &params).await?;

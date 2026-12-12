@@ -1,6 +1,10 @@
 use std::collections::{HashMap, HashSet};
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Timelike, Utc};
+use dashcore::address::{Address, Payload};
+use dashcore::blockdata::transaction::special_transaction::provider_registration::ProviderRegistrationPayload;
 use dashcore::consensus::encode::deserialize_partial;
+use dashcore::consensus::Decodable;
+use dashcore::Network;
 use deadpool_postgres::Client;
 use futures::stream::{self, StreamExt};
 use serde_json::Value;
@@ -13,7 +17,7 @@ use tracing::{error, info};
 const RPC_FALLBACK_CONCURRENCY: usize = 32;
 
 use crate::config::Config;
-use crate::db::{BATCH_SIZE, ChainStatsHour};
+use crate::db::{BATCH_SIZE, ChainStatsHour, MasternodeShare};
 use crate::errors::block_index_error::BlockIndexError;
 use crate::p2p_converter;
 use crate::rpc::{Block, Transaction};
@@ -534,12 +538,15 @@ impl BlockProcessor {
         // outputs, while tx_count still counts the transaction once.
         let mut activity: HashMap<(NaiveDate, i32), i64> = HashMap::new();
         let mut address_transactions_rows: Vec<(i32, i32, i32)> = Vec::new();
+        let mut payout_rows: Vec<(i32, i32, i32, i32, i64)> = Vec::new();
         let mut addr_totals: HashMap<i32, (i64, i64, i64)> = HashMap::new();
         let mut balance_deltas: HashMap<(i32, NaiveDate), (i64, i64)> = HashMap::new();
         for p in pending {
             let day = p.timestamp.date_naive();
             let height = p.block.height as i32;
             for tx in &p.block.tx {
+                let tx_id = tx_map[&tx.txid];
+                let is_coinbase = tx.vin.first().map_or(false, |vin| vin.coinbase.is_some());
                 let mut tx_addr_ids: HashSet<i32> = HashSet::new();
                 for vout in &tx.vout {
                     if let Some(&addr_id) = addresses_map.get(&(vout.n, tx.txid.clone())) {
@@ -547,6 +554,9 @@ impl BlockProcessor {
                         let value = to_sat(vout.value);
                         addr_totals.entry(addr_id).or_default().0 += value;
                         balance_deltas.entry((addr_id, day)).or_default().0 += value;
+                        if is_coinbase {
+                            payout_rows.push((addr_id, height, tx_id, vout.n, value));
+                        }
                     }
                 }
                 for vin in &tx.vin {
@@ -562,7 +572,6 @@ impl BlockProcessor {
                         }
                     }
                 }
-                let tx_id = tx_map[&tx.txid];
                 for addr_id in tx_addr_ids {
                     *activity.entry((day, addr_id)).or_insert(0) += 1;
                     address_transactions_rows.push((addr_id, tx_id, height));
@@ -579,6 +588,9 @@ impl BlockProcessor {
             .await?;
         self.db
             .insert_address_transactions_batch(client, &address_transactions_rows)
+            .await?;
+        self.db
+            .insert_address_payouts_batch(client, &payout_rows)
             .await?;
 
         let addr_stats_rows: Vec<(i32, i64, i64, i64)> = addr_totals
@@ -693,9 +705,14 @@ impl BlockProcessor {
 
         // ── 8. Special transactions
         let mut special_records: Vec<(i32, i16, Value)> = Vec::new();
+        let mut shares = Vec::new();
         for p in pending {
             for tx in &p.block.tx {
                 if tx.tx_type.unwrap_or(0) > 0 {
+                    if tx.tx_type == Some(1) {
+                        shares.extend(parse_masternode_shares(tx, self.network));
+                    }
+
                     special_records.push((
                         tx_map[&tx.txid],
                         tx.tx_type.unwrap(),
@@ -707,6 +724,11 @@ impl BlockProcessor {
         if !special_records.is_empty() {
             self.db
                 .insert_special_transactions_batch(client, &special_records)
+                .await?;
+        }
+        if !shares.is_empty() {
+            self.db
+                .upsert_masternode_shares_batch(client, &shares)
                 .await?;
         }
 
@@ -928,4 +950,41 @@ impl BlockProcessor {
         db_tx.commit().await?;
         Ok(true)
     }
+}
+
+fn parse_masternode_shares(tx: &Transaction, network: Network) -> Vec<MasternodeShare> {
+    let Some(bytes) = tx.extra_payload.as_deref().and_then(|p| hex::decode(p).ok()) else {
+        return Vec::new();
+    };
+    let Ok(payload) = ProviderRegistrationPayload::consensus_decode(&mut bytes.as_slice()) else {
+        return Vec::new();
+    };
+    let Some(shared) = payload.shared_collateral else {
+        return Vec::new();
+    };
+
+    shared
+        .shares
+        .into_iter()
+        .map(|share| {
+            let reward_script = if share.script_reward.is_empty() {
+                &share.script_refund
+            } else {
+                &share.script_reward
+            };
+
+            MasternodeShare {
+                pro_tx_hash: tx.txid.clone(),
+                owner_address: Address::new(network, Payload::PubkeyHash(share.owner_key_hash))
+                    .to_string(),
+                amount_duffs: share.amount,
+                refund_address: Address::from_script(&share.script_refund, network)
+                    .ok()
+                    .map(|address| address.to_string()),
+                reward_address: Address::from_script(reward_script, network)
+                    .ok()
+                    .map(|address| address.to_string()),
+            }
+        })
+        .collect()
 }

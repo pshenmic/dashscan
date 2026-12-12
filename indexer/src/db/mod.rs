@@ -1,4 +1,5 @@
 mod address_activity;
+mod address_payouts;
 mod address_stats;
 mod address_transactions;
 mod addresses;
@@ -12,6 +13,7 @@ mod transactions;
 mod utxo;
 
 pub use chain_stats::ChainStatsHour;
+pub use masternodes::MasternodeShare;
 pub use network_snapshots::NetworkSnapshot;
 
 use deadpool_postgres::{Client, Pool, PoolError};
