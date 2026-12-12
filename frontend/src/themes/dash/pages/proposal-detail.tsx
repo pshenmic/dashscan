@@ -104,6 +104,7 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
   const net =
     proposal.fundingResult?.absoluteYesCount ?? proposal.absoluteYesCount;
   const name = proposal.name || "Untitled proposal";
+  const proposalHash = proposal.hash ?? hash;
   const fundingVotes = proposal.votes?.filter(
     (vote) => vote.signal === "funding",
   );
@@ -165,14 +166,25 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8">
       <div className="dash-list-overview flex min-w-0 flex-col gap-2">
         <header className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <PageHeading
-            className="[overflow-wrap:anywhere]"
-            label={proposal.objectType === "Trigger" ? "Trigger" : "Proposal"}
-          >
-            <span className="text-xl font-semibold tracking-tight sm:text-2xl">
+          <div className="min-w-0 max-w-full flex-auto sm:flex-1">
+            <div className="group flex min-w-0 items-center gap-2">
+              <PageHeading
+                className="flex min-w-0 items-baseline gap-[0.25em]"
+                label={
+                  proposal.objectType === "Trigger" ? "Trigger" : "Proposal"
+                }
+              >
+                <span className="truncate" title={proposalHash}>
+                  {proposalHash}
+                </span>
+              </PageHeading>
+              <CopyButton value={proposalHash} label="Copy proposal hash" />
+            </div>
+            <p className="mt-1 text-sm font-medium text-muted-foreground [overflow-wrap:anywhere]">
+              <span className="sr-only">Proposal name: </span>
               {name}
-            </span>
-          </PageHeading>
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <p className={metadataBadge}>
               <span className="text-muted-foreground">Submitted</span>
@@ -284,27 +296,6 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
                 )}
               </div>
             </dl>
-            {proposal.paymentAddress && (
-              <div className="flex min-w-0 items-center gap-3 rounded-xl bg-card px-3 py-1.5">
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  Payment Address
-                </span>
-                <div className="flex min-w-0 flex-1 items-center gap-2 [&_.dash-copy-button]:bg-secondary">
-                  <Link
-                    to="/address/$address"
-                    params={{ address: proposal.paymentAddress }}
-                    title={proposal.paymentAddress}
-                    className="min-w-0 truncate text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    {proposal.paymentAddress}
-                  </Link>
-                  <CopyButton
-                    value={proposal.paymentAddress}
-                    label="Copy payment address"
-                  />
-                </div>
-              </div>
-            )}
             <section
               aria-label="Proposal timeline"
               className="dash-heading-scrim w-full min-w-0 space-y-3 rounded-2xl p-4 sm:p-6"
@@ -355,7 +346,7 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
           />
         </div>
         <dl
-          aria-label="Proposal identifiers"
+          aria-label="Proposal metadata"
           className="grid min-w-0 gap-2 sm:grid-flow-col sm:auto-cols-fr [&_a]:text-accent [&_a:hover]:underline"
         >
           <Fact label="Collateral TxID">
@@ -368,35 +359,9 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
               "—"
             )}
           </Fact>
-          <Fact label="Proposal hash">
-            <div className="flex min-w-0 items-center gap-2">
-              <span
-                title={proposal.hash ?? hash}
-                className="dash-data-mono min-w-0 flex-1 truncate"
-              >
-                {proposal.hash ?? hash}
-              </span>
-              <CopyButton
-                value={proposal.hash ?? hash}
-                label="Copy proposal hash"
-              />
-            </div>
-          </Fact>
-          {source && !isDashCentral && (
-            <Fact label="Source">
-              <a
-                href={source.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex max-w-full items-center gap-1 text-accent hover:underline"
-              >
-                <span className="truncate">{source.hostname}</span>
-                <ExternalLink
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0"
-                />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
+          {proposal.paymentAddress && (
+            <Fact label="Payment Address">
+              <IdentifierLink kind="address" value={proposal.paymentAddress} />
             </Fact>
           )}
         </dl>

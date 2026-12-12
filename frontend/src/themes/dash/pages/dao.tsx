@@ -22,6 +22,7 @@ import { homeChainQueryOptions } from "@/lib/home";
 import { appStore } from "@/lib/store";
 import { BlockAge } from "@/themes/dash/components/block-age";
 import { PageHeading } from "@/themes/dash/components/page-heading";
+import { SkeletonBar } from "@/themes/dash/components/skeleton";
 import { TableRefresh } from "@/themes/dash/components/table-refresh";
 import { forecastOutsideBudget } from "@/themes/dash/lib/dao-metrics";
 import { ProposalsSection, useListedProposals } from "./proposals";
@@ -128,6 +129,8 @@ export default function BudgetPage() {
       .slice(0, 5) ?? [];
   const previousBlock = pastBlocks[0];
   const previous = previousBlock?.height;
+  const historyPending =
+    chain.isPending || (start != null && history.isPending);
   const pastRewards = useQueries({
     queries: pastBlocks.map(({ height }) => ({
       ...blockRewardQueryOptions({ network, height }),
@@ -302,18 +305,27 @@ export default function BudgetPage() {
             </div>
           </div>
         </div>
-        <header className="grid items-center gap-4 sm:px-3 [--payout-step:clamp(0.4rem,0.8vw,0.75rem)] [--payout-card-height:74px] xl:px-5">
+        <header className="grid items-center gap-4 sm:px-3 [--payout-step:clamp(0.4rem,0.8vw,0.75rem)] xl:px-5">
           <ol
             className="relative grid min-w-0 grid-flow-col auto-cols-[minmax(10rem,1fr)] items-start gap-4 overflow-x-auto scrollbar-hidden px-1 py-2 xl:auto-cols-fr"
             aria-label="Budget cycle"
           >
             {[
-              { label: "Next payout", height: end, upcoming: true },
+              {
+                label: "Next payout",
+                height: end,
+                upcoming: true,
+                heightPending: chain.isPending,
+                amountPending: budget.isPending,
+              },
               {
                 label: "Last payout",
                 height: start,
                 treasury: lastReward.data?.treasury,
                 timestamp: lastBlock?.timestamp,
+                heightPending: chain.isPending,
+                amountPending:
+                  chain.isPending || (start != null && lastReward.isPending),
               },
               ...Array.from(
                 { length: history.data ? pastBlocks.length : 5 },
@@ -324,13 +336,24 @@ export default function BudgetPage() {
                     height: block?.height,
                     timestamp: block?.timestamp,
                     treasury: pastRewards[slot]?.data?.treasury,
+                    heightPending: historyPending,
+                    amountPending:
+                      historyPending || pastRewards[slot]?.isPending,
                     upcoming: false,
                   };
                 },
               ),
             ].map(
               (
-                { label, height, treasury, timestamp, upcoming },
+                {
+                  label,
+                  height,
+                  treasury,
+                  timestamp,
+                  upcoming,
+                  heightPending,
+                  amountPending,
+                },
                 index,
                 steps,
               ) => (
@@ -341,13 +364,18 @@ export default function BudgetPage() {
                     marginTop: `calc(${steps.length - 1 - index} * var(--payout-step))`,
                   }}
                 >
-                  <div className="flex min-h-[var(--payout-card-height,74px)] flex-col justify-between gap-2 rounded-xl bg-card p-3 tabular-nums text-foreground shadow-card">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium">
+                  <div
+                    aria-busy={heightPending || amountPending}
+                    className="flex flex-col justify-between gap-2 rounded-xl bg-card p-3 tabular-nums text-foreground shadow-card"
+                  >
+                    <span className="flex min-h-9 flex-wrap content-start items-center gap-x-2 gap-y-1 text-xs font-medium">
                       <span
                         aria-hidden="true"
                         className="h-[11px] w-[10px] bg-current [mask:url('/icons/home/timeline-block.svg')_center/contain_no-repeat]"
                       />
-                      {label === "Previous payout" && timestamp ? (
+                      {label === "Previous payout" && historyPending ? (
+                        <SkeletonBar className="h-3 w-16" />
+                      ) : label === "Previous payout" && timestamp ? (
                         <time dateTime={timestamp}>
                           {formatDateTime(timestamp, {
                             month: "short",
@@ -372,13 +400,23 @@ export default function BudgetPage() {
                           height={height}
                           timestamp={nextTime}
                         />
+                      ) : heightPending ? (
+                        <SkeletonBar className="ms-auto h-3 w-16" />
                       ) : (
-                        <span className="ms-auto text-muted-foreground">
-                          {height == null ? "—" : `#${formatNumber(height)}`}
-                        </span>
+                        <span className="ms-auto text-muted-foreground">—</span>
                       )}
                     </span>
-                    {!upcoming ? (
+                    {amountPending ? (
+                      <div
+                        className={
+                          upcoming
+                            ? "flex min-h-8 items-start"
+                            : "flex h-5 items-center"
+                        }
+                      >
+                        <SkeletonBar className="h-3 w-20" />
+                      </div>
+                    ) : !upcoming ? (
                       <p className="flex items-baseline justify-between gap-2 text-xs">
                         <strong className="text-sm font-semibold">
                           {funds(
@@ -388,7 +426,7 @@ export default function BudgetPage() {
                         </strong>
                       </p>
                     ) : (
-                      <p className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
+                      <p className="flex min-h-8 items-baseline justify-between gap-2 text-xs text-muted-foreground">
                         <strong className="text-sm font-semibold text-foreground">
                           <span className="sr-only">Projected payout: </span>
                           {funds(data?.enoughVotesAndFundsTotal)}
@@ -421,7 +459,11 @@ export default function BudgetPage() {
                         />
                       </svg>
                     )}
-                    {upcoming ? (
+                    {historyPending && !timestamp ? (
+                      <span className="grid h-[1lh] place-items-center">
+                        <SkeletonBar className="h-2.5 w-10" />
+                      </span>
+                    ) : upcoming ? (
                       <EstimatedCountdown
                         timestamp={nextTime}
                         elapsed="Awaiting block"

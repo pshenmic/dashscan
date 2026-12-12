@@ -1,8 +1,13 @@
+import { cn } from "@/lib/utils";
+
 function SkeletonBar({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`block h-5 max-w-full rounded-md bg-muted-foreground/10 motion-safe:animate-[shimmer_1.5s_ease-in-out_infinite] ${className ?? ""}`}
+      className={cn(
+        "block h-5 max-w-full rounded-md bg-muted-foreground/10 motion-safe:animate-[shimmer_1.5s_ease-in-out_infinite]",
+        className,
+      )}
       style={{
         backgroundImage:
           "linear-gradient(90deg, transparent 0%, oklch(from var(--muted-foreground) l c h / 0.12) 50%, transparent 100%)",
