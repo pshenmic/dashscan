@@ -95,13 +95,17 @@ export function ExtraPayloadCard({
   return (
     <PayloadCard title={payloadTitles[typeNum] ?? "Transaction payload"}>
       <div className="divide-y divide-border">
-        {renderPayloadBody(typeNum, payload)}
+        {renderPayloadBody(typeNum, payload, blockHeight)}
       </div>
     </PayloadCard>
   );
 }
 
-function renderPayloadBody(txType: number, payload: ApiExtraPayload) {
+function renderPayloadBody(
+  txType: number,
+  payload: ApiExtraPayload,
+  blockHeight?: number,
+) {
   if ("raw" in payload)
     return (
       <PayloadRow label="Raw payload">
@@ -118,7 +122,9 @@ function renderPayloadBody(txType: number, payload: ApiExtraPayload) {
     case 4:
       return <ProUpRevTxBody p={payload as ApiProUpRevTxPayload} />;
     case 6:
-      return <QcTxBody p={payload as ApiQcTxPayload} />;
+      return (
+        <QcTxBody p={payload as ApiQcTxPayload} blockHeight={blockHeight} />
+      );
     case 7:
       return <MnHfTxBody p={payload as ApiMnHfTxPayload} />;
     case 11:
@@ -551,53 +557,46 @@ function CoinbasePayload({
   );
 }
 
-function QcTxBody({ p }: { p: ApiQcTxPayload }) {
+function QcTxBody({
+  p,
+  blockHeight,
+}: {
+  p: ApiQcTxPayload;
+  blockHeight?: number;
+}) {
   const c = p.commitment;
   return (
     <>
-      <PayloadRow label="Version">
-        <Bold>{p.version}</Bold>
+      <PayloadRow label="Payload version">{p.version}</PayloadRow>
+      {p.height !== blockHeight && (
+        <PayloadRow label="Payload height">
+          <HeightPill height={p.height} />
+        </PayloadRow>
+      )}
+      <PayloadRow label="Commitment version">{c.version}</PayloadRow>
+      <PayloadRow label="LLMQ type">{c.llmqType}</PayloadRow>
+      <PayloadRow label="Quorum hash">
+        <HexValue value={c.quorumHash} />
       </PayloadRow>
-      <PayloadRow label="Height">
-        <HeightPill height={p.height} />
+      {c.quorumIndex != null ? (
+        <PayloadRow label="Quorum index">{c.quorumIndex}</PayloadRow>
+      ) : null}
+      <PayloadRow label="Signers">{countBitsSet(c.signers)}</PayloadRow>
+      <PayloadRow label="Valid members">
+        {countBitsSet(c.validMembers)}
       </PayloadRow>
-      <section className="mt-2 min-w-0">
-        <h3 className="text-sm font-semibold">Commitment</h3>
-        <div className="divide-y divide-border">
-          <PayloadRow label="Version">
-            <Bold>{c.version}</Bold>
-          </PayloadRow>
-          <PayloadRow label="llmq Type">
-            <Bold>{c.llmqType}</Bold>
-          </PayloadRow>
-          <PayloadRow label="Quorum Hash">
-            <HexValue value={c.quorumHash} />
-          </PayloadRow>
-          {c.quorumIndex != null ? (
-            <PayloadRow label="Quorum Index">
-              <Bold>{c.quorumIndex}</Bold>
-            </PayloadRow>
-          ) : null}
-          <PayloadRow label="Signers Count">
-            <Bold>{countBitsSet(c.signers)}</Bold>
-          </PayloadRow>
-          <PayloadRow label="Valid Members Count">
-            <Bold>{countBitsSet(c.validMembers)}</Bold>
-          </PayloadRow>
-          <PayloadRow label="Quorum Public Key" align="start">
-            <HexValue value={c.quorumPublicKey} />
-          </PayloadRow>
-          <PayloadRow label="Quorum Vvec Hash" align="start">
-            <HexValue value={c.quorumVvecHash} />
-          </PayloadRow>
-          <PayloadRow label="Quorum Signature" align="start">
-            <HexValue value={c.quorumSig} />
-          </PayloadRow>
-          <PayloadRow label="Member Signature" align="start">
-            <HexValue value={c.sig} />
-          </PayloadRow>
-        </div>
-      </section>
+      <PayloadRow label="Quorum public key">
+        <HexValue value={c.quorumPublicKey} />
+      </PayloadRow>
+      <PayloadRow label="Verification vector hash">
+        <HexValue value={c.quorumVvecHash} />
+      </PayloadRow>
+      <PayloadRow label="Quorum signature">
+        <HexValue value={c.quorumSig} />
+      </PayloadRow>
+      <PayloadRow label="Member signature">
+        <HexValue value={c.sig} />
+      </PayloadRow>
     </>
   );
 }
