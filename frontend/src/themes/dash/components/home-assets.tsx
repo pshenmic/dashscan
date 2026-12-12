@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { assetStatsQueryOptions } from "@/lib/api/stats";
 import {
   transactionQueryOptions,
@@ -94,36 +95,38 @@ function TransferRow({
           "Pending"
         )}
       </span>
-      <Link
-        to="/transactions/$hash"
-        params={{ hash: transaction.hash }}
-        title={transaction.hash}
-        className={`rounded-full border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-ring ${deposit ? "border-action-subtle bg-action-subtle text-accent" : "border-border bg-foreground/12"}`}
-      >
-        {deposit ? "Deposit" : "Withdrawal"}
-      </Link>
-      <span
-        className="min-w-0 truncate text-right font-medium tabular-nums"
-        title={
+      <Hint content={transaction.hash}>
+        <Link
+          to="/transactions/$hash"
+          params={{ hash: transaction.hash }}
+          className={`rounded-full border px-2 py-1 text-xs hover:underline focus-visible:outline-2 focus-visible:outline-ring ${deposit ? "border-action-subtle bg-action-subtle text-accent" : "border-border bg-foreground/12"}`}
+        >
+          {deposit ? "Deposit" : "Withdrawal"}
+        </Link>
+      </Hint>
+      <Hint
+        content={
           amount == null
             ? undefined
             : `${deposit ? "+" : "−"} ${transactionAmount(amount)}`
         }
       >
-        {loading ? (
-          "…"
-        ) : amount == null ? (
-          "—"
-        ) : (
-          <>
-            {deposit ? "+" : "−"}{" "}
-            <FormattedAmount
-              value={transactionAmount(amount).replace(/ DASH$/, "")}
-              unit="DASH"
-            />
-          </>
-        )}
-      </span>
+        <span className="min-w-0 truncate text-right font-medium tabular-nums">
+          {loading ? (
+            "…"
+          ) : amount == null ? (
+            "—"
+          ) : (
+            <>
+              {deposit ? "+" : "−"}{" "}
+              <FormattedAmount
+                value={transactionAmount(amount).replace(/ DASH$/, "")}
+                unit="DASH"
+              />
+            </>
+          )}
+        </span>
+      </Hint>
       {error ? (
         <button
           type="button"
@@ -380,21 +383,22 @@ export function HomeAssets() {
             label="Core credit pool balance"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <p
-                className="whitespace-nowrap text-xl font-extrabold leading-[1.2] text-accent sm:text-2xl"
-                title={
+              <Hint
+                content={
                   balance == null
                     ? undefined
                     : `${metricNumber(balance, 8)} DASH`
                 }
               >
-                {blocks.isPending
-                  ? "…"
-                  : balance == null
-                    ? "—"
-                    : formatCompact(balance)}{" "}
-                <span className="font-medium">DASH</span>
-              </p>
+                <p className="whitespace-nowrap text-xl font-extrabold leading-[1.2] text-accent sm:text-2xl">
+                  {blocks.isPending
+                    ? "…"
+                    : balance == null
+                      ? "—"
+                      : formatCompact(balance)}{" "}
+                  <span className="font-medium">DASH</span>
+                </p>
+              </Hint>
               <CreditsEquivalentBadge
                 duffs={
                   balance == null ? null : Math.round(balance * 100_000_000)

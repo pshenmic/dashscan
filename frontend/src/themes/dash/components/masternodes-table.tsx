@@ -13,6 +13,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
+  Hint,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -223,9 +224,11 @@ export function MasternodesTable({
           </ColumnFilter>
         ),
         cell: ({ row }) => (
-          <span title={row.original.address} className="dash-data-mono">
-            {getIp(row.original.address)}
-          </span>
+          <Hint content={row.original.address}>
+            <span className="dash-data-mono">
+              {getIp(row.original.address)}
+            </span>
+          </Hint>
         ),
       },
       {
@@ -379,21 +382,21 @@ export function MasternodesTable({
             </button>
           )}
           {activeFilters.map((filter) => (
-            <button
-              key={filter.key}
-              type="button"
-              aria-label={`Clear ${filter.label} filter`}
-              title={filter.value}
-              onClick={() =>
-                onFiltersChange({ ...filters, [filter.key]: filter.clear })
-              }
-              className="inline-flex max-w-52 items-center gap-2 rounded-lg bg-action-subtle px-3 py-1 text-xs text-accent focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <span className="truncate">
-                {filter.label}: {filter.value}
-              </span>
-              <X className="size-3 shrink-0" aria-hidden="true" />
-            </button>
+            <Hint key={filter.key} content={filter.value}>
+              <button
+                type="button"
+                aria-label={`Clear ${filter.label} filter`}
+                onClick={() =>
+                  onFiltersChange({ ...filters, [filter.key]: filter.clear })
+                }
+                className="inline-flex max-w-52 items-center gap-2 rounded-lg bg-action-subtle px-3 py-1 text-xs text-accent focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <span className="truncate">
+                  {filter.label}: {filter.value}
+                </span>
+                <X className="size-3 shrink-0" aria-hidden="true" />
+              </button>
+            </Hint>
           ))}
           <TableViewToggle
             value={mode}

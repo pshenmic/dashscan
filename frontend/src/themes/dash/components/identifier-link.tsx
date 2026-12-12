@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
 
@@ -41,18 +42,19 @@ export function IdentifierLink({
   return (
     <div className="flex w-0 min-w-full items-center gap-2">
       {prefix && <span className="shrink-0">{prefix}</span>}
-      <Link
-        {...destination}
-        hash={fragment}
-        title={linkLabel ?? value}
-        aria-label={linkLabel}
-        className={cn(
-          "dash-data-mono min-w-0 flex-1 truncate hover:text-accent focus-visible:outline-2 focus-visible:outline-ring",
-          accent && "text-accent hover:underline",
-        )}
-      >
-        {value}
-      </Link>
+      <Hint content={linkLabel ?? value}>
+        <Link
+          {...destination}
+          hash={fragment}
+          aria-label={linkLabel}
+          className={cn(
+            "dash-data-mono min-w-0 flex-1 truncate hover:text-accent focus-visible:outline-2 focus-visible:outline-ring",
+            accent && "text-accent hover:underline",
+          )}
+        >
+          {value}
+        </Link>
+      </Hint>
       <CopyButton
         value={value}
         label={`Copy ${kind === "address" ? "address" : kind === "masternode" ? "ProTxHash" : `${kind} hash`}`}

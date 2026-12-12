@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -29,9 +30,11 @@ export function TableHeading({
     >
       {label}
       {count != null && Number.isSafeInteger(count) && count >= 0 && (
-        <span className="text-muted-foreground tabular-nums" title={countTitle}>
-          {formatNumber(count)}
-        </span>
+        <Hint content={countTitle}>
+          <span className="text-muted-foreground tabular-nums">
+            {formatNumber(count)}
+          </span>
+        </Hint>
       )}
       {children}
     </Heading>

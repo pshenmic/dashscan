@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Hint } from "@/components/ui/tooltip";
 import { type ApiPeer, allPeersQueryOptions } from "@/lib/api/peers";
 import { appStore, type Network } from "@/lib/store";
 import {
@@ -120,13 +121,14 @@ function NetworkSection({ network }: { network: Network }) {
                 <span className="text-base font-medium">Reachable Peers</span>
               </p>
               {peerChange != null ? (
-                <span
-                  className={`whitespace-nowrap rounded-full px-2 py-1 text-xs font-extrabold tabular-nums ${peerChange > 0 ? "bg-positive-brand/12 text-success" : peerChange < 0 ? "bg-destructive/12 text-destructive" : "bg-foreground/5 text-muted-foreground"}`}
-                  title="Change between reachable-peer snapshots 24 hours apart, independent of map filters"
-                >
-                  24H · {peerChange > 0 ? "↑" : peerChange < 0 ? "↓" : ""}
-                  {metricNumber(Math.abs(peerChange))}%
-                </span>
+                <Hint content="Change between reachable-peer snapshots 24 hours apart, independent of map filters">
+                  <span
+                    className={`whitespace-nowrap rounded-full px-2 py-1 text-xs font-extrabold tabular-nums ${peerChange > 0 ? "bg-positive-brand/12 text-success" : peerChange < 0 ? "bg-destructive/12 text-destructive" : "bg-foreground/5 text-muted-foreground"}`}
+                  >
+                    24H · {peerChange > 0 ? "↑" : peerChange < 0 ? "↓" : ""}
+                    {metricNumber(Math.abs(peerChange))}%
+                  </span>
+                </Hint>
               ) : null}
             </div>
             <div className="ml-auto w-36 min-w-0 shrink-0">

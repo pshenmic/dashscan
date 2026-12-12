@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Hint } from "@/components/ui/tooltip";
 import { masternodeVotesQueryOptions } from "@/lib/api/masternodes";
 import type { ApiProposalVote } from "@/lib/api/types";
 import type { Network } from "@/lib/store";
@@ -23,14 +24,15 @@ const columns: ColumnDef<ApiProposalVote>[] = [
     cell: ({ row }) =>
       row.original.proposalHash ? (
         <div className="flex w-0 min-w-full items-center gap-2">
-          <Link
-            to="/dao/$hash"
-            params={{ hash: row.original.proposalHash }}
-            title={row.original.proposalHash}
-            className="dash-data-mono min-w-0 flex-1 truncate hover:text-accent"
-          >
-            {row.original.proposalHash}
-          </Link>
+          <Hint content={row.original.proposalHash}>
+            <Link
+              to="/dao/$hash"
+              params={{ hash: row.original.proposalHash }}
+              className="dash-data-mono min-w-0 flex-1 truncate hover:text-accent"
+            >
+              {row.original.proposalHash}
+            </Link>
+          </Hint>
           <CopyButton value={row.original.proposalHash} />
         </div>
       ) : (

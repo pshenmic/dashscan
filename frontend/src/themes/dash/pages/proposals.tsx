@@ -18,6 +18,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import {
+  Hint,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -222,21 +223,21 @@ function proposalColumns(
       header: ({ column }) => <SortHeader column={column} label="Proposal" />,
       cell: ({ row: { original } }) =>
         original.hash && original.name ? (
-          <Link
-            to="/dao/$hash"
-            params={{ hash: original.hash }}
-            title={original.name}
-            className="block max-w-64 truncate font-semibold text-accent hover:underline"
-          >
-            {original.name}
-          </Link>
+          <Hint content={original.name}>
+            <Link
+              to="/dao/$hash"
+              params={{ hash: original.hash }}
+              className="block max-w-64 truncate font-semibold text-accent hover:underline"
+            >
+              {original.name}
+            </Link>
+          </Hint>
         ) : (
-          <span
-            className="block max-w-64 truncate"
-            title={original.name ?? undefined}
-          >
-            {original.name || "—"}
-          </span>
+          <Hint content={original.name ?? undefined}>
+            <span className="block max-w-64 truncate">
+              {original.name || "—"}
+            </span>
+          </Hint>
         ),
     },
     {

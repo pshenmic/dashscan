@@ -55,4 +55,22 @@ function TooltipContent({
   );
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };
+function Hint({
+  content,
+  children,
+}: {
+  content: React.ReactNode;
+  children: React.ReactElement;
+}) {
+  if (content == null || content === "") return children;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent className="max-w-[min(20rem,90vw)] whitespace-normal [overflow-wrap:anywhere]">
+        {content}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+export { Hint, Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };

@@ -1,5 +1,6 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import {
   type GridArea,
   gridSignalBounds,
@@ -79,22 +80,25 @@ export function DashBackground({ isHome }: { isHome: boolean }) {
         <GridSignals running={enabled && allowed && visible} isHome={isHome} />
       </div>
       {allowed && (
-        <button
-          type="button"
-          aria-pressed={enabled}
-          title={
+        <Hint
+          content={
             enabled ? "Pause background motion" : "Resume background motion"
           }
-          onClick={toggleMotion}
-          className="fixed bottom-4 left-4 z-40 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs text-muted-foreground shadow-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          {enabled ? (
-            <Pause aria-hidden="true" className="size-3.5" />
-          ) : (
-            <Play aria-hidden="true" className="size-3.5" />
-          )}
-          Background motion
-        </button>
+          <button
+            type="button"
+            aria-pressed={enabled}
+            onClick={toggleMotion}
+            className="fixed bottom-4 left-4 z-40 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs text-muted-foreground shadow-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {enabled ? (
+              <Pause aria-hidden="true" className="size-3.5" />
+            ) : (
+              <Play aria-hidden="true" className="size-3.5" />
+            )}
+            Background motion
+          </button>
+        </Hint>
       )}
     </>
   );

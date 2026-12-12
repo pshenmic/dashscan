@@ -1,6 +1,7 @@
 import { Globe, Network } from "lucide-react";
 import { countryFlagEmoji } from "@/components/explorer/geo/iso-codes";
 import {
+  Hint,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -47,12 +48,10 @@ export function CountryCell({
       >
         {countryFlagEmoji(code)}
       </span>
-      <span className="truncate" title={name}>
-        {name}
-      </span>
+      <span className="truncate">{name}</span>
     </span>
   );
-  if (!city) return country;
+  if (!city) return <Hint content={name}>{country}</Hint>;
   return (
     <Tooltip>
       <TooltipTrigger asChild>

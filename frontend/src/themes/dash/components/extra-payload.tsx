@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
+import { Hint } from "@/components/ui/tooltip";
 import type {
   ApiAssetLockTxPayload,
   ApiAssetUnlockTxPayload,
@@ -246,9 +247,9 @@ function HexValue({ value }: { value: string | null | undefined }) {
   if (!value) return <Muted />;
   return (
     <div className="group flex min-w-0 items-center justify-end gap-1.5">
-      <span className="dash-data-mono truncate" title={value}>
-        {value}
-      </span>
+      <Hint content={value}>
+        <span className="font-mono truncate">{value}</span>
+      </Hint>
       <CopyButton value={value} />
     </div>
   );
@@ -274,14 +275,15 @@ function TxHashLink({ hash }: { hash: string | null | undefined }) {
   if (!hash) return <Muted />;
   return (
     <div className="group flex min-w-0 items-center gap-1.5">
-      <Link
-        to="/transactions/$hash"
-        params={{ hash }}
-        title={hash}
-        className="dash-data-mono min-w-0 truncate text-accent hover:underline"
-      >
-        {hash}
-      </Link>
+      <Hint content={hash}>
+        <Link
+          to="/transactions/$hash"
+          params={{ hash }}
+          className="font-mono min-w-0 truncate text-accent hover:underline"
+        >
+          {hash}
+        </Link>
+      </Hint>
       <CopyButton value={hash} label="Copy transaction hash" />
     </div>
   );
@@ -301,9 +303,9 @@ function ServiceValue({
       : [],
   );
   return endpoints.length ? (
-    <span className="truncate font-mono" title={endpoints.join(", ")}>
-      {endpoints.join(", ")}
-    </span>
+    <Hint content={endpoints.join(", ")}>
+      <span className="truncate font-mono">{endpoints.join(", ")}</span>
+    </Hint>
   ) : (
     <Muted />
   );
@@ -473,13 +475,12 @@ function CoinbasePayload({
               payment from this transaction.
             </InfoPopover>
           </dt>
-          <dd
-            className="whitespace-nowrap text-right font-medium tabular-nums"
-            title={`${metricDuffs(p.creditPoolBalance)} DASH`}
-          >
-            {metricDuffs(p.creditPoolBalance, 2)}{" "}
-            <span className="text-xs text-muted-foreground">DASH</span>
-          </dd>
+          <Hint content={`${metricDuffs(p.creditPoolBalance)} DASH`}>
+            <dd className="whitespace-nowrap text-right font-medium tabular-nums">
+              {metricDuffs(p.creditPoolBalance, 2)}{" "}
+              <span className="text-xs text-muted-foreground">DASH</span>
+            </dd>
+          </Hint>
         </dl>
       )}
       <div className="@container">

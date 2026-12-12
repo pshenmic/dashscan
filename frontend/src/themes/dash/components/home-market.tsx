@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useStore } from "@tanstack/react-store";
+import { Hint } from "@/components/ui/tooltip";
 import { marketCapQueryOptions } from "@/lib/api/marketcap";
 import {
   priceHistoricalQueryOptions,
@@ -67,12 +68,11 @@ export function HomeMarket() {
               key={label}
               className="flex max-w-[calc(50%_-_4px)] min-w-0 items-baseline gap-1.5 rounded-xl border border-border bg-card px-1.5 py-2 shadow-sm last:mt-2 sm:px-2.5"
             >
-              <dt
-                title={label}
-                className="min-w-0 truncate text-xs font-medium leading-4 text-muted-foreground"
-              >
-                {label}
-              </dt>
+              <Hint content={label}>
+                <dt className="min-w-0 truncate text-xs font-medium leading-4 text-muted-foreground">
+                  {label}
+                </dt>
+              </Hint>
               <dd
                 aria-busy={query.isPending}
                 className="shrink-0 text-base font-semibold tabular-nums text-foreground"

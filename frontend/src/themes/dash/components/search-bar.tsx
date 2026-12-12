@@ -8,6 +8,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from "@/components/ui/popover";
+import { Hint } from "@/components/ui/tooltip";
 import { searchQueryOptions } from "@/lib/api/search";
 import { formatNumber } from "@/lib/format";
 import { appStore } from "@/lib/store";
@@ -212,24 +213,24 @@ export default function SearchBar({
             options.map((result, index) => {
               const Icon = resultIcons[result.kind];
               return (
-                <button
-                  key={searchPath(result)}
-                  id={`${listId}-${index}`}
-                  type="button"
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={activeIndex === index}
-                  className="flex h-12 w-full min-w-0 items-center gap-3 rounded-xl p-3 text-left text-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-secondary"
-                  title={result.label}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => selectResult(index)}
-                >
-                  <Icon
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-accent"
-                  />
-                  <span className="truncate">{result.label}</span>
-                </button>
+                <Hint key={searchPath(result)} content={result.label}>
+                  <button
+                    id={`${listId}-${index}`}
+                    type="button"
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={activeIndex === index}
+                    className="flex h-12 w-full min-w-0 items-center gap-3 rounded-xl p-3 text-left text-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-secondary"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => selectResult(index)}
+                  >
+                    <Icon
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-accent"
+                    />
+                    <span className="truncate">{result.label}</span>
+                  </button>
+                </Hint>
               );
             })}
         </div>

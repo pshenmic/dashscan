@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { type ReactNode, useId } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { supplyQueryOptions } from "@/lib/api/chain";
 import { transactionsBreakdown24hQueryOptions } from "@/lib/api/stats";
 import { formatDateTime, formatHashRate, formatNumber } from "@/lib/format";
@@ -159,34 +160,32 @@ export function HomeGeneralStats() {
             )
           }
           detail={
-            <span
-              className="inline-flex rounded-lg bg-secondary px-2 py-1"
-              title="Sum of unspent outputs reported by Dash Core for the selected network. Cached by the API for 30 minutes; not market-provider circulating supply."
-            >
-              {supply === null
-                ? networkSupply.isPending
-                  ? "Loading…"
-                  : "Supply unavailable"
-                : `${metricNumber(supply, 0)} DASH`}
-            </span>
+            <Hint content="Sum of unspent outputs reported by Dash Core for the selected network. Cached by the API for 30 minutes; not market-provider circulating supply.">
+              <span className="inline-flex rounded-lg bg-secondary px-2 py-1">
+                {supply === null
+                  ? networkSupply.isPending
+                    ? "Loading…"
+                    : "Supply unavailable"
+                  : `${metricNumber(supply, 0)} DASH`}
+              </span>
+            </Hint>
           }
         />
         <StatCard
           label="Network Hashrate"
           pending={chain.isPending}
           value={
-            <span
-              className="whitespace-nowrap text-base tabular-nums @[18rem]:text-2xl"
-              title="Estimated network hash rate over the last 120 indexed blocks."
-            >
-              {hashRateValue}
-              {hashRateUnit && (
-                <span className="whitespace-nowrap font-medium">
-                  {" "}
-                  {hashRateUnit}
-                </span>
-              )}
-            </span>
+            <Hint content="Estimated network hash rate over the last 120 indexed blocks.">
+              <span className="whitespace-nowrap text-base tabular-nums @[18rem]:text-2xl">
+                {hashRateValue}
+                {hashRateUnit && (
+                  <span className="whitespace-nowrap font-medium">
+                    {" "}
+                    {hashRateUnit}
+                  </span>
+                )}
+              </span>
+            </Hint>
           }
           detail={
             <span className="flex flex-wrap items-center gap-1">
@@ -221,17 +220,18 @@ export function HomeGeneralStats() {
               height={76}
               className="pointer-events-none absolute left-0 top-[7.1%] h-[90.5%] w-[31%]"
             />
-            <p
-              className="absolute inset-x-2 top-[39%] whitespace-nowrap text-center text-lg font-extrabold leading-6 text-foreground @[24rem]:text-xl"
-              title={
+            <Hint
+              content={
                 stats?.peakHashRateTimestamp
                   ? `Highest daily average · ${formatDateTime(stats.peakHashRateTimestamp)}`
                   : "Highest daily average in indexed history"
               }
             >
-              {peakHashRateValue}{" "}
-              <span className="font-normal">{peakHashRateUnit}</span>
-            </p>
+              <p className="absolute inset-x-2 top-[39%] whitespace-nowrap text-center text-lg font-extrabold leading-6 text-foreground @[24rem]:text-xl">
+                {peakHashRateValue}{" "}
+                <span className="font-normal">{peakHashRateUnit}</span>
+              </p>
+            </Hint>
             <p className="absolute inset-x-0 top-[75%] text-center text-[10px] font-medium text-muted-foreground @[24rem]:text-xs">
               Peak daily average
             </p>
@@ -250,10 +250,12 @@ export function HomeGeneralStats() {
           label="Pending Transactions"
           pending={chain.isPending}
           value={
-            <span title="Number of pending transactions currently indexed.">
-              {metricNumber(stats?.mempoolSize, 0)}{" "}
-              <span className="font-medium">Txs</span>
-            </span>
+            <Hint content="Number of pending transactions currently indexed.">
+              <span>
+                {metricNumber(stats?.mempoolSize, 0)}{" "}
+                <span className="font-medium">Txs</span>
+              </span>
+            </Hint>
           }
           detail={
             <span className="inline-flex rounded-lg bg-secondary px-2 py-1">
@@ -265,10 +267,12 @@ export function HomeGeneralStats() {
           label="Current TPS"
           pending={chain.isPending}
           value={
-            <span title="Average transactions per second over the last 20 indexed blocks.">
-              {metricNumber(stats?.transactionsPerSecond)}{" "}
-              <span className="font-medium">Tx/s</span>
-            </span>
+            <Hint content="Average transactions per second over the last 20 indexed blocks.">
+              <span>
+                {metricNumber(stats?.transactionsPerSecond)}{" "}
+                <span className="font-medium">Tx/s</span>
+              </span>
+            </Hint>
           }
           detail={
             <div className="flex flex-wrap items-center gap-1">
@@ -288,15 +292,17 @@ export function HomeGeneralStats() {
                   Retry
                 </button>
               ) : rateChange != null ? (
-                <span
-                  title={`Change in average confirmed TPS between two consecutive 24-hour periods, ending ${formatDateTime(rateRange.timestampEnd)}. Not a change in the current 20-block estimate.`}
+                <Hint
+                  content={`Change in average confirmed TPS between two consecutive 24-hour periods, ending ${formatDateTime(rateRange.timestampEnd)}. Not a change in the current 20-block estimate.`}
                 >
-                  <Change value={rateChange} />
-                </span>
+                  <span>
+                    <Change value={rateChange} />
+                  </span>
+                </Hint>
               ) : previousBreakdown.data?.total === 0 ? (
-                <span title="Percentage change is undefined because the previous 24-hour period has no confirmed transactions.">
-                  —
-                </span>
+                <Hint content="Percentage change is undefined because the previous 24-hour period has no confirmed transactions.">
+                  <span>—</span>
+                </Hint>
               ) : (
                 <MissingApiData
                   label="Unavailable"
@@ -315,15 +321,17 @@ export function HomeGeneralStats() {
               Hashrate History
             </h3>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <p
-                className="whitespace-nowrap text-[32px] font-extrabold leading-[1.0813]"
-                title="Current hashrate estimate over the last 120 indexed blocks. The chart shows daily averages."
-              >
-                {hashRateValue}
-                {hashRateUnit && (
-                  <span className="text-base font-medium"> {hashRateUnit}</span>
-                )}
-              </p>
+              <Hint content="Current hashrate estimate over the last 120 indexed blocks. The chart shows daily averages.">
+                <p className="whitespace-nowrap text-[32px] font-extrabold leading-[1.0813]">
+                  {hashRateValue}
+                  {hashRateUnit && (
+                    <span className="text-base font-medium">
+                      {" "}
+                      {hashRateUnit}
+                    </span>
+                  )}
+                </p>
+              </Hint>
             </div>
             <p className="text-sm font-medium leading-4 text-muted-foreground">
               Daily averages · 30 days
@@ -350,20 +358,19 @@ export function HomeGeneralStats() {
               Mining Difficulty
             </h3>
             <div className="flex flex-wrap items-center gap-4">
-              <p
-                className="whitespace-nowrap text-[32px] font-extrabold leading-[1.0813]"
-                title={metricNumber(difficulty)}
-              >
-                {metricNumber(
-                  difficulty == null ? null : difficulty / difficultyScale,
-                )}
-                {difficultyUnit && (
-                  <span className="text-base font-medium">
-                    {" "}
-                    {difficultyUnit}
-                  </span>
-                )}
-              </p>
+              <Hint content={metricNumber(difficulty)}>
+                <p className="whitespace-nowrap text-[32px] font-extrabold leading-[1.0813]">
+                  {metricNumber(
+                    difficulty == null ? null : difficulty / difficultyScale,
+                  )}
+                  {difficultyUnit && (
+                    <span className="text-base font-medium">
+                      {" "}
+                      {difficultyUnit}
+                    </span>
+                  )}
+                </p>
+              </Hint>
               <span className="text-xs text-muted-foreground">Current</span>
             </div>
             <p className="text-sm font-medium leading-4 text-muted-foreground">

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { useId } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { transactionsBreakdown24hQueryOptions } from "@/lib/api/stats";
 import { transactionsQueryOptions } from "@/lib/api/transactions";
 import { appStore } from "@/lib/store";
@@ -174,13 +175,14 @@ export function HomeCoinJoin() {
               </InfoPopover>
             </h3>
             <div className="flex flex-wrap items-center gap-4">
-              <p
-                className="text-[32px] font-extrabold leading-[1.0813]"
-                title={`${metricDuffs(volume.data?.coinjoinAmount)} DASH`}
+              <Hint
+                content={`${metricDuffs(volume.data?.coinjoinAmount)} DASH`}
               >
-                {metricDuffs(volume.data?.coinjoinAmount, 2)}{" "}
-                <span className="text-base font-medium">DASH</span>
-              </p>
+                <p className="text-[32px] font-extrabold leading-[1.0813]">
+                  {metricDuffs(volume.data?.coinjoinAmount, 2)}{" "}
+                  <span className="text-base font-medium">DASH</span>
+                </p>
+              </Hint>
               {volume.isPending || previousVolume.isPending ? (
                 <output aria-label="Loading CoinJoin volume comparison">
                   …
@@ -198,20 +200,22 @@ export function HomeCoinJoin() {
                   Retry
                 </button>
               ) : change != null ? (
-                <span
-                  title={`CoinJoin volume change: ${metricNumber(change)}% compared to the previous week`}
-                  className={`rounded-full px-2 py-1 text-xs font-extrabold tabular-nums ${change > 0 ? "bg-positive-brand/12 text-success" : change < 0 ? "bg-destructive/12 text-destructive" : "bg-secondary text-muted-foreground"}`}
+                <Hint
+                  content={`CoinJoin volume change: ${metricNumber(change)}% compared to the previous week`}
                 >
-                  {change > 0 ? "↑" : change < 0 ? "↓" : ""}
-                  {metricNumber(Math.abs(change))}%
-                </span>
+                  <span
+                    className={`rounded-full px-2 py-1 text-xs font-extrabold tabular-nums ${change > 0 ? "bg-positive-brand/12 text-success" : change < 0 ? "bg-destructive/12 text-destructive" : "bg-secondary text-muted-foreground"}`}
+                  >
+                    {change > 0 ? "↑" : change < 0 ? "↓" : ""}
+                    {metricNumber(Math.abs(change))}%
+                  </span>
+                </Hint>
               ) : previousVolume.data?.coinjoinAmount === 0 ? (
-                <span
-                  className="rounded-full bg-secondary px-2 py-1 text-xs font-extrabold text-muted-foreground"
-                  title="A percentage change cannot be calculated from zero volume."
-                >
-                  —
-                </span>
+                <Hint content="A percentage change cannot be calculated from zero volume.">
+                  <span className="rounded-full bg-secondary px-2 py-1 text-xs font-extrabold text-muted-foreground">
+                    —
+                  </span>
+                </Hint>
               ) : null}
             </div>
             {change != null && (

@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Hint } from "@/components/ui/tooltip";
 import { allMasternodesQueryOptions } from "@/lib/api/masternodes";
 import { chainHistoryQueryOptions } from "@/lib/api/stats";
 import { appStore, type Network } from "@/lib/store";
@@ -394,13 +395,12 @@ function MasternodesSection({ network }: { network: Network }) {
                     Retry
                   </button>
                 ) : item.change != null ? (
-                  <span
-                    className="text-xs text-muted-foreground"
-                    title="Comparison of the latest daily snapshot with the snapshot 365 days earlier; includes all statuses."
-                  >
-                    {item.change > 0 ? "+" : ""}
-                    {metricNumber(item.change)}% · 365D
-                  </span>
+                  <Hint content="Comparison of the latest daily snapshot with the snapshot 365 days earlier; includes all statuses.">
+                    <span className="text-xs text-muted-foreground">
+                      {item.change > 0 ? "+" : ""}
+                      {metricNumber(item.change)}% · 365D
+                    </span>
+                  </Hint>
                 ) : null}
               </div>
             </div>

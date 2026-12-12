@@ -7,6 +7,7 @@ import { useHydrated, useNavigate } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { LoaderCircle, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import {
   blockLookupQueryOptions,
   blocksInfiniteQueryOptions,
@@ -211,28 +212,28 @@ export default function BlocksListPage({
               const value = kind === "height" ? height : hash;
               return (
                 value !== undefined && (
-                  <button
-                    key={kind}
-                    type="button"
-                    aria-label={`Clear ${kind} filter`}
-                    title={value}
-                    onClick={() =>
-                      void navigate({
-                        search: (previous) => ({
-                          ...previous,
-                          page: 1,
-                          [kind]: undefined,
-                        }),
-                        resetScroll: false,
-                      })
-                    }
-                    className="inline-flex max-w-full sm:max-w-64 items-center gap-2 rounded-lg bg-action-subtle px-3 py-1 text-xs text-accent focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <span className="truncate">
-                      {kind === "height" ? "Height" : "Block Hash"}: {value}
-                    </span>
-                    <X className="size-3 shrink-0" aria-hidden="true" />
-                  </button>
+                  <Hint key={kind} content={value}>
+                    <button
+                      type="button"
+                      aria-label={`Clear ${kind} filter`}
+                      onClick={() =>
+                        void navigate({
+                          search: (previous) => ({
+                            ...previous,
+                            page: 1,
+                            [kind]: undefined,
+                          }),
+                          resetScroll: false,
+                        })
+                      }
+                      className="inline-flex max-w-full sm:max-w-64 items-center gap-2 rounded-lg bg-action-subtle px-3 py-1 text-xs text-accent focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <span className="truncate">
+                        {kind === "height" ? "Height" : "Block Hash"}: {value}
+                      </span>
+                      <X className="size-3 shrink-0" aria-hidden="true" />
+                    </button>
+                  </Hint>
                 )
               );
             })}

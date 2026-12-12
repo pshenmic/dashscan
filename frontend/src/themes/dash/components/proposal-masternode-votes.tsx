@@ -14,6 +14,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Hint } from "@/components/ui/tooltip";
 import type { ApiProposalVote, ApiVoteOutcome } from "@/lib/api/types";
 import { TableHeading } from "@/themes/dash/components/table-heading";
 import { BlockAge } from "./block-age";
@@ -99,12 +100,11 @@ export function ProposalMasternodeVotes({
               <span className="shrink-0 text-xs text-muted-foreground">
                 Outpoint
               </span>
-              <span
-                title={original.outpoint}
-                className="dash-data-mono min-w-0 flex-1 truncate"
-              >
-                {original.outpoint}
-              </span>
+              <Hint content={original.outpoint}>
+                <span className="dash-data-mono min-w-0 flex-1 truncate">
+                  {original.outpoint}
+                </span>
+              </Hint>
               <CopyButton
                 value={original.outpoint}
                 label="Copy collateral outpoint"

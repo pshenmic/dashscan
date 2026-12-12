@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { type RefObject, useCallback, useId, useMemo, useRef } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { addressTransactionsQueryOptions } from "@/lib/api/addresses";
 import { searchQueryOptions } from "@/lib/api/search";
 import { transactionQueryOptions } from "@/lib/api/transactions";
@@ -344,16 +345,17 @@ export function AddressTransactionsTable({
             </button>
           )}
           {hash && (
-            <button
-              type="button"
-              aria-label="Clear transaction hash filter"
-              title={hash}
-              onClick={() => setHash(undefined)}
-              className={toolbarChipClass}
-            >
-              <span className="truncate">Hash: {hash}</span>
-              <X className="size-3 shrink-0" aria-hidden="true" />
-            </button>
+            <Hint content={hash}>
+              <button
+                type="button"
+                aria-label="Clear transaction hash filter"
+                onClick={() => setHash(undefined)}
+                className={toolbarChipClass}
+              >
+                <span className="truncate">Hash: {hash}</span>
+                <X className="size-3 shrink-0" aria-hidden="true" />
+              </button>
+            </Hint>
           )}
           <TableViewToggle
             value={mode}

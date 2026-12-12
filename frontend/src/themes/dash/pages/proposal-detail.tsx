@@ -4,6 +4,7 @@ import { useStore } from "@tanstack/react-store";
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import { useClockValue } from "@/components/render-clock";
+import { Hint } from "@/components/ui/tooltip";
 import { blocksQueryOptions } from "@/lib/api/blocks";
 import {
   budgetQueryOptions,
@@ -191,9 +192,9 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
                   proposal.objectType === "Trigger" ? "Trigger" : "Proposal"
                 }
               >
-                <span className="truncate" title={proposalHash}>
-                  {proposalHash}
-                </span>
+                <Hint content={proposalHash}>
+                  <span className="truncate">{proposalHash}</span>
+                </Hint>
               </PageHeading>
               <CopyButton value={proposalHash} label="Copy proposal hash" />
             </div>
@@ -244,12 +245,9 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
           >
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_0.8fr] [&>div]:rounded-2xl [&>div]:border [&>div]:border-border [&>div]:bg-card [&>div]:px-3 [&>div]:py-1.5">
               <div className="min-w-0">
-                <dt
-                  title="Amount requested per payment cycle"
-                  className="text-sm text-muted-foreground"
-                >
-                  Amount
-                </dt>
+                <Hint content="Amount requested per payment cycle">
+                  <dt className="text-sm text-muted-foreground">Amount</dt>
+                </Hint>
                 <dd className={`${metricValue} break-words text-brand`}>
                   {number(proposal.paymentAmount)}{" "}
                   <span className="text-xl font-medium text-muted-foreground">
@@ -291,12 +289,9 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
                 )}
               </div>
               <div>
-                <dt
-                  className="text-sm text-muted-foreground"
-                  title="Projected funding for the next superblock."
-                >
-                  Funding
-                </dt>
+                <Hint content="Projected funding for the next superblock.">
+                  <dt className="text-sm text-muted-foreground">Funding</dt>
+                </Hint>
                 <dd
                   className={`${metricValue} ${upcoming ? "text-brand" : projected ? "text-success" : "text-foreground"}`}
                 >

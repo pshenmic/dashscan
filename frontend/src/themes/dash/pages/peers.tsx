@@ -8,6 +8,7 @@ import {
   type PeerFilters,
 } from "@/components/explorer/peers-filter-bar";
 import { Badge } from "@/components/explorer/ui/badge";
+import { Hint } from "@/components/ui/tooltip";
 import {
   type ApiPeer,
   allPeersQueryOptions,
@@ -348,39 +349,39 @@ export default function PeersListPage() {
                           : "soft-accent"
                       }
                     >
-                      <span
-                        className="max-w-48 truncate"
-                        title={`${label}: ${value}`}
-                      >
-                        {label}: {value}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Remove filter: ${label}, ${value}`}
-                        title={`Remove ${label.toLowerCase()} filter`}
-                        className="inline-grid size-8 shrink-0 place-items-center rounded-full hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11"
-                        onClick={(event) => {
-                          const button = event.currentTarget;
-                          const chips = Array.from(
-                            button
-                              .closest("fieldset")
-                              ?.querySelectorAll("button") ?? [],
-                          );
-                          const index = chips.indexOf(button);
-                          const next =
-                            chips[index + 1] ??
-                            chips[index - 1] ??
-                            button
-                              .closest("section")
-                              ?.querySelector<HTMLButtonElement>(
-                                `th[data-column="${column}"] button`,
-                              );
-                          next?.focus();
-                          clear();
-                        }}
-                      >
-                        <X aria-hidden="true" className="size-4" />
-                      </button>
+                      <Hint content={`${label}: ${value}`}>
+                        <span className="max-w-48 truncate">
+                          {label}: {value}
+                        </span>
+                      </Hint>
+                      <Hint content={`Remove ${label.toLowerCase()} filter`}>
+                        <button
+                          type="button"
+                          aria-label={`Remove filter: ${label}, ${value}`}
+                          className="inline-grid size-8 shrink-0 place-items-center rounded-full hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11"
+                          onClick={(event) => {
+                            const button = event.currentTarget;
+                            const chips = Array.from(
+                              button
+                                .closest("fieldset")
+                                ?.querySelectorAll("button") ?? [],
+                            );
+                            const index = chips.indexOf(button);
+                            const next =
+                              chips[index + 1] ??
+                              chips[index - 1] ??
+                              button
+                                .closest("section")
+                                ?.querySelector<HTMLButtonElement>(
+                                  `th[data-column="${column}"] button`,
+                                );
+                            next?.focus();
+                            clear();
+                          }}
+                        >
+                          <X aria-hidden="true" className="size-4" />
+                        </button>
+                      </Hint>
                     </Badge>
                   ) : null,
                 )}

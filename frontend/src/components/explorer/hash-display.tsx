@@ -68,7 +68,7 @@ export function HashDisplay({
     );
 
   const inner = isTruncated ? (
-    <span className="hash-expand" title={value}>
+    <span className="hash-expand">
       <span className="hash-expand__truncated">{renderText(truncated)}</span>
       <span className="hash-expand__full" aria-hidden>
         {renderText(value)}

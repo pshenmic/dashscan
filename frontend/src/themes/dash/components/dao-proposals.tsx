@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import type { ApiGovernanceObject } from "@/lib/api/types";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { TableHeading } from "@/themes/dash/components/table-heading";
@@ -95,14 +96,15 @@ function ProposalName({
         </DaoHint>
       )}
       {proposal.hash ? (
-        <Link
-          to="/dao/$hash"
-          params={{ hash: proposal.hash }}
-          title={name}
-          className="min-w-0 flex-1 truncate font-extrabold hover:text-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {name}
-        </Link>
+        <Hint content={name}>
+          <Link
+            to="/dao/$hash"
+            params={{ hash: proposal.hash }}
+            className="min-w-0 flex-1 truncate font-extrabold hover:text-accent focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {name}
+          </Link>
+        </Hint>
       ) : (
         <span className="min-w-0 truncate">{name}</span>
       )}

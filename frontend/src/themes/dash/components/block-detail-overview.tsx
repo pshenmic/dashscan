@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { RelativeTime } from "@/components/relative-time";
+import { Hint } from "@/components/ui/tooltip";
 import { blockRewardQueryOptions } from "@/lib/api/blocks";
 import {
   blockTransactionsQueryOptions,
@@ -93,12 +94,11 @@ function RewardAmount({ amount }: { amount: number }) {
 function HashValue({ value, label }: { value: string; label: string }) {
   return (
     <div className="dash-heading-scrim flex min-w-0 items-center gap-1">
-      <span
-        title={value}
-        className="dash-data-mono min-w-0 flex-1 truncate text-sm"
-      >
-        {value}
-      </span>
+      <Hint content={value}>
+        <span className="dash-data-mono min-w-0 flex-1 truncate text-sm">
+          {value}
+        </span>
+      </Hint>
       <CopyButton value={value} label={`Copy ${label}`} />
     </div>
   );

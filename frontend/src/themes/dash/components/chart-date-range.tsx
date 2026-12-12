@@ -1,6 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { type DateRange, DayPicker } from "react-day-picker";
+import { Hint } from "@/components/ui/tooltip";
 import { DAY_MS } from "@/lib/time";
 import "react-day-picker/style.css";
 import {
@@ -131,21 +132,22 @@ export function ChartDateRange({
           setOpen(next);
         }}
       >
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={
-              value.end == null
-                ? "Choose custom dates"
-                : `Chart date range: ${label}`
-            }
-            aria-pressed={value.end != null}
-            title={value.end == null ? "Choose custom dates" : label}
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-action-subtle hover:text-accent aria-pressed:bg-action-subtle aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-ring [@media(pointer:coarse)]:size-9"
-          >
-            <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
-          </button>
-        </PopoverTrigger>
+        <Hint content={value.end == null ? "Choose custom dates" : label}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={
+                value.end == null
+                  ? "Choose custom dates"
+                  : `Chart date range: ${label}`
+              }
+              aria-pressed={value.end != null}
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-action-subtle hover:text-accent aria-pressed:bg-action-subtle aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-ring [@media(pointer:coarse)]:size-9"
+            >
+              <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+        </Hint>
         <PopoverContent
           align="end"
           collisionPadding={12}

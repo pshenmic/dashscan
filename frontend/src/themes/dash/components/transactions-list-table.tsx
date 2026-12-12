@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Hint,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -491,19 +492,19 @@ export function TransactionsListTable({
         />
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {filters.map((filter) => (
-            <button
-              key={filter.key}
-              type="button"
-              title={String(filter.value)}
-              aria-label={`Clear ${filter.label} filter`}
-              onClick={() => update({ [filter.key]: undefined })}
-              className={toolbarChipClass}
-            >
-              <span className="truncate">
-                {filter.label}: {filter.value}
-              </span>
-              <X className="size-3 shrink-0" aria-hidden="true" />
-            </button>
+            <Hint key={filter.key} content={String(filter.value)}>
+              <button
+                type="button"
+                aria-label={`Clear ${filter.label} filter`}
+                onClick={() => update({ [filter.key]: undefined })}
+                className={toolbarChipClass}
+              >
+                <span className="truncate">
+                  {filter.label}: {filter.value}
+                </span>
+                <X className="size-3 shrink-0" aria-hidden="true" />
+              </button>
+            </Hint>
           ))}
           {search.order === "asc" && (
             <button

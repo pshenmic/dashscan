@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { useClockValue } from "@/components/render-clock";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { Hint } from "@/components/ui/tooltip";
 import {
   chainHistoryQueryOptions,
   transactionsStatsQueryOptions,
@@ -127,13 +128,14 @@ export function TransactionActivityPanel({
                     </span>
                   )}
                   {change != null && (
-                    <span
-                      className="font-medium tabular-nums text-accent"
-                      title={`Confirmed transactions compared with the previous ${intervalsCount} days`}
+                    <Hint
+                      content={`Confirmed transactions compared with the previous ${intervalsCount} days`}
                     >
-                      {change > 0 ? "+" : ""}
-                      {metricNumber(change)}%
-                    </span>
+                      <span className="font-medium tabular-nums text-accent">
+                        {change > 0 ? "+" : ""}
+                        {metricNumber(change)}%
+                      </span>
+                    </Hint>
                   )}
                 </div>
                 {currentRateBadge}

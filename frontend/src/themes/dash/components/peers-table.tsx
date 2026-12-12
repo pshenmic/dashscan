@@ -24,6 +24,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
+  Hint,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -169,10 +170,7 @@ const columns: ColumnDef<ApiPeer>[] = [
       const hasPort =
         peer.address !== peer.host && peer.address.endsWith(suffix);
       const address = (
-        <span
-          className="block min-w-0 truncate font-mono text-sm"
-          title={peer.address}
-        >
+        <span className="block min-w-0 truncate font-mono text-sm">
           {hasPort ? peer.address.slice(0, -suffix.length) : peer.address}
           {hasPort && <span className="text-muted-foreground">{suffix}</span>}
         </span>
@@ -180,18 +178,19 @@ const columns: ColumnDef<ApiPeer>[] = [
       return (
         <div className="flex min-w-0 items-center gap-1.5 [&>button:last-child]:shrink-0">
           {control && peerLocation(peer) ? (
-            <button
-              type="button"
-              aria-label={`Show ${peer.address} on map`}
-              id={`peer-address-${peer.address}`}
-              title="Show on map"
-              onClick={() => control.onLocate(peer)}
-              className="min-w-0 rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {address}
-            </button>
+            <Hint content={`Show ${peer.address} on map`}>
+              <button
+                type="button"
+                aria-label={`Show ${peer.address} on map`}
+                id={`peer-address-${peer.address}`}
+                onClick={() => control.onLocate(peer)}
+                className="min-w-0 rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {address}
+              </button>
+            </Hint>
           ) : (
-            address
+            <Hint content={peer.address}>{address}</Hint>
           )}
           <CopyButton value={peer.address} label="Copy peer address" />
         </div>

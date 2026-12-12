@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-table";
 import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { searchQueryOptions } from "@/lib/api/search";
 import { blockTransactionsQueryOptions } from "@/lib/api/transactions";
 import type { ApiBlock, ApiTransaction } from "@/lib/api/types";
@@ -157,16 +158,17 @@ export function BlockTransactionsTable({
         </TableHeading>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {hash && (
-            <button
-              type="button"
-              aria-label="Clear transaction hash filter"
-              title={hash}
-              onClick={() => setHash(undefined)}
-              className="inline-flex max-w-full items-center gap-2 rounded-lg bg-action-subtle px-3 py-1 text-xs text-accent focus-visible:outline-2 focus-visible:outline-ring sm:max-w-64"
-            >
-              <span className="truncate">Transaction Hash: {hash}</span>
-              <X className="size-3 shrink-0" aria-hidden="true" />
-            </button>
+            <Hint content={hash}>
+              <button
+                type="button"
+                aria-label="Clear transaction hash filter"
+                onClick={() => setHash(undefined)}
+                className="inline-flex max-w-full items-center gap-2 rounded-lg bg-action-subtle px-3 py-1 text-xs text-accent focus-visible:outline-2 focus-visible:outline-ring sm:max-w-64"
+              >
+                <span className="truncate">Transaction Hash: {hash}</span>
+                <X className="size-3 shrink-0" aria-hidden="true" />
+              </button>
+            </Hint>
           )}
           <TableViewToggle value={mode} onChange={changeMode} />
         </div>

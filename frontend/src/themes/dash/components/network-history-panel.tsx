@@ -228,7 +228,7 @@ export function HistoryPanel({
                 : plotted
             }
             accessibilityLayer
-            title={title}
+            aria-label={title}
             margin={{ top: 8, right: 14, bottom: 0, left: 0 }}
           >
             <defs>

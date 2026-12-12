@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
+import { Hint } from "@/components/ui/tooltip";
 import { masternodeQueryOptions } from "@/lib/api/masternodes";
 import { appStore, type Network } from "@/lib/store";
 import { MasternodeOverview } from "@/themes/dash/components/masternode-overview";
@@ -39,9 +40,9 @@ function MasternodeDetail({
         label="Masternode"
       >
         {node && (
-          <span title={node.proTxHash} className="min-w-0 truncate font-mono">
-            {node.proTxHash}
-          </span>
+          <Hint content={node.proTxHash}>
+            <span className="min-w-0 truncate font-mono">{node.proTxHash}</span>
+          </Hint>
         )}
       </PageHeading>
       {query.isError && (

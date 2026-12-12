@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useStore } from "@tanstack/react-store";
+import { Hint } from "@/components/ui/tooltip";
 import { AddressNotFoundError, addressQueryOptions } from "@/lib/api/addresses";
 import type { PageSize } from "@/lib/pagination";
 import { appStore } from "@/lib/store";
@@ -52,9 +53,9 @@ export default function AddressDetailPage({
           label="Address"
           className="flex min-w-0 items-baseline gap-[0.25em]"
         >
-          <span className="truncate" title={address}>
-            {address}
-          </span>
+          <Hint content={address}>
+            <span className="truncate">{address}</span>
+          </Hint>
         </PageHeading>
         <CopyButton value={address} label="Copy address" />
       </header>

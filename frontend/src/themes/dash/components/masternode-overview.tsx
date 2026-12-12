@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/identicon";
+import { Hint } from "@/components/ui/tooltip";
 import type { ApiMasternode } from "@/lib/api/types";
 import { formatDateTime, getMnTypeLabel } from "@/lib/format";
 import type { Network } from "@/lib/store";
@@ -61,23 +62,25 @@ function KeyValue({
   return (
     <div className="flex min-w-0 items-center gap-2">
       {href ? (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`View validator ${value} in Platform Explorer (opens in a new tab)`}
-          title={value}
-          className="min-w-0 flex-1 truncate font-mono text-xs text-accent hover:underline"
-        >
-          {value}
-        </a>
+        <Hint content={value}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`View validator ${value} in Platform Explorer (opens in a new tab)`}
+            className="min-w-0 flex-1 truncate font-mono text-xs text-accent hover:underline"
+          >
+            {value}
+          </a>
+        </Hint>
       ) : (
-        <span
-          title={value}
-          className={`min-w-0 flex-1 font-mono text-xs ${wrap ? "break-all" : "truncate"}`}
-        >
-          {value}
-        </span>
+        <Hint content={value}>
+          <span
+            className={`min-w-0 flex-1 font-mono text-xs ${wrap ? "break-all" : "truncate"}`}
+          >
+            {value}
+          </span>
+        </Hint>
       )}
       <CopyButton value={value} />
     </div>

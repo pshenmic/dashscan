@@ -382,7 +382,6 @@ export function HomeNodeMap<Node>({
                           <button
                             type="button"
                             aria-label={`${renderDetails && count === 1 ? "Inspect peer" : `Inspect group of ${metricNumber(count, 0)} ${label}`}${statusLabel ? `; ${statusLabel}` : ""}${selectedHashes ? `; ${metricNumber(matching, 0)} match the filter` : ""}`}
-                            title={statusLabel || undefined}
                             style={
                               matched === null
                                 ? undefined

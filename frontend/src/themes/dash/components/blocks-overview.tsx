@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Coins, Database, Gauge, ReceiptText } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { blockRewardQueryOptions } from "@/lib/api/blocks";
 import { homeBlocksQueryOptions, homeChainQueryOptions } from "@/lib/home";
 import type { Network } from "@/lib/store";
@@ -238,21 +239,23 @@ export function BlocksOverview({ network }: { network: Network }) {
               ) : reward.data != null &&
                 reward.data.height === rewardHeight &&
                 reward.data[field] != null ? (
-                <span
-                  title={`${metricDuffs(reward.data[field])} DASH · Block #${rewardHeight}`}
+                <Hint
+                  content={`${metricDuffs(reward.data[field])} DASH · Block #${rewardHeight}`}
                 >
-                  <MetricValue
-                    value={metricDuffs(
-                      reward.data[field],
-                      field === "subsidy" ? 2 : 8,
-                    )}
-                    unit="DASH"
-                  />
-                </span>
+                  <span>
+                    <MetricValue
+                      value={metricDuffs(
+                        reward.data[field],
+                        field === "subsidy" ? 2 : 8,
+                      )}
+                      unit="DASH"
+                    />
+                  </span>
+                </Hint>
               ) : (
-                <span className="text-muted-foreground" title="Not available">
-                  —
-                </span>
+                <Hint content="Not available">
+                  <span className="text-muted-foreground">—</span>
+                </Hint>
               )}
             </MetricCard>
           ))}

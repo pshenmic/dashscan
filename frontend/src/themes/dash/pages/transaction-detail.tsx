@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import type { ReactNode } from "react";
 import { RelativeTime } from "@/components/relative-time";
+import { Hint } from "@/components/ui/tooltip";
 import {
   TransactionNotFoundError,
   transactionQueryOptions,
@@ -126,9 +127,9 @@ export default function TransactionDetailPage({
             className="flex min-w-0 items-baseline gap-[0.25em]"
             label="Transaction"
           >
-            <span className="truncate" title={transaction.hash}>
-              {transaction.hash}
-            </span>
+            <Hint content={transaction.hash}>
+              <span className="truncate">{transaction.hash}</span>
+            </Hint>
           </PageHeading>
           <CopyButton value={transaction.hash} label="Copy TxID" />
         </div>

@@ -1,5 +1,6 @@
 import { Check, ListFilter } from "lucide-react";
 import { Badge } from "@/components/explorer/ui/badge";
+import { Hint } from "@/components/ui/tooltip";
 import type { ApiPeer } from "@/lib/api/peers";
 import { formatNumber } from "@/lib/format";
 import { peerCountries } from "@/themes/dash/lib/network-metrics";
@@ -22,17 +23,18 @@ export function PeerMapDetails({
       <div className="flex flex-wrap items-center gap-2">
         {peer ? (
           <>
-            <button
-              type="button"
-              onClick={() => onShowInTable(peer)}
-              title="Show in table"
-              aria-label={`Show ${peer.address} in table`}
-              className="min-w-0 break-all rounded-sm text-left font-mono text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {peer.address === peer.host
-                ? `${peer.host.includes(":") && !peer.host.startsWith("[") ? `[${peer.host}]` : peer.host}:${peer.port}`
-                : peer.address}
-            </button>
+            <Hint content="Show in table">
+              <button
+                type="button"
+                onClick={() => onShowInTable(peer)}
+                aria-label={`Show ${peer.address} in table`}
+                className="min-w-0 break-all rounded-sm text-left font-mono text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {peer.address === peer.host
+                  ? `${peer.host.includes(":") && !peer.host.startsWith("[") ? `[${peer.host}]` : peer.host}:${peer.port}`
+                  : peer.address}
+              </button>
+            </Hint>
             <Badge variant={peer.available ? "soft-success" : "soft"}>
               {peer.available ? "Available" : "Unconfirmed"}
             </Badge>

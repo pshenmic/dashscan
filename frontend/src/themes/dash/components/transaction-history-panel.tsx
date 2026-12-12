@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClockValue } from "@/components/render-clock";
+import { Hint } from "@/components/ui/tooltip";
 import { transactionsStatsQueryOptions } from "@/lib/api/stats";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import type { Network } from "@/lib/store";
@@ -65,13 +66,14 @@ export function TransactionHistoryPanel({
               <span className="font-medium">Txs</span>
             </span>
             {summary.change != null && (
-              <span
-                className="whitespace-nowrap rounded-full bg-action-subtle px-2 py-1 text-xs text-accent"
-                title={`Compared with the preceding ${days} complete UTC days`}
+              <Hint
+                content={`Compared with the preceding ${days} complete UTC days`}
               >
-                {summary.change > 0 ? "↑" : summary.change < 0 ? "↓" : ""}{" "}
-                {metricNumber(Math.abs(summary.change))}%
-              </span>
+                <span className="whitespace-nowrap rounded-full bg-action-subtle px-2 py-1 text-xs text-accent">
+                  {summary.change > 0 ? "↑" : summary.change < 0 ? "↓" : ""}{" "}
+                  {metricNumber(Math.abs(summary.change))}%
+                </span>
+              </Hint>
             )}
           </p>
         </div>

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { useId } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { transactionsBreakdown24hQueryOptions } from "@/lib/api/stats";
 import { transactionsQueryOptions } from "@/lib/api/transactions";
 import { homeBlocksQueryOptions } from "@/lib/home";
@@ -65,30 +66,30 @@ export function HomeTransactions() {
               Total Transactions
             </h3>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <p
-                className="whitespace-nowrap text-xl font-extrabold leading-6 text-foreground"
-                title={`Estimated indexed transactions: ${metricNumber(total, 0)}`}
+              <Hint
+                content={`Estimated indexed transactions: ${metricNumber(total, 0)}`}
               >
-                {total != null && "≈ "}
-                {metricNumber(
-                  total == null ? null : total / totalScale,
-                  totalScale === 1 ? 0 : 3,
-                )}
-                <span className="font-medium">{totalUnit}</span>
-              </p>
+                <p className="whitespace-nowrap text-xl font-extrabold leading-6 text-foreground">
+                  {total != null && "≈ "}
+                  {metricNumber(
+                    total == null ? null : total / totalScale,
+                    totalScale === 1 ? 0 : 3,
+                  )}
+                  <span className="font-medium">{totalUnit}</span>
+                </p>
+              </Hint>
               <span className="dash-label-small rounded-lg bg-secondary px-2 py-1 text-muted-foreground">
                 24H
               </span>
-              <span
-                className="dash-label-small font-medium text-muted-foreground"
-                title="Confirmed transactions in the last 24 hours"
-              >
-                {breakdown.isPending
-                  ? "…"
-                  : breakdown.isError
-                    ? "Unavailable"
-                    : metricNumber(breakdown.data?.total, 0)}
-              </span>
+              <Hint content="Confirmed transactions in the last 24 hours">
+                <span className="dash-label-small font-medium text-muted-foreground">
+                  {breakdown.isPending
+                    ? "…"
+                    : breakdown.isError
+                      ? "Unavailable"
+                      : metricNumber(breakdown.data?.total, 0)}
+                </span>
+              </Hint>
             </div>
           </div>
           <div
@@ -147,12 +148,11 @@ export function HomeTransactions() {
                 <span className="rounded-lg bg-secondary px-2 py-1 text-muted-foreground">
                   Block
                 </span>
-                <span
-                  className="text-muted-foreground"
-                  title="Transaction fees in the latest indexed block, excluding subsidy and treasury payouts."
-                >
-                  {latest ? `#${metricNumber(latest.height, 0)}` : "—"}
-                </span>
+                <Hint content="Transaction fees in the latest indexed block, excluding subsidy and treasury payouts.">
+                  <span className="text-muted-foreground">
+                    {latest ? `#${metricNumber(latest.height, 0)}` : "—"}
+                  </span>
+                </Hint>
                 {blocks.isSuccess && latest?.fees == null && (
                   <MissingApiData
                     label="Unavailable"
@@ -193,12 +193,9 @@ export function HomeTransactions() {
                   description="The selected network has not returned an average transaction fee."
                 />
               ) : (
-                <span
-                  className="text-xs text-muted-foreground"
-                  title="Average across transactions with a known fee, excluding coinbase"
-                >
-                  24H
-                </span>
+                <Hint content="Average across transactions with a known fee, excluding coinbase">
+                  <span className="text-xs text-muted-foreground">24H</span>
+                </Hint>
               )}
             </div>
           </div>
@@ -244,13 +241,12 @@ export function HomeTransactions() {
               <h3 className="min-h-[2.2em] text-sm font-medium leading-[1.1] text-muted-foreground">
                 Transaction Fees
               </h3>
-              <p
-                className="flex flex-wrap items-baseline gap-x-1 text-xl font-extrabold leading-[1.2] text-foreground"
-                title={`${metricDuffs(breakdown.data?.fees)} DASH`}
-              >
-                <span>{metricDuffs(breakdown.data?.fees, 4)}</span>
-                <span className="text-sm font-normal">DASH</span>
-              </p>
+              <Hint content={`${metricDuffs(breakdown.data?.fees)} DASH`}>
+                <p className="flex flex-wrap items-baseline gap-x-1 text-xl font-extrabold leading-[1.2] text-foreground">
+                  <span>{metricDuffs(breakdown.data?.fees, 4)}</span>
+                  <span className="text-sm font-normal">DASH</span>
+                </p>
+              </Hint>
               <div className="flex flex-wrap items-center gap-1">
                 <span className="rounded-lg bg-secondary px-2 py-1 text-xs font-medium text-muted-foreground">
                   24H
