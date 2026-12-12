@@ -13,7 +13,12 @@ const samples: Record<Network, Record<string, Sample>> = { mainnet, testnet };
 export function exampleFor(network: Network, path: string) {
   const source =
     network === "mainnet" &&
-    ["/supply", "/addresses/rich-list"].includes(path) &&
+    [
+      "/supply",
+      "/addresses/rich-list",
+      "/addresses/payouts",
+      "/address/:address/payouts",
+    ].includes(path) &&
     !samples.mainnet[path]
       ? "testnet"
       : network;

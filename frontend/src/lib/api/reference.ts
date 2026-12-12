@@ -79,6 +79,16 @@ export const apiGroups: Record<string, Endpoint[]> = {
     get("/addresses", "List indexed addresses", ...pagination),
     get("/address/:address", "Get an address summary"),
     get(
+      "/address/:address/payouts",
+      "List coinbase payouts for an address",
+      ...pagination,
+    ),
+    get(
+      "/addresses/payouts",
+      "Get recent coinbase payouts and lifetime totals for addresses",
+      "addresses",
+    ),
+    get(
       "/address/:address/transactions",
       "List transactions for an address",
       ...pagination,

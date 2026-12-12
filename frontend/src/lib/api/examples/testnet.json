@@ -1,4 +1,33 @@
 {
+  "/address/:address/payouts": {
+    "target": "/address/yS93d71aWP4Wfif16Lj1cu9yh5sEUqNp4P/payouts?page=1&limit=1&order=desc",
+    "response": {
+      "resultSet": [
+        {
+          "txid": "5494a90a580a4f16ff80d2b0c7507d7a565415091d88abeaa752b517da92e06d",
+          "amount": "50000000000",
+          "timestamp": "2014-04-30T19:38:20.000Z"
+        }
+      ],
+      "pagination": { "page": 1, "limit": 1, "total": 1 }
+    }
+  },
+  "/addresses/payouts": {
+    "target": "/addresses/payouts?addresses=yS93d71aWP4Wfif16Lj1cu9yh5sEUqNp4P",
+    "response": [
+      {
+        "address": "yS93d71aWP4Wfif16Lj1cu9yh5sEUqNp4P",
+        "payouts": [
+          {
+            "txid": "5494a90a580a4f16ff80d2b0c7507d7a565415091d88abeaa752b517da92e06d",
+            "amount": "50000000000",
+            "timestamp": "2014-04-30T19:38:20.000Z"
+          }
+        ],
+        "summary": { "payoutCount": 1, "totalAmount": "50000000000" }
+      }
+    ]
+  },
   "/status": {
     "target": "/status",
     "response": {
