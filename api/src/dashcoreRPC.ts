@@ -1,5 +1,6 @@
 import RpcClient from '@dashevo/dashd-rpc/promise';
 import ServiceNotAvailableError from './errors/ServiceNotAvailableError';
+import GovernanceVoteError from './errors/GovernanceVoteError';
 
 export interface UtxoInfoRPC {
   height: number;
@@ -215,6 +216,54 @@ export class DashCoreRPC {
 
   async getGovernanceObjectVotes(hash: string): Promise<Record<string, string>> {
     return this.callMethod('gobject', ['getcurrentvotes', hash], () => ({}));
+  }
+
+  // voteraw is missing from dashd-rpc, so call it directly; Core verifies the signature.
+  async voteraw(
+    collateralTxId: string,
+    collateralIndex: number,
+    governanceHash: string,
+    outcome: 'yes' | 'no' | 'abstain',
+    time: number,
+    signatureBase64: string,
+  ): Promise<string> {
+    const auth = Buffer.from(`${process.env.CORE_RPC_USER}:${process.env.CORE_RPC_PASSWORD}`).toString('base64');
+
+    let response: Response;
+
+    try {
+      response = await fetch(`http://${process.env.CORE_RPC_HOST}:${process.env.CORE_RPC_PORT}/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Basic ${auth}`,
+        },
+        body: JSON.stringify({
+          method: 'voteraw',
+          params: [collateralTxId, collateralIndex, governanceHash, 'funding', outcome, time, signatureBase64],
+          id: 'dashscan',
+        }),
+        signal: AbortSignal.timeout(Number(process.env.CORE_RPC_TIMEOUT) || 300000),
+      });
+    } catch (e) {
+      console.error('Dash Core RPC request error (voteraw)', e);
+      throw new ServiceNotAvailableError(0);
+    }
+
+    const body: { result?: string; error?: { message: string } } | null =
+      await response.json().catch(() => null);
+
+    // Core answers JSON-RPC errors with HTTP 500, so parse the body first.
+    if (body?.error != null) {
+      throw new GovernanceVoteError(body.error.message);
+    }
+
+    if (!response.ok || body == null) {
+      console.error(`Dash Core RPC request error (voteraw): HTTP ${response.status}`);
+      throw new ServiceNotAvailableError(response.status);
+    }
+
+    return body.result;
   }
 
   async getProTxList(): Promise<ProTxEntry[]> {

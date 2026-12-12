@@ -37,6 +37,21 @@ const schemas = [
     },
   },
   {
+    $id: 'governanceVoteBody',
+    type: 'object',
+    required: ['collateralTxId', 'collateralIndex', 'outcome', 'time', 'signature'],
+    properties: {
+      collateralTxId: { $ref: 'hash#' },
+      collateralIndex: { type: 'integer', minimum: 0, maximum: 4294967295 },
+      outcome: { type: 'string', enum: ['yes', 'no', 'abstain'] },
+      time: { type: 'integer', minimum: 0 },
+      signature: {
+        type: 'string',
+        pattern: '^[A-Za-z0-9+/]{87}=?$',
+      },
+    },
+  },
+  {
     $id: 'addressCsv',
     type: ['string', 'null'],
     maxLength: 3599,

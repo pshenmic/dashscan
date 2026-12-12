@@ -319,6 +319,21 @@ export default function Routes({ fastify, mainController, blocksController, tran
       },
     },
     {
+      path: '/governance/proposal/:hash/vote',
+      method: 'post',
+      handler: governanceController.castVote,
+      schema: {
+        params: {
+          type: 'object',
+          properties: {
+            hash: { $ref: 'hash#' },
+          },
+          required: ['hash'],
+        },
+        body: { $ref: 'governanceVoteBody#' },
+      },
+    },
+    {
       path: '/governance/proposal/:hash/votes/chart',
       method: 'get',
       handler: governanceController.getProposalVoteSeries,

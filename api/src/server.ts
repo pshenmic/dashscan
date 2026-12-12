@@ -13,6 +13,7 @@ import ServiceNotAvailableError from './errors/ServiceNotAvailableError';
 import InvalidXpubError from './errors/InvalidXpubError';
 import InvalidCursorError from './errors/InvalidCursorError';
 import MarketDataUnavailableError from './errors/MarketDataUnavailableError';
+import GovernanceVoteError from './errors/GovernanceVoteError';
 import BlocksController from './controllers/BlocksController';
 import TransactionsController from './controllers/TransactionsController';
 import AddressesController from './controllers/AddressesController';
@@ -39,7 +40,7 @@ function errorHandler(err: FastifyError, req: FastifyRequest, reply: FastifyRepl
     return;
   }
 
-  if (err instanceof InvalidXpubError || err instanceof InvalidCursorError) {
+  if (err instanceof InvalidXpubError || err instanceof InvalidCursorError || err instanceof GovernanceVoteError) {
     reply.status(400).send({ error: err.message });
     return;
   }

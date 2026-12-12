@@ -2430,6 +2430,50 @@ A vote falls in a bucket when `from < vote_time <= to`. `timestamp` is the bucke
 
 ---
 
+### POST /governance/proposal/:hash/vote
+
+Relays a **pre-signed funding vote** to the Dash network. No private key reaches the API: the caller signs the vote with the masternode's voting key (`keyIdVoting`) and submits only the base64 signature. The API calls Dash Core `voteraw`, which verifies the signature against the masternode's registered voting key before relaying.
+
+Only `funding` votes on proposals are relayed — the only signal signed by the voting key. `valid` / `delete` / `endorsed` votes are signed with the operator BLS key and are not relayed by this endpoint.
+
+The caller supplies the masternode collateral outpoint directly (`collateralTxId` + `collateralIndex`), so no masternode lookup is needed. It is the same `txid-vout` shown on the masternode page.
+
+**Path Parameters**
+
+| Parameter | Type   | Constraints                            | Description            |
+|-----------|--------|----------------------------------------|------------------------|
+| `hash`    | string | 64-char hex (`[A-Za-z0-9]`, length 64) | Governance object hash |
+
+**Body**
+
+| Field             | Type    | Description                                                        |
+|-------------------|---------|--------------------------------------------------------------------|
+| `collateralTxId`  | string  | Collateral transaction hash of the voting masternode               |
+| `collateralIndex` | integer | Collateral output index                                            |
+| `outcome`         | string  | `"yes"`, `"no"` or `"abstain"`                                     |
+| `time`            | integer | Unix timestamp (seconds) the vote was signed for                    |
+| `signature`       | string  | 65-byte compact ECDSA signature by the masternode voting key, base64 |
+
+**Signing the vote.** The signed message is:
+
+```
+<collateralTxid>-<collateralIndex>|<proposalHash>|1|<outcomeCode>|<time>
+```
+
+`1` is the funding signal; `<outcomeCode>` is `1` for yes, `2` for no and `3` for abstain. On **mainnet**, sign it with Dash message signing (the message prefix is `DarkCoin Signed Message:\n`). On **testnet**, sign `SHA256d` of the vote serialization instead: outpoint, parent hash, outcome (`int32` LE), signal (`int32` LE), time (`int64` LE). Both produce a 65-byte compact signature; send it base64-encoded.
+
+**Response `200`**
+
+```json
+{ "result": "Voted successfully" }
+```
+
+**Response `400`** — malformed body, or Core rejected the vote (invalid signature, unknown proposal, unknown masternode, or a vote change inside Core's one-hour per-masternode window).
+
+**Response `503`** — the API's Dash Core node is unavailable.
+
+---
+
 ### GET /governance/proposals
 
 Returns a list of governance proposals from Dash Core RPC.
