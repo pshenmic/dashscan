@@ -156,6 +156,20 @@ export default function Routes({ fastify, mainController, blocksController, tran
       },
     },
     {
+      path: '/events/isdLock/:hash',
+      method: 'get',
+      handler: transactionsController.streamInstantLock,
+      schema: {
+        params: {
+          type: 'object',
+          properties: {
+            hash: { $ref: 'hash#' },
+          },
+          required: ['hash'],
+        },
+      },
+    },
+    {
       path: '/addresses',
       method: 'get',
       handler: addressesController.getAddresses,

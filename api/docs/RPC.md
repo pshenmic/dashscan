@@ -725,6 +725,28 @@ Broadcasts a signed raw transaction to the Dash network via Dash Core `sendrawtr
 
 ---
 
+### GET /events/isdLock/:hash
+
+Server-Sent Events stream that emits the InstantSend lock for one transaction as soon as the indexer receives it. Intended for services that need an InstantSend asset lock proof with minimal delay.
+
+The response is `text/event-stream`:
+
+```
+event: islock
+data: {"txid":"...","instantLock":"..."}
+```
+
+`instantLock` is the raw ISLOCK hex. The stream closes after sending it.
+
+- `event: timeout` with `data: {}` means no lock arrived within 60 seconds; the client may reconnect.
+- A `: ping` comment is sent every 15 seconds to keep the connection alive through proxies.
+
+On connect the API subscribes to the live feed, then checks Core `getislocks`; a lock that arrived before the connection is sent immediately. The API does not create or sign the asset lock — the caller must already have the transaction and output index to build the Platform proof.
+
+**Response `400`** — invalid transaction hash.
+
+---
+
 ### GET /transactions/height/:height
 
 Returns a paginated list of transactions for a specific block height.

@@ -3,6 +3,7 @@ mod crawler;
 mod dao;
 mod db;
 mod errors;
+mod events;
 mod p2p;
 mod p2p_converter;
 mod peers;
@@ -14,6 +15,7 @@ mod utils;
 
 use crawler::{CrawlConfig, PeerCrawler};
 use dao::DaoStore;
+use events::EventPublisher;
 use peers::PeerStore;
 use db::Database;
 use processor::BlockProcessor;
@@ -138,11 +140,12 @@ async fn main() {
 
     let db = Database::new(pool);
 
-    // Connect to Redis (DAO/governance cache)
+    // Connect to Redis (caches and live event publishing)
     let redis_pool = deadpool_redis::Config::from_url(config.redis_url.clone())
         .create_pool(Some(deadpool_redis::Runtime::Tokio1))
         .expect("Failed to create Redis pool");
     let dao = DaoStore::new(redis_pool.clone());
+    let event_publisher = EventPublisher::new(redis_pool.clone());
     let peer_store = PeerStore::new(redis_pool);
     let snapshot_peers = peer_store.clone();
 
@@ -218,7 +221,16 @@ async fn main() {
     };
 
     // Create block processor
-    let processor = Arc::new(BlockProcessor::new(rpc, db, dao, config.network, miner_pools, miner_pool_ids, peer_crawler));
+    let processor = Arc::new(BlockProcessor::new(
+        rpc,
+        db,
+        dao,
+        event_publisher,
+        config.network,
+        miner_pools,
+        miner_pool_ids,
+        peer_crawler,
+    ));
 
     // Catch up with the blockchain
     let last_height = match processor.catch_up(&config).await {

@@ -24,6 +24,7 @@ import GovernanceController from "./controllers/GovernanceController";
 import PeersController from "./controllers/PeersController";
 import MarketService from './services/MarketService';
 import GeoIPService from './services/GeoIPService';
+import InstantLockService from './services/InstantLockService';
 import SearchController from './controllers/SearchController';
 import MainController from './controllers/MainController';
 import XpubController from './controllers/XpubController';
@@ -65,9 +66,10 @@ function errorHandler(err: FastifyError, req: FastifyRequest, reply: FastifyRepl
 let knex: Knex;
 let redis: Redis;
 let fastify: FastifyInstance;
+let instantLockService: InstantLockService;
 
 export const start = async (): Promise<FastifyInstance> => {
-  fastify = Fastify();
+  fastify = Fastify({forceCloseConnections: true});
 
   await fastify.register(cors, {
     // put your options here
@@ -90,6 +92,9 @@ export const start = async (): Promise<FastifyInstance> => {
 
   redis = getRedis();
 
+  instantLockService = new InstantLockService(redis);
+  await instantLockService.start();
+
   const dashcoreRPC = new DashCoreRPC();
 
   const cache = new Cache(redis)
@@ -103,7 +108,7 @@ export const start = async (): Promise<FastifyInstance> => {
 
   const mainController = new MainController(dashcoreRPC, cache, knex);
   const blocksController = new BlocksController(knex, dashcoreRPC);
-  const transactionsController = new TransactionsController(knex, dashcoreRPC);
+  const transactionsController = new TransactionsController(knex, dashcoreRPC, instantLockService);
   const addressesController = new AddressesController(knex, dashcoreRPC, cache);
   const masternodesController = new MasternodesController(knex, geoIPService);
   const marketController = new MarketController(marketService);
@@ -137,6 +142,7 @@ export const stop = async (): Promise<void> => {
   console.log('Server stopped');
 
   await fastify.close();
+  await instantLockService?.stop();
   await knex.destroy();
   redis.disconnect();
 };

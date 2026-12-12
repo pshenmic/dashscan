@@ -230,15 +230,7 @@ export class DashCoreRPC {
     return this.callMethod('gobject', ['getcurrentvotes', hash], () => ({}));
   }
 
-  // voteraw is missing from dashd-rpc, so call it directly; Core verifies the signature.
-  async voteraw(
-    collateralTxId: string,
-    collateralIndex: number,
-    governanceHash: string,
-    outcome: 'yes' | 'no' | 'abstain',
-    time: number,
-    signatureBase64: string,
-  ): Promise<string> {
+  private async rawRpc(method: string, params: unknown[]): Promise<any> {
     const auth = Buffer.from(`${process.env.CORE_RPC_USER}:${process.env.CORE_RPC_PASSWORD}`).toString('base64');
 
     let response: Response;
@@ -250,32 +242,61 @@ export class DashCoreRPC {
           'Content-Type': 'application/json',
           Authorization: `Basic ${auth}`,
         },
-        body: JSON.stringify({
-          method: 'voteraw',
-          params: [collateralTxId, collateralIndex, governanceHash, 'funding', outcome, time, signatureBase64],
-          id: 'dashscan',
-        }),
+        body: JSON.stringify({method, params, id: 'dashscan'}),
         signal: AbortSignal.timeout(Number(process.env.CORE_RPC_TIMEOUT) || 300000),
       });
     } catch (e) {
-      console.error('Dash Core RPC request error (voteraw)', e);
+      console.error(`Dash Core RPC request error (${method})`, e);
       throw new ServiceNotAvailableError(0);
     }
 
-    const body: { result?: string; error?: { message: string } } | null =
+    const body: { result?: any; error?: { message: string } } | null =
       await response.json().catch(() => null);
 
     // Core answers JSON-RPC errors with HTTP 500, so parse the body first.
     if (body?.error != null) {
-      throw new GovernanceVoteError(body.error.message);
+      throw new Error(body.error.message);
     }
 
     if (!response.ok || body == null) {
-      console.error(`Dash Core RPC request error (voteraw): HTTP ${response.status}`);
+      console.error(`Dash Core RPC request error (${method}): HTTP ${response.status}`);
       throw new ServiceNotAvailableError(response.status);
     }
 
     return body.result;
+  }
+
+  // voteraw is missing from dashd-rpc, so call it directly; Core verifies the signature.
+  async voteraw(
+    collateralTxId: string,
+    collateralIndex: number,
+    governanceHash: string,
+    outcome: 'yes' | 'no' | 'abstain',
+    time: number,
+    signatureBase64: string,
+  ): Promise<string> {
+    try {
+      return await this.rawRpc('voteraw', [
+        collateralTxId,
+        collateralIndex,
+        governanceHash,
+        'funding',
+        outcome,
+        time,
+        signatureBase64,
+      ]);
+    } catch (e) {
+      if (e instanceof ServiceNotAvailableError) {
+        throw e;
+      }
+
+      throw new GovernanceVoteError(e.message);
+    }
+  }
+
+  // getislocks is also missing from dashd-rpc; it returns {txid, hex} entries.
+  async getIsLocks(txids: string[]): Promise<{ txid: string; hex: string }[]> {
+    return this.rawRpc('getislocks', [txids]);
   }
 
   async getProTxList(): Promise<ProTxEntry[]> {
