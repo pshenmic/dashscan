@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useStore } from "@tanstack/react-store";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Hint } from "@/components/ui/tooltip";
@@ -15,6 +16,8 @@ import type {
   ApiQcTxPayload,
 } from "@/lib/api/types";
 import { formatNumber, txTypeNum } from "@/lib/format";
+import { payoutAddress } from "@/lib/payout-address";
+import { appStore } from "@/lib/store";
 import { CopyButton } from "@/themes/dash/components/copy-button";
 import { InfoPopover } from "@/themes/dash/components/info-popover";
 import { TransactionAmount } from "@/themes/dash/components/transaction-amount";
@@ -131,7 +134,7 @@ function renderPayloadBody(
       if ("shareIndex" in payload)
         return (
           <>
-            <PayloadRow label="Registration transaction">
+            <PayloadRow label="ProTxHash">
               <TxHashLink hash={payload.proTxHash} />
             </PayloadRow>
             <PayloadRow label="Share index">
@@ -147,7 +150,7 @@ function renderPayloadBody(
       if ("pubKeyOperator" in payload && "sigs" in payload)
         return (
           <>
-            <PayloadRow label="Registration transaction">
+            <PayloadRow label="ProTxHash">
               <TxHashLink hash={payload.proTxHash} />
             </PayloadRow>
             <PayloadRow label="Operator public key">
@@ -166,7 +169,7 @@ function renderPayloadBody(
       if ("actorIndex" in payload && Array.isArray(payload.sigs)) {
         return (
           <>
-            <PayloadRow label="Registration transaction">
+            <PayloadRow label="ProTxHash">
               <TxHashLink hash={payload.proTxHash} />
             </PayloadRow>
             <PayloadRow label="Actor index">
@@ -295,6 +298,47 @@ function TxHashLink({ hash }: { hash: string | null | undefined }) {
   );
 }
 
+function PayoutRow({
+  script,
+  operator = false,
+}: {
+  script: string;
+  operator?: boolean;
+}) {
+  const network = useStore(appStore, (state) => state.network);
+  if (!script?.trim()) return null;
+  const address = payoutAddress(script, network);
+  const label = operator ? "Operator payout" : "Payout";
+  return (
+    <PayloadRow label={address ? `${label} address` : `${label} script`}>
+      {address ? (
+        <div className="group flex min-w-0 items-center gap-1.5">
+          <Hint
+            content={
+              <>
+                {address}
+                <br />
+                {script}
+              </>
+            }
+          >
+            <Link
+              to="/address/$address"
+              params={{ address }}
+              className="min-w-0 truncate font-mono text-accent hover:underline"
+            >
+              {address}
+            </Link>
+          </Hint>
+          <CopyButton value={address} label="Copy payout address" />
+        </div>
+      ) : (
+        <HexValue value={script} />
+      )}
+    </PayloadRow>
+  );
+}
+
 function ServiceValue({
   service,
 }: {
@@ -350,12 +394,8 @@ function ProRegTxBody({ p }: { p: ApiProRegTxPayload }) {
           </ol>
         </NestedGroup>
       ) : null}
-      <PayloadRow label="Version">
-        <Bold>{p.version}</Bold>
-      </PayloadRow>
-      <PayloadRow label="Type">
-        <Bold>{p.type}</Bold>
-      </PayloadRow>
+      <PayloadRow label="Payload version">{p.version}</PayloadRow>
+      <PayloadRow label="Type">{p.type}</PayloadRow>
       {internalCollateral ? (
         <PayloadRow label="Collateral output">
           <Link
@@ -385,9 +425,10 @@ function ProRegTxBody({ p }: { p: ApiProRegTxPayload }) {
       <PayloadRow label="Voting key ID">
         <HexValue value={p.keyIdVoting} />
       </PayloadRow>
-      <PayloadRow label="Payout script">
-        <HexValue value={p.scriptPayout} />
+      <PayloadRow label="Operator public key">
+        <HexValue value={p.pubKeyOperator} />
       </PayloadRow>
+      <PayoutRow script={p.scriptPayout} />
       <PayloadRow label="Operator reward">
         <PercentValue basisPoints={p.operatorReward} />
       </PayloadRow>
@@ -398,18 +439,15 @@ function ProRegTxBody({ p }: { p: ApiProRegTxPayload }) {
 function ProUpServTxBody({ p }: { p: ApiProUpServTxPayload }) {
   return (
     <>
-      <PayloadRow label="Version">
-        <Bold>{p.version}</Bold>
-      </PayloadRow>
-      <PayloadRow label="Type">
-        <Bold>{p.type}</Bold>
-      </PayloadRow>
-      <PayloadRow label="Registration transaction">
+      <PayloadRow label="Payload version">{p.version}</PayloadRow>
+      <PayloadRow label="Type">{p.type}</PayloadRow>
+      <PayloadRow label="ProTxHash">
         <TxHashLink hash={p.proTxHash} />
       </PayloadRow>
       <PayloadRow label="Service">
         <ServiceValue service={p} />
       </PayloadRow>
+      <PayoutRow script={p.scriptOperatorPayout} operator />
     </>
   );
 }
@@ -417,18 +455,17 @@ function ProUpServTxBody({ p }: { p: ApiProUpServTxPayload }) {
 function ProUpRegTxBody({ p }: { p: ApiProUpRegTxPayload }) {
   return (
     <>
-      <PayloadRow label="Version">
-        <Bold>{p.version}</Bold>
-      </PayloadRow>
-      <PayloadRow label="Registration transaction">
+      <PayloadRow label="Payload version">{p.version}</PayloadRow>
+      <PayloadRow label="ProTxHash">
         <TxHashLink hash={p.proTxHash} />
       </PayloadRow>
       <PayloadRow label="Voting key ID">
         <HexValue value={p.keyIdVoting} />
       </PayloadRow>
-      <PayloadRow label="Payout script">
-        <HexValue value={p.scriptPayout} />
+      <PayloadRow label="Operator public key">
+        <HexValue value={p.pubKeyOperator} />
       </PayloadRow>
+      <PayoutRow script={p.scriptPayout} />
     </>
   );
 }
@@ -437,10 +474,8 @@ function ProUpRevTxBody({ p }: { p: ApiProUpRevTxPayload }) {
   const reasonLabel = REVOCATION_REASONS[p.reason] ?? `Reason ${p.reason}`;
   return (
     <>
-      <PayloadRow label="Version">
-        <Bold>{p.version}</Bold>
-      </PayloadRow>
-      <PayloadRow label="Registration transaction">
+      <PayloadRow label="Payload version">{p.version}</PayloadRow>
+      <PayloadRow label="ProTxHash">
         <TxHashLink hash={p.proTxHash} />
       </PayloadRow>
       <PayloadRow label="Reason">
