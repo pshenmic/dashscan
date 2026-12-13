@@ -38,6 +38,11 @@ export default class GeoIPService {
     // incorrect typings in mmdb-lib. Using any
     const response = this.reader.get(ipv4) as any
 
+    // mmdb returns null for addresses not in the DB (private, reserved, not yet mapped)
+    if (response == null) {
+      return null;
+    }
+
     return {
       ipv4,
       countryCode: response.country_code ?? null,
