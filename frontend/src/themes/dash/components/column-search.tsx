@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, ChevronDown, X } from "lucide-react";
+import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
+import { ColumnTrigger } from "@/components/explorer/column-trigger";
 import {
   Popover,
   PopoverContent,
@@ -85,18 +86,14 @@ export function ColumnSearch({
         if (next) setValue(activeValue ?? "");
       }}
     >
-      <span className="inline-flex items-center gap-1">
-        <span>{label}</span>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={`${sorting ? "Sort and filter" : "Filter"}: ${label}`}
-            className={`inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:bg-action-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-ring ${activeValue || sorting?.order === "asc" || open ? "bg-action-subtle text-accent" : "text-muted-foreground"}`}
-          >
-            <ChevronDown className="size-3" aria-hidden="true" />
-          </button>
-        </PopoverTrigger>
-      </span>
+      <PopoverTrigger asChild>
+        <ColumnTrigger
+          aria-label={`${sorting ? "Sort and filter" : "Filter"}: ${label}`}
+          active={!!activeValue || sorting?.order === "asc"}
+        >
+          {label}
+        </ColumnTrigger>
+      </PopoverTrigger>
       <PopoverContent
         align="start"
         className="w-56 max-w-[calc(100vw-2rem)] rounded-xl p-3"

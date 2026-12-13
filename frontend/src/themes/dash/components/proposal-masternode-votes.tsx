@@ -1,13 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { createContext, useContext, useMemo, useState } from "react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ColumnTrigger } from "@/components/explorer/column-trigger";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -18,6 +12,7 @@ import { Hint } from "@/components/ui/tooltip";
 import type { ApiProposalVote, ApiVoteOutcome } from "@/lib/api/types";
 import { TableHeading } from "@/themes/dash/components/table-heading";
 import { BlockAge } from "./block-age";
+import { ColumnSelect } from "./column-select";
 import { CopyButton } from "./copy-button";
 import { GovernanceTable } from "./governance-table";
 import { IdentifierLink } from "./identifier-link";
@@ -46,14 +41,12 @@ function MasternodeHeader() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
+        <ColumnTrigger
           aria-label="Filter by masternode"
-          data-active={Boolean(search.value)}
-          className="inline-flex items-center gap-1 rounded-md px-1 hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring data-[active=true]:text-accent"
+          active={Boolean(search.value)}
         >
-          Masternode <ChevronDown aria-hidden="true" className="size-3" />
-        </button>
+          Masternode
+        </ColumnTrigger>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 rounded-xl p-2">
         <Input
@@ -116,41 +109,28 @@ export function ProposalMasternodeVotes({
       {
         accessorKey: "outcome",
         header: () => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="Filter by vote"
-                className="inline-flex items-center gap-1 rounded-md px-1 hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring data-[active=true]:text-accent"
-                data-active={outcome !== "all"}
-              >
-                Vote
-                {outcome !== "all" && (
-                  <span className="capitalize">· {outcome}</span>
-                )}
-                <ChevronDown aria-hidden="true" className="size-3" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuRadioGroup
-                value={outcome}
-                onValueChange={(value) => {
-                  const next = outcomes.find((item) => item === value);
-                  if (next) setOutcome(next);
-                }}
-              >
-                {outcomes.map((item) => (
-                  <DropdownMenuRadioItem
-                    key={item}
-                    value={item}
-                    className="capitalize"
-                  >
-                    {item}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ColumnSelect
+            label="Vote"
+            ariaLabel="Filter by vote"
+            value={outcome}
+            onChange={(value) => {
+              const next = outcomes.find((item) => item === value);
+              if (next) setOutcome(next);
+            }}
+            options={outcomes.map((item) =>
+              item === "all"
+                ? { value: item, label: "All" }
+                : {
+                    value: item,
+                    label: outcomeLabels[item],
+                    badge: (
+                      <VoteBadge outcome={outcomeLabels[item]}>
+                        {outcomeLabels[item]}
+                      </VoteBadge>
+                    ),
+                  },
+            )}
+          />
         ),
         cell: ({ row }) => {
           const label = outcomeLabels[row.original.outcome];
@@ -166,15 +146,14 @@ export function ProposalMasternodeVotes({
           const Icon = newestFirst ? ArrowDown : ArrowUp;
           return (
             <div className="text-right">
-              <button
-                type="button"
+              <ColumnTrigger
+                icon={Icon}
+                active={!!column.getIsSorted()}
                 aria-label={`Sort by timestamp: ${newestFirst ? "oldest" : "newest"} first`}
                 onClick={() => column.toggleSorting(!newestFirst)}
-                className="inline-flex items-center gap-1 rounded-md px-1 hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring"
               >
-                Timestamp{" "}
-                <Icon aria-hidden="true" className="size-3 text-accent" />
-              </button>
+                Timestamp
+              </ColumnTrigger>
             </div>
           );
         },

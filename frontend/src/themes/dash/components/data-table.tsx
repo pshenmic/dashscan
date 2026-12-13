@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { SkeletonRow } from "@/themes/dash/components/skeleton";
 
 export const listTableClassName =
-  "text-sm leading-5 font-medium [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_td]:tabular-nums";
+  "text-sm leading-5 font-medium [&_th]:bg-secondary [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_td]:tabular-nums";
 
 interface DataTableProps<T> {
   table: Table<T>;
@@ -21,7 +21,7 @@ interface DataTableProps<T> {
   getRowProps?: (row: T) => {
     id?: string;
     "data-new-block"?: boolean;
-    "data-arrival"?: boolean;
+    "data-arrival"?: boolean | "pending";
   };
 }
 
@@ -73,7 +73,7 @@ export function DataTable<T>({
                 }
                 className={cn(
                   "px-3 pb-2 text-left font-medium text-foreground",
-                  plain && "whitespace-nowrap",
+                  plain && "h-12 py-2 whitespace-nowrap",
                 )}
               >
                 {header.isPlaceholder

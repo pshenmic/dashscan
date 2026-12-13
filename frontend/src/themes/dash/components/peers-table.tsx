@@ -3,20 +3,13 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { ChevronDown } from "lucide-react";
 import { createContext, useContext } from "react";
+import { ColumnTrigger } from "@/components/explorer/column-trigger";
 import {
   PeerColumnPicker,
   type PeerStatusFilter,
 } from "@/components/explorer/peers-filter-bar";
 import { Badge } from "@/components/explorer/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -36,6 +29,7 @@ import {
   peerLocation,
 } from "@/themes/dash/lib/network-metrics";
 import { BlockAge } from "./block-age";
+import { ColumnSelect } from "./column-select";
 import { CopyButton } from "./copy-button";
 import { CountryCell } from "./country-cell";
 import { DataTable } from "./data-table";
@@ -56,8 +50,6 @@ type FilterControls = {
   onStatusChange: (status: PeerStatusFilter) => void;
 };
 const FilterContext = createContext<FilterControls | null>(null);
-const triggerClass =
-  "inline-flex items-center gap-1 rounded-md px-1 hover:bg-action-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-ring data-[active=true]:text-accent";
 
 function SearchHeader({ protocol = false }: { protocol?: boolean }) {
   const control = useContext(FilterContext);
@@ -67,15 +59,9 @@ function SearchHeader({ protocol = false }: { protocol?: boolean }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={triggerClass}
-          data-active={!!value}
-          aria-label={`Filter: ${label}`}
-        >
+        <ColumnTrigger active={!!value} aria-label={`Filter: ${label}`}>
           {label}
-          <ChevronDown aria-hidden="true" className="size-3" />
-        </button>
+        </ColumnTrigger>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 rounded-xl p-2">
         <Input
@@ -103,7 +89,6 @@ function ChoiceHeader({ country = false }: { country?: boolean }) {
     <PeerColumnPicker
       label={label}
       plural={country ? "countries" : "user agents"}
-      className={triggerClass}
       value={country ? control.country : control.userAgent}
       options={country ? control.countryPicker : control.agentPicker}
       onChange={country ? control.onCountryChange : control.onAgentChange}
@@ -115,41 +100,28 @@ function StatusHeader() {
   const control = useContext(FilterContext);
   if (!control) return "Status";
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={`Filter by status: ${control.status}`}
-          className={triggerClass}
-          data-active={control.status !== "all"}
-        >
-          Status <ChevronDown aria-hidden="true" className="size-3" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="rounded-xl">
-        <DropdownMenuRadioGroup
-          value={control.status}
-          onValueChange={(value) => {
-            if (
-              value === "all" ||
-              value === "available" ||
-              value === "unavailable"
-            )
-              control.onStatusChange(value);
-          }}
-        >
-          <DropdownMenuRadioItem value="all">
-            All statuses
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="available">
-            <Badge variant="soft-success">Available</Badge>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="unavailable">
-            <Badge variant="soft">Unconfirmed</Badge>
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ColumnSelect
+      label="Status"
+      ariaLabel={`Filter by status: ${control.status}`}
+      value={control.status}
+      onChange={(value) => {
+        if (value === "all" || value === "available" || value === "unavailable")
+          control.onStatusChange(value);
+      }}
+      options={[
+        { value: "all", label: "All statuses" },
+        {
+          value: "available",
+          label: "Available",
+          badge: <Badge variant="soft-success">Available</Badge>,
+        },
+        {
+          value: "unavailable",
+          label: "Unconfirmed",
+          badge: <Badge variant="soft">Unconfirmed</Badge>,
+        },
+      ]}
+    />
   );
 }
 
@@ -306,7 +278,7 @@ export function PeersTable({
           isEmpty={!rows.length}
           skeletonWidths={["w-24", "w-40", "w-20", "w-32", "w-16", "w-16"]}
           emptyMessage={emptyMessage}
-          className="min-w-[62rem] table-fixed text-sm font-medium leading-5 [&_th]:h-12 [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_th[data-column=country]]:w-[22%] [&_th[data-column=available]]:w-32 [&_th[data-column=userAgent]]:w-[18%] [&_th[data-column=protocolVersion]]:w-40 [&_th[data-column=lastSeen]]:w-28 [&_[data-column=protocolVersion]]:text-right [&_[data-column=lastSeen]]:text-right [&_td]:tabular-nums"
+          className="min-w-[62rem] table-fixed text-sm font-medium leading-5 [&_th]:bg-secondary [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_th[data-column=country]]:w-[22%] [&_th[data-column=available]]:w-32 [&_th[data-column=userAgent]]:w-[18%] [&_th[data-column=protocolVersion]]:w-40 [&_th[data-column=lastSeen]]:w-28 [&_[data-column=protocolVersion]]:text-right [&_[data-column=lastSeen]]:text-right [&_td]:tabular-nums"
         />
       </div>
     </FilterContext.Provider>

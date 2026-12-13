@@ -6,15 +6,8 @@ import {
   getFilteredRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { ArrowDownLeft, ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useEffect, useId, useMemo } from "react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
@@ -23,6 +16,7 @@ import {
 import type { ApiTransaction } from "@/lib/api/types";
 import { metricDuffs } from "@/themes/dash/lib/home-metrics";
 import { transactionAmount } from "@/themes/dash/lib/transaction-detail";
+import { ColumnSelect } from "./column-select";
 import { DataTable, listTableClassName } from "./data-table";
 import { IdentifierLink } from "./identifier-link";
 import { TableHeading } from "./table-heading";
@@ -47,36 +41,33 @@ const columns: ColumnDef<IoEntry>[] = [
       const selected = column.getFilterValue() as IoEntry["type"] | undefined;
       const counts = column.getFacetedUniqueValues();
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label={`Filter by type: ${selected ?? "All types"}`}
-              data-active={!!selected}
-              className="inline-flex items-center gap-1 rounded-md px-1 hover:bg-action-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-ring data-[active=true]:text-accent"
-            >
-              Type <ChevronDown aria-hidden="true" className="size-3" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="rounded-xl">
-            <DropdownMenuRadioGroup
-              value={selected ?? "all"}
-              onValueChange={(value) =>
-                column.setFilterValue(value === "all" ? undefined : value)
-              }
-            >
-              <DropdownMenuRadioItem value="all">
-                All types
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="Input">
-                Inputs ({counts.get("Input") ?? 0})
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="Output">
-                Outputs ({counts.get("Output") ?? 0})
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ColumnSelect
+          label="Type"
+          ariaLabel={`Filter by type: ${selected ?? "All types"}`}
+          value={selected ?? "all"}
+          onChange={(value) =>
+            column.setFilterValue(value === "all" ? undefined : value)
+          }
+          options={[
+            {
+              value: "all",
+              label: "All types",
+              count: (counts.get("Input") ?? 0) + (counts.get("Output") ?? 0),
+            },
+            {
+              value: "Input",
+              label: "Input",
+              badge: <TransactionIoBadge type="Input" />,
+              count: counts.get("Input") ?? 0,
+            },
+            {
+              value: "Output",
+              label: "Output",
+              badge: <TransactionIoBadge type="Output" />,
+              count: counts.get("Output") ?? 0,
+            },
+          ]}
+        />
       );
     },
     cell: ({ row }) => <TransactionIoBadge type={row.original.type} />,

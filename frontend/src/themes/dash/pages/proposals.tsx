@@ -10,13 +10,8 @@ import {
   useMemo,
   useState,
 } from "react";
+import { ColumnTrigger } from "@/components/explorer/column-trigger";
 import { useClockValue } from "@/components/render-clock";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from "@/components/ui/select";
 import {
   Hint,
   Tooltip,
@@ -30,6 +25,7 @@ import { proposalsAnchor } from "@/lib/governance";
 import { appStore } from "@/lib/store";
 import { DAY_MS } from "@/lib/time";
 import { BlockAge } from "@/themes/dash/components/block-age";
+import { ColumnSelect } from "@/themes/dash/components/column-select";
 import { DaoHint } from "@/themes/dash/components/dao-hint";
 import { GovernanceTable } from "@/themes/dash/components/governance-table";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
@@ -58,8 +54,6 @@ type ListedProposal = ApiGovernanceObject & {
   daysUntilStart: number | null;
   rank: number | undefined;
 };
-const headerLayout =
-  "inline-flex min-h-6 items-center gap-1 whitespace-nowrap align-middle text-sm font-semibold text-foreground";
 function periodBadge(period: string) {
   return `inline-flex whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${period === "Active" ? "bg-positive-brand/12 text-success" : period === "Upcoming" ? "bg-action-subtle text-accent" : "bg-secondary text-muted-foreground"}`;
 }
@@ -78,31 +72,19 @@ function SortHeader({
   const Icon =
     order === "asc" ? ArrowUp : order === "desc" ? ArrowDown : ArrowUpDown;
   const button = (
-    <button
-      type="button"
+    <ColumnTrigger
+      active={!!order}
+      icon={compact && !order ? null : Icon}
       aria-label={`Sort by ${label}`}
       onClick={() =>
         column.toggleSorting(
           order ? order === "asc" : column.getFirstSortDir() === "desc",
         )
       }
-      className={`${headerLayout} group rounded-md focus-visible:outline-2 focus-visible:outline-ring`}
+      className={compact ? "w-8 mx-0 px-0" : undefined}
     >
-      {compact ? (
-        <span aria-hidden="true" className="grid size-6 place-items-center">
-          {order ? <Icon className="size-3" /> : "#"}
-        </span>
-      ) : (
-        <>
-          <span>{label}</span>
-          <span
-            className={`inline-flex size-6 items-center justify-center rounded-md group-hover:bg-action-subtle group-hover:text-accent ${order ? "text-accent" : "text-muted-foreground"}`}
-          >
-            <Icon className="size-3" aria-hidden="true" />
-          </span>
-        </>
-      )}
-    </button>
+      {compact ? (order ? null : "#") : label}
+    </ColumnTrigger>
   );
   return hint ? (
     <Tooltip>
@@ -242,7 +224,7 @@ function proposalColumns(
     },
     {
       accessorKey: "hash",
-      header: () => <span className={headerLayout}>Hash</span>,
+      header: "Hash",
       cell: ({ row: { original } }) =>
         original.hash ? (
           <IdentifierLink kind="proposal" value={original.hash} />
@@ -293,6 +275,7 @@ export function useListedProposals() {
   const network = useStore(appStore, (state) => state.network);
   const query = useQuery({
     ...proposalsQueryOptions({ network, proposalType: "all" }),
+    refetchOnWindowFocus: true,
     refetchInterval: 30_000,
   });
   const rows = useMemo(() => {
@@ -357,48 +340,31 @@ export function ProposalsSection({
     [threshold, funding],
   );
   const periodHeader = (
-    <Select value={period} onValueChange={setPeriod}>
-      <SelectTrigger
-        size="sm"
-        aria-label={
-          period === "all"
-            ? "Filter by payment period"
-            : `Filter by payment period: ${period}`
-        }
-        className={`${headerLayout} border-0 px-1 py-0 shadow-none dark:bg-transparent hover:bg-action-subtle ${period === "all" ? "" : "bg-action-subtle text-accent"}`}
-      >
-        Period
-      </SelectTrigger>
-      <SelectContent
-        position="popper"
-        align="start"
-        className="w-max min-w-32 rounded-lg p-0.5 [&_[role=option]+[role=option]]:mt-1"
-      >
-        {([["all", rows.length], ...periods] as [string, number][]).map(
-          ([value, count]) => (
-            <SelectItem
-              key={value}
-              value={value}
-              textValue={value === "all" ? "All" : value}
-              className="min-h-8 rounded-md px-2 py-0.5 focus:bg-surface-subtle focus:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=checked]:bg-action-subtle data-[state=checked]:font-semibold pointer-coarse:min-h-11 [&>[data-slot=select-item-indicator]]:hidden [&>span:last-child]:flex-1 [&>span:last-child]:justify-between"
-            >
-              <span className={periodBadge(value)}>
-                {value === "all" ? "All" : value}
-              </span>
-              <span className="ms-auto text-xs tabular-nums">
-                {formatNumber(count)}
-              </span>
-            </SelectItem>
-          ),
-        )}
-      </SelectContent>
-    </Select>
+    <ColumnSelect
+      label="Period"
+      ariaLabel={
+        period === "all"
+          ? "Filter by payment period"
+          : `Filter by payment period: ${period}`
+      }
+      value={period}
+      onChange={setPeriod}
+      options={[
+        { value: "all", label: "All", count: rows.length },
+        ...periods.map(([value, count]) => ({
+          value,
+          label: value,
+          count,
+          badge: <span className={periodBadge(value)}>{value}</span>,
+        })),
+      ]}
+    />
   );
   return (
     <section
       id={proposalsAnchor}
       aria-label="Listed proposals"
-      className="min-w-0 scroll-mt-24 rounded-3xl bg-card p-4 sm:p-6 [&_thead_th]:py-2 [&_[data-column=rank]]:px-1.5 [&_[data-column=rank]]:text-center"
+      className="min-w-0 scroll-mt-24 rounded-3xl bg-card p-4 sm:p-6 [&_[data-column=rank]]:px-1.5 [&_[data-column=rank]]:text-center"
     >
       <PeriodHeaderContext.Provider value={periodHeader}>
         <GovernanceTable

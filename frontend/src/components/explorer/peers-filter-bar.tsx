@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/explorer/ui/badge";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/popover";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ColumnTrigger } from "./column-trigger";
 
 export type PeerStatusFilter = "all" | "available" | "unavailable";
 
@@ -34,7 +35,6 @@ export const EMPTY_PEER_FILTERS: PeerFilters = {
 export function PeerColumnPicker({
   label,
   plural,
-  className,
   value,
   options,
   onChange,
@@ -42,7 +42,6 @@ export function PeerColumnPicker({
   value: string | null;
   label: string;
   plural: string;
-  className: string;
   options: { value: string; label: string; count: number }[];
   onChange: (value: string | null) => void;
 }) {
@@ -50,15 +49,9 @@ export function PeerColumnPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={className}
-          data-active={!!value}
-          aria-label={`Filter: ${label}`}
-        >
+        <ColumnTrigger active={!!value} aria-label={`Filter: ${label}`}>
           {label}
-          <ChevronDown className="size-3" aria-hidden="true" />
-        </button>
+        </ColumnTrigger>
       </PopoverTrigger>
       <PopoverContent
         align="start"

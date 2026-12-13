@@ -5,6 +5,8 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { ColumnTrigger } from "@/components/explorer/column-trigger";
 import {
   Tooltip,
   TooltipContent,
@@ -80,15 +82,14 @@ export function AddressesTable({
         !onOrderChange ? (
           "Balance (DASH)"
         ) : (
-          <button
-            type="button"
-            className="rounded hover:text-accent focus-visible:outline-2 focus-visible:outline-ring"
+          <ColumnTrigger
+            active
+            icon={order === "desc" ? ArrowDown : ArrowUp}
             aria-label={`Sort balance ${order === "desc" ? "lowest" : "highest"} first`}
             onClick={() => onOrderChange(order === "desc" ? "asc" : "desc")}
           >
-            Balance (DASH){" "}
-            <span aria-hidden="true">{order === "desc" ? "↓" : "↑"}</span>
-          </button>
+            Balance (DASH)
+          </ColumnTrigger>
         ),
       cell: ({ row }) => (
         <AddressBalance balance={row.original.balance} usdPrice={usdPrice} />
@@ -139,7 +140,7 @@ export function AddressesTable({
         table={table}
         variant="plain"
         growColumn="address"
-        className="min-w-[640px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_th]:h-12 [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column]:not([data-column=address])]:text-right [&_td]:tabular-nums"
+        className="min-w-[640px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_th]:bg-secondary [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column]:not([data-column=address])]:text-right [&_td]:tabular-nums"
         caption={
           onOrderChange
             ? "Addresses ranked by balance"

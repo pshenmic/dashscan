@@ -4,8 +4,9 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { ChevronDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import { type ReactNode, useCallback, useId, useMemo, useState } from "react";
+import { ColumnTrigger } from "@/components/explorer/column-trigger";
 import { RelativeTime } from "@/components/relative-time";
 import {
   Popover,
@@ -32,6 +33,7 @@ import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import { masternodeCountries } from "@/themes/dash/lib/masternode-metrics";
 import { ColumnSearch } from "./column-search";
+import { ColumnSelect } from "./column-select";
 import { CountryCell } from "./country-cell";
 import { DataTable } from "./data-table";
 import { IdentifierLink } from "./identifier-link";
@@ -61,53 +63,15 @@ function ColumnFilter({
 }) {
   return (
     <Popover>
-      <span className="inline-flex items-center gap-1">
-        {label}
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Filter: ${label}`}
-            className={`inline-flex size-6 items-center justify-center rounded-md hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring ${active ? "bg-action-subtle text-accent" : "text-muted-foreground"}`}
-          >
-            <ChevronDown className="size-3" aria-hidden="true" />
-          </button>
-        </PopoverTrigger>
-      </span>
+      <PopoverTrigger asChild>
+        <ColumnTrigger aria-label={`Filter: ${label}`} active={active}>
+          {label}
+        </ColumnTrigger>
+      </PopoverTrigger>
       <PopoverContent align="start" className="w-56 rounded-xl p-3">
         {children}
       </PopoverContent>
     </Popover>
-  );
-}
-
-function FilterOptions({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <fieldset
-      aria-label={label}
-      className="grid max-h-64 gap-1 overflow-y-auto"
-    >
-      {[{ value: "all", label: "All" }, ...options].map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-          className="rounded-lg px-3 py-2 text-left text-sm hover:bg-secondary aria-pressed:bg-action-subtle aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {option.label}
-        </button>
-      ))}
-    </fieldset>
   );
 }
 
@@ -185,17 +149,19 @@ export function MasternodesTable({
       {
         id: "country",
         header: () => (
-          <ColumnFilter label="Country" active={filters.country !== "all"}>
-            <FilterOptions
-              label="Country"
-              value={filters.country}
-              options={countries.map(({ code, name, nodes }) => ({
+          <ColumnSelect
+            label="Country"
+            value={filters.country}
+            options={[
+              { value: "all", label: "All" },
+              ...countries.map(({ code, name, nodes }) => ({
                 value: code,
-                label: `${name} · ${metricNumber(nodes.length, 0)}`,
-              }))}
-              onChange={(country) => onFiltersChange({ ...filters, country })}
-            />
-          </ColumnFilter>
+                label: name,
+                count: nodes.length,
+              })),
+            ]}
+            onChange={(country) => onFiltersChange({ ...filters, country })}
+          />
         ),
         cell: ({ row }) => (
           <CountryCell
@@ -248,28 +214,36 @@ export function MasternodesTable({
       {
         accessorKey: "type",
         header: () => (
-          <ColumnFilter label="Type" active={filters.type !== "all"}>
-            <FilterOptions
-              label="Masternode type"
-              value={filters.type}
-              options={types}
-              onChange={(type) => onFiltersChange({ ...filters, type })}
-            />
-          </ColumnFilter>
+          <ColumnSelect
+            label="Type"
+            value={filters.type}
+            options={[
+              { value: "all", label: "All" },
+              ...types.map((option) => ({
+                ...option,
+                badge: <MasternodeTypeBadge type={option.value} />,
+              })),
+            ]}
+            onChange={(type) => onFiltersChange({ ...filters, type })}
+          />
         ),
         cell: ({ row }) => <MasternodeTypeBadge type={row.original.type} />,
       },
       {
         accessorKey: "status",
         header: () => (
-          <ColumnFilter label="Status" active={filters.status !== "all"}>
-            <FilterOptions
-              label="Masternode status"
-              value={filters.status}
-              options={statuses}
-              onChange={(status) => onFiltersChange({ ...filters, status })}
-            />
-          </ColumnFilter>
+          <ColumnSelect
+            label="Status"
+            value={filters.status}
+            options={[
+              { value: "all", label: "All" },
+              ...statuses.map((option) => ({
+                ...option,
+                badge: <MasternodeStatusBadge status={option.value} />,
+              })),
+            ]}
+            onChange={(status) => onFiltersChange({ ...filters, status })}
+          />
         ),
         cell: ({ row }) => (
           <MasternodeStatusBadge status={row.original.status} />
@@ -433,7 +407,7 @@ export function MasternodesTable({
           emptyMessage={
             failed ? "Masternodes unavailable." : "No matching masternodes."
           }
-          className="min-w-[920px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column=posPenaltyScore]]:text-right [&_[data-column=lastPaidTime]]:text-right [&_td]:tabular-nums"
+          className="min-w-[920px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_th]:bg-secondary [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column=posPenaltyScore]]:text-right [&_[data-column=lastPaidTime]]:text-right [&_td]:tabular-nums"
         />
       </div>
       {mode === "infinite" && visibleCount < nodes.length && (
