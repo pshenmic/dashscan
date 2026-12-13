@@ -34,7 +34,7 @@ import { IdentifierLink } from "./identifier-link";
 import { InfoPopover } from "./info-popover";
 import { LoadMore } from "./load-more";
 import { Pagination } from "./pagination";
-import { TransactionTypeBadge } from "./transaction-type-badge";
+import { TransactionTypeCell } from "./transaction-type-badge";
 import { TransactionTypeFilter } from "./transaction-type-filter";
 
 const toolbarChipClass =
@@ -104,7 +104,7 @@ function transactionColumns(
           trigger={typeTrigger}
         />
       ),
-      cell: ({ row }) => <TransactionTypeBadge type={row.original.type} />,
+      cell: ({ row }) => <TransactionTypeCell type={row.original.type} />,
     },
     {
       id: "amount",
@@ -394,7 +394,7 @@ export function AddressTransactionsTable({
                 ? "No matching transaction for this address."
                 : "No transactions on this page."
           }
-          className="min-w-[800px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_th]:bg-surface-subtle [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column]:not([data-column=hash]):not([data-column=type])]:text-right [&_td]:h-12 [&_td]:tabular-nums"
+          className="min-w-[800px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_th]:bg-surface-subtle [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column]:not([data-column=hash]):not([data-column=type])]:text-right [&_td]:h-12 [&_td]:tabular-nums"
         />
       </div>
       {!searching && isInfinite && hasMore && (

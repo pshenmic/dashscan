@@ -1,6 +1,21 @@
 import type { ApiTransaction } from "@/lib/api/types";
 import { txTypeNum } from "@/lib/transaction-types";
 
+export function isPendingTransaction(transaction: ApiTransaction) {
+  return (
+    transaction.blockHeight == null &&
+    !transaction.blockHash &&
+    (transaction.confirmations ?? 0) <= 0
+  );
+}
+
+export function hasInstantLock({ instantLock }: ApiTransaction) {
+  return (
+    instantLock === true ||
+    (typeof instantLock === "string" && instantLock.length > 0)
+  );
+}
+
 export function transactionAmount(value: unknown): number | null {
   if (typeof value !== "number" && typeof value !== "string") return null;
   if (typeof value === "string" && !/^\d+$/.test(value)) return null;

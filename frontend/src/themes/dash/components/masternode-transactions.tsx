@@ -27,7 +27,7 @@ import { DataTable } from "./data-table";
 import { IdentifierLink } from "./identifier-link";
 import { LoadMore } from "./load-more";
 import { Pagination } from "./pagination";
-import { TransactionTypeBadge } from "./transaction-type-badge";
+import { TransactionTypeCell } from "./transaction-type-badge";
 
 const columns: ColumnDef<ApiTransaction>[] = [
   {
@@ -40,7 +40,7 @@ const columns: ColumnDef<ApiTransaction>[] = [
   {
     accessorKey: "type",
     header: "Type",
-    cell: ({ row }) => <TransactionTypeBadge type={row.original.type} />,
+    cell: ({ row }) => <TransactionTypeCell type={row.original.type} />,
   },
   {
     accessorKey: "size",
@@ -51,7 +51,7 @@ const columns: ColumnDef<ApiTransaction>[] = [
     accessorKey: "amount",
     header: () => (
       <ColumnLabel
-        label="Output total (DASH)"
+        label="Output (DASH)"
         description="Sum of all transaction outputs, including change. This is not the masternode’s reward."
       />
     ),
@@ -70,7 +70,12 @@ const columns: ColumnDef<ApiTransaction>[] = [
         description="Time since the containing block was mined. Transactions in the same block share this time."
       />
     ),
-    cell: ({ row }) => <BlockAge timestamp={row.original.timestamp} />,
+    cell: ({ row }) =>
+      row.original.timestamp ? (
+        <BlockAge timestamp={row.original.timestamp} />
+      ) : (
+        "—"
+      ),
   },
 ];
 
@@ -180,7 +185,7 @@ export function MasternodeTransactions({
               ? "Transactions unavailable"
               : "No related transactions on this page."
           }
-          className="min-w-[520px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_td]:tabular-nums [&_:is(th,td):nth-child(n+3)]:text-right max-lg:[&_:is(th,td):nth-child(3)]:hidden max-lg:[&_:is(th,td):nth-child(5)]:hidden lg:[&_td:not([data-grow])]:w-auto lg:[&_th:first-child]:w-[45%]"
+          className="min-w-[520px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_th]:bg-secondary [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_td]:tabular-nums [&_:is(th,td):nth-child(n+3)]:text-right max-lg:[&_:is(th,td):nth-child(3)]:hidden max-lg:[&_:is(th,td):nth-child(5)]:hidden lg:[&_td:not([data-grow])]:w-auto lg:[&_th:first-child]:w-[45%]"
         />
       </div>
       {isInfinite && query.hasNextPage && (

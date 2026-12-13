@@ -221,19 +221,19 @@ export type ApiExtraPayload =
 export interface ApiTransaction {
   hash: string;
   type: string | null;
-  blockHeight: number;
-  blockHash: string;
+  blockHeight: number | null;
+  blockHash: string | null;
   amount: string | null;
   version: number;
   vIn: ApiVIn[];
   vOut: ApiVOut[];
-  confirmations: number;
+  confirmations: number | null;
   instantLock: boolean | string | null;
   chainLocked?: boolean | null;
   coinjoin: boolean;
   multisig: boolean;
   size?: number | null;
-  timestamp: string;
+  timestamp: string | null;
   extraPayload?: ApiExtraPayload | null;
 }
 

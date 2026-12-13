@@ -23,7 +23,11 @@ import { TransactionInputsOutputs } from "@/themes/dash/components/transaction-i
 import { TransactionIoBadge } from "@/themes/dash/components/transaction-io-badge";
 import { TransactionTypeBadge } from "@/themes/dash/components/transaction-type-badge";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
-import { transactionTotals } from "@/themes/dash/lib/transaction-detail";
+import {
+  hasInstantLock,
+  isPendingTransaction,
+  transactionTotals,
+} from "@/themes/dash/lib/transaction-detail";
 
 function DetailRow({
   label,
@@ -91,26 +95,26 @@ export default function TransactionDetailPage({
   const totals = transactionTotals(transaction);
   const normalLayout =
     txTypeNum(transaction.type) === 0 && !transaction.extraPayload;
+  const { blockHeight } = transaction;
   const hasBlock =
-    Number.isSafeInteger(transaction.blockHeight) &&
-    transaction.blockHeight >= 0 &&
+    blockHeight != null &&
+    Number.isSafeInteger(blockHeight) &&
+    blockHeight >= 0 &&
     Boolean(transaction.blockHash);
-  const instantLocked =
-    transaction.instantLock === true ||
-    (typeof transaction.instantLock === "string" &&
-      transaction.instantLock.length > 0);
+  const instantLocked = hasInstantLock(transaction);
   const payload = (
     <ExtraPayloadCard
       txType={transaction.type}
       payload={transaction.extraPayload}
-      blockHeight={hasBlock ? transaction.blockHeight : undefined}
+      blockHeight={hasBlock ? blockHeight : undefined}
     />
   );
   const timestamp =
     transaction.timestamp && Number.isFinite(Date.parse(transaction.timestamp))
       ? transaction.timestamp
       : null;
-  const confirmations = transaction.confirmations;
+  const pending = isPendingTransaction(transaction);
+  const confirmations = pending ? 0 : transaction.confirmations;
   const hasConfirmations =
     confirmations != null &&
     Number.isSafeInteger(confirmations) &&
@@ -191,9 +195,9 @@ export default function TransactionDetailPage({
               )}
               <DetailRow label="Block">
                 {hasBlock ? (
-                  <BlockLink height={transaction.blockHeight} />
-                ) : confirmations === 0 ? (
-                  "Unconfirmed"
+                  <BlockLink height={blockHeight} />
+                ) : pending ? (
+                  "Pending"
                 ) : (
                   "—"
                 )}

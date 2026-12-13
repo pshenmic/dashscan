@@ -27,7 +27,7 @@ import { IdentifierLink } from "./identifier-link";
 import { InfoPopover } from "./info-popover";
 import { LoadMore } from "./load-more";
 import { Pagination } from "./pagination";
-import { TransactionTypeBadge } from "./transaction-type-badge";
+import { TransactionTypeCell } from "./transaction-type-badge";
 
 const columns: ColumnDef<ApiTransaction>[] = [
   {
@@ -47,7 +47,7 @@ const columns: ColumnDef<ApiTransaction>[] = [
   {
     accessorKey: "type",
     header: "Type",
-    cell: ({ row }) => <TransactionTypeBadge type={row.original.type} />,
+    cell: ({ row }) => <TransactionTypeCell type={row.original.type} />,
   },
   {
     accessorKey: "size",
@@ -57,11 +57,7 @@ const columns: ColumnDef<ApiTransaction>[] = [
   {
     accessorKey: "amount",
     header: () => (
-      <InfoPopover
-        label="Output total (DASH)"
-        trigger="Output total (DASH)"
-        side="right"
-      >
+      <InfoPopover label="Output (DASH)" trigger="Output (DASH)" side="right">
         Sum of all transaction outputs, including any change returned to the
         sender. This is not necessarily the amount sent to someone else.
       </InfoPopover>
@@ -201,7 +197,7 @@ export function BlockTransactionsTable({
                 ? "No matching transaction in this block."
                 : "No transactions on this page."
             }
-            className="min-w-[800px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_th]:bg-secondary [&_th]:py-3 [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column]:not([data-column=hash]):not([data-column=type])]:text-right [&_td]:tabular-nums"
+            className="min-w-[800px] text-sm font-medium leading-5 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_th]:bg-secondary [&_th:first-child]:rounded-l-xl [&_th:last-child]:rounded-r-xl [&_[data-column]:not([data-column=hash]):not([data-column=type])]:text-right [&_td]:tabular-nums"
           />
         </div>
       )}

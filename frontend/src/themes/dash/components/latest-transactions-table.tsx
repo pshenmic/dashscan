@@ -1,10 +1,4 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { LockKeyhole } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import type { ApiTransaction } from "@/lib/api/types";
 import { TableHeading } from "@/themes/dash/components/table-heading";
 import { transactionAmount } from "@/themes/dash/lib/transaction-metrics";
@@ -13,50 +7,28 @@ import { ColumnLabel } from "./column-label";
 import { FormattedAmount } from "./formatted-amount";
 import { IdentifierLink } from "./identifier-link";
 import { LatestRecordsTable } from "./latest-records-table";
-import { TransactionTypeBadge } from "./transaction-type-badge";
+import { statusColumn } from "./transaction-status";
+import { TransactionTypeCell } from "./transaction-type-badge";
 
 const columns: ColumnDef<ApiTransaction>[] = [
+  statusColumn,
   {
     accessorKey: "hash",
     header: "Transaction Hash",
     cell: ({ row: { original: transaction } }) => (
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <IdentifierLink accent kind="transaction" value={transaction.hash} />
-        </div>
-        <span className="flex size-6 shrink-0 items-center justify-center">
-          {transaction.instantLock && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="InstantSend locked"
-                  className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <LockKeyhole className="size-3.5" aria-hidden="true" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-64">
-                InstantSend locked: a masternode quorum has locked this
-                transaction's inputs to prevent double-spending. This is
-                separate from block confirmations.
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </span>
-      </div>
+      <IdentifierLink accent kind="transaction" value={transaction.hash} />
     ),
   },
   {
     accessorKey: "type",
     header: "Type",
-    cell: ({ row }) => <TransactionTypeBadge type={row.original.type} />,
+    cell: ({ row }) => <TransactionTypeCell type={row.original.type} />,
   },
   {
     accessorKey: "amount",
     header: () => (
       <ColumnLabel
-        label="Output total (DASH)"
+        label="Output (DASH)"
         description="Sum of all outputs, including change, in DASH."
       />
     ),
@@ -105,9 +77,6 @@ export function LatestTransactionsTable({
         count={total}
         countTitle="Estimated total indexed transactions"
       />
-      <p className="mt-2 text-sm font-medium leading-[1.1] text-muted-foreground">
-        Latest indexed transactions · updates every 30 seconds
-      </p>
       {error && (
         <p role="alert" className="dash-body-compact mt-4 text-destructive">
           Could not load transactions.{" "}
