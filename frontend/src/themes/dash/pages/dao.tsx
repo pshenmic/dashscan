@@ -2,7 +2,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Badge } from "@/components/explorer/ui/badge";
 import { useClockValue } from "@/components/render-clock";
 import {
@@ -41,6 +41,49 @@ function funds(value: number | null | undefined, maximumFractionDigits = 2) {
   return value == null
     ? "—"
     : `${formatNumber(value, { maximumFractionDigits })} DASH`;
+}
+
+function BudgetBadge({
+  label,
+  count,
+  amount,
+  hint,
+}: {
+  label: string;
+  count?: number | null;
+  amount: number | null | undefined;
+  hint: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Badge
+          asChild
+          variant="outline"
+          className="h-12 w-full justify-between gap-3 rounded-xl bg-card px-2.5 text-sm hover:border-accent/50 active:border-accent motion-reduce:transition-none"
+        >
+          <button type="button">
+            <span className="inline-flex items-center gap-1.5">
+              {label}
+              {count != null && (
+                <span className="font-semibold tabular-nums">
+                  <span className="sr-only">Proposals: </span>
+                  {formatNumber(count)}
+                </span>
+              )}
+            </span>
+            <Badge
+              variant="soft"
+              className="px-1.5 py-0 text-sm font-semibold tabular-nums"
+            >
+              {funds(amount)}
+            </Badge>
+          </button>
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-60 px-2 py-1">{hint}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 function EstimatedCountdown({
@@ -102,11 +145,13 @@ export default function BudgetPage() {
   const [search, setSearch] = useState("");
   const budget = useQuery({
     ...budgetQueryOptions({ network }),
+    refetchOnWindowFocus: true,
     refetchInterval: 30_000,
   });
   const chain = useQuery(homeChainQueryOptions(network));
   const data = budget.data;
   const cutoff = Date.parse(data?.votingDeadline ?? "");
+  const pastEstimate = useClockValue((now) => Number(now >= cutoff)) === 1;
   const projectedCount = data?.enoughVotesAndFundsCount;
   const start = chain.data?.latestSuperblockHeight;
   const historyOptions = blocksQueryOptions({
@@ -160,36 +205,60 @@ export default function BudgetPage() {
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-8">
       <div className="dash-list-overview relative flex flex-col justify-between">
         <div className="flex min-w-0 flex-1 flex-col items-start px-4 sm:px-6">
-          <PageHeading
-            className="dash-heading-scrim flex flex-wrap items-baseline gap-x-[0.25em]"
-            label="Budget"
-          >
-            <span className="tabular-nums">
-              {data?.totalBudget == null ? (
-                "—"
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label={`Total cycle budget: ${funds(data.totalBudget, 8)}`}
-                      className="inline-flex items-baseline gap-1.5 rounded-sm hover:underline decoration-dotted decoration-1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      {formatNumber(data.totalBudget, {
-                        maximumFractionDigits: 2,
-                      })}
-                      <span className="text-sm font-medium text-muted-foreground">
-                        DASH
-                      </span>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Total cycle budget: {funds(data.totalBudget, 8)}
-                  </TooltipContent>
-                </Tooltip>
-              )}
-            </span>
-          </PageHeading>
+          <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-2">
+            <PageHeading
+              className="dash-heading-scrim flex flex-wrap items-baseline gap-x-[0.25em]"
+              label="Budget"
+            >
+              <span className="tabular-nums">
+                {data?.totalBudget == null ? (
+                  "—"
+                ) : (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`Total cycle budget: ${funds(data.totalBudget, 8)}`}
+                        className="inline-flex items-baseline gap-1.5 rounded-sm hover:underline decoration-dotted decoration-1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {formatNumber(data.totalBudget, {
+                          maximumFractionDigits: 2,
+                        })}
+                        <span className="text-sm font-medium text-muted-foreground">
+                          DASH
+                        </span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Total cycle budget: {funds(data.totalBudget, 8)}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </span>
+            </PageHeading>
+            <div className="grid gap-2 sm:ms-auto sm:grid-flow-col sm:auto-cols-fr">
+              {[
+                {
+                  label: "Passing",
+                  count: data?.enoughVotesCount,
+                  amount: data?.enoughVotesTotal,
+                  hint: data
+                    ? `At or above the vote threshold. Budget balance if all are paid: ${funds(data.remainingEnoughVotes)}.`
+                    : "Proposals meeting the net vote threshold.",
+                },
+                {
+                  label: "Projected",
+                  count: projectedCount,
+                  amount: data?.enoughVotesAndFundsTotal,
+                  hint: data
+                    ? `Passing proposals within budget. Without the vote threshold, ${formatNumber(data.enoughFundsCount)} would fit (${funds(data.enoughFundsTotal)}).`
+                    : "Passing proposals that fit the next superblock budget.",
+                },
+              ].map((metric) => (
+                <BudgetBadge key={metric.label} {...metric} />
+              ))}
+            </div>
+          </div>
           <div
             className="flex w-full flex-1 items-center xl:grid xl:gap-x-4"
             style={{
@@ -197,28 +266,30 @@ export default function BudgetPage() {
             }}
           >
             <div className="flex w-full flex-wrap items-center gap-2 py-1 xl:col-[1/-2] [&>button]:h-12 [&>button]:rounded-xl [&>button]:px-2.5 [&>button]:text-sm [&>button:hover]:border-accent/50 [&>button:active]:border-accent [&>button]:motion-reduce:transition-none">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge asChild variant="outline" className="bg-card">
-                    <button type="button">
-                      Requested{" "}
-                      <Badge
-                        variant="soft"
-                        className="px-1.5 py-0 text-sm font-semibold tabular-nums"
-                      >
-                        {funds(data?.totalRequested)}
-                      </Badge>
-                    </button>
-                  </Badge>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-56 px-2 py-1">
-                  {data?.totalRequested != null &&
-                  data.totalBudget != null &&
-                  data.totalRequested > data.totalBudget
-                    ? `Over budget by ${funds(data.totalRequested - data.totalBudget)}.`
-                    : "Total requested this cycle."}
-                </TooltipContent>
-              </Tooltip>
+              <div className="grid gap-2">
+                {[
+                  {
+                    label: "Requested",
+                    amount: data?.totalRequested,
+                    hint: (
+                      <>
+                        {data &&
+                          `${formatNumber(data.totalProposals)} proposals this cycle. `}
+                        {data && data.totalRequested > data.totalBudget
+                          ? `Over budget by ${funds(data.totalRequested - data.totalBudget)}.`
+                          : "Total requested for the next superblock."}
+                      </>
+                    ),
+                  },
+                  {
+                    label: "Remaining",
+                    amount: data?.remainingEnoughVotesAndFunds,
+                    hint: "Cycle budget left after projected payouts.",
+                  },
+                ].map((metric) => (
+                  <BudgetBadge key={metric.label} {...metric} />
+                ))}
+              </div>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Badge asChild variant="outline" className="bg-card">
@@ -245,25 +316,30 @@ export default function BudgetPage() {
                   <TooltipTrigger asChild>
                     <Badge asChild variant="outline" className="bg-card">
                       <button type="button">
-                        Deadline{" "}
+                        {pastEstimate ? "Next payout" : "Voting deadline"}{" "}
                         <Badge
                           variant="soft"
                           className="px-1.5 py-0 text-sm tabular-nums"
                         >
                           <EstimatedCountdown
-                            timestamp={cutoff}
-                            elapsed="Estimate elapsed"
-                            showApproximation={false}
+                            timestamp={pastEstimate ? nextTime : cutoff}
+                            elapsed="Awaiting block"
+                            showApproximation={pastEstimate}
                           />
                         </Badge>
                       </button>
                     </Badge>
                   </TooltipTrigger>
                   <TooltipContent className="whitespace-nowrap px-2 py-1">
-                    Est.{" "}
+                    Estimated voting cutoff:{" "}
                     <time dateTime={new Date(cutoff).toISOString()}>
                       {formatDateTime(cutoff, estimateDateOptions)}
                     </time>
+                    {pastEstimate && (
+                      <span className="block">
+                        Awaiting the next superblock.
+                      </span>
+                    )}
                   </TooltipContent>
                 </Tooltip>
               )}

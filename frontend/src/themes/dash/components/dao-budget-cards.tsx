@@ -178,7 +178,7 @@ function DaoTimingCards({
               Time
             </span>
             <span className="text-muted-foreground">
-              {countdown(timing.votingDeadline, "Awaiting cutoff")}
+              {countdown(timing.votingDeadline, "Estimated cutoff passed")}
             </span>
           </div>
         </div>
