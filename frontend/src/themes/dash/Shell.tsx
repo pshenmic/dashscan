@@ -17,7 +17,7 @@ export default function ClassicShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <DashBackground isHome={isHome} />
+      <DashBackground />
       <Header />
       <div
         id={contentId}

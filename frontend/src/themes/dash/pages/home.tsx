@@ -13,7 +13,7 @@ export default function HomePage() {
   return (
     <main className="dash-home relative isolate mx-auto max-w-[1440px] px-4 pb-16 sm:px-8 lg:pb-24">
       <HomeHero />
-      <div data-grid-content className="flex flex-col gap-16 lg:gap-24">
+      <div className="flex flex-col gap-16 lg:gap-24">
         <HomeGeneralStats />
         <HomeBlocks />
         <HomeTransactions />

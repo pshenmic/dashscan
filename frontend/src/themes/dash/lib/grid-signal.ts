@@ -1,5 +1,3 @@
-export type GridArea = { x: number; y: number; width: number; height: number };
-
 const stepX = 51.399;
 const stepY = 51.3703;
 const offsetX = 0.156;
@@ -36,55 +34,15 @@ export const gridSignalMotion = {
   opacity: 0.24,
 };
 
-export function gridSignalFrames(start: number): Keyframe[] {
+export function gridSignalFrames(): Keyframe[] {
   const { travel, trail, fadeAt, opacity } = gridSignalMotion;
   return [
-    { offset: 0, opacity: 0, strokeDashoffset: trail - start },
+    { offset: 0, opacity: 0, strokeDashoffset: trail },
     { offset: 0.08, opacity },
     { offset: 0.8, opacity },
-    { offset: fadeAt, opacity: 0, strokeDashoffset: trail - start - travel },
-    { offset: 1, opacity: 0, strokeDashoffset: trail - start - travel },
+    { offset: fadeAt, opacity: 0, strokeDashoffset: trail - travel },
+    { offset: 1, opacity: 0, strokeDashoffset: trail - travel },
   ];
-}
-
-export function gridSignalStart(
-  points: Array<{ x: number; y: number }>,
-  areas: GridArea[],
-  top: number,
-) {
-  let distance = 0;
-  let runStart = 0;
-  let bestStart = 0;
-  let bestLength = 0;
-  for (let index = 1; index < points.length; index += 1) {
-    const previous = points[index - 1];
-    const point = points[index];
-    const length =
-      Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y);
-    const samples = Math.ceil(length / 16);
-    for (let sample = 1; sample <= samples; sample += 1) {
-      const fraction = sample / samples;
-      const x = previous.x + (point.x - previous.x) * fraction;
-      const y = top + previous.y + (point.y - previous.y) * fraction;
-      const position = distance + length * fraction;
-      if (
-        areas.some(
-          (area) =>
-            x >= area.x &&
-            x <= area.x + area.width &&
-            y >= area.y &&
-            y <= area.y + area.height,
-        )
-      ) {
-        runStart = position;
-      } else if (position - runStart > bestLength) {
-        bestLength = position - runStart;
-        bestStart = runStart;
-      }
-    }
-    distance += length;
-  }
-  return Math.min(bestStart, Math.max(0, distance - gridSignalMotion.travel));
 }
 
 export function gridSignalRoute({

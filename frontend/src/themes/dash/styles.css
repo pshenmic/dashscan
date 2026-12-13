@@ -144,17 +144,6 @@
   opacity: 0;
 }
 
-:root[data-theme="dash"] [data-grid-band] {
-  contain: paint;
-  mask-image: linear-gradient(to right, transparent, black clamp(24px, 5vw, 72px), black calc(100% - clamp(24px, 5vw, 72px)), transparent);
-}
-
-:root[data-theme="dash"] [data-grid-band]:last-child {
-  mask-image:
-    linear-gradient(to right, transparent, black clamp(24px, 5vw, 72px), black calc(100% - clamp(24px, 5vw, 72px)), transparent),
-    linear-gradient(to bottom, black calc(100% - 160px), transparent);
-  mask-composite: intersect;
-}
 
 @utility dash-list-inset {
   margin-inline-start: --spacing(1);
@@ -327,8 +316,7 @@ tr:has([id^="peer-address-"]:focus) {
     background: ButtonText;
   }
 
-  :root[data-theme="dash"] .dash-home-grid-surface,
-  :root[data-theme="dash"] [data-grid-band] {
+  :root[data-theme="dash"] .dash-home-grid-surface {
     display: none;
   }
 
@@ -510,7 +498,7 @@ tr:has([id^="peer-address-"]:focus) {
     animation: dash-timeline-arrival 2400ms ease-out both;
   }
 
-  :root[data-theme="dash"] [data-home-motion="true"] ~ * .dash-home-table [data-new-block="true"] {
+  :root[data-theme="dash"] .dash-home:has([data-home-motion="true"]) .dash-home-table [data-new-block="true"] {
     animation: dash-block-arrival 2400ms ease-out;
   }
 }

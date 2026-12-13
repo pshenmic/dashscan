@@ -220,7 +220,6 @@ function MasternodesSection({ network }: { network: Network }) {
           </div>
 
           <div
-            data-grid-map
             ref={mapRef}
             className="relative mt-6 h-[207px] overflow-hidden rounded-3xl"
           >

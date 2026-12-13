@@ -10,6 +10,7 @@ import { formatCompactUsdShort, formatNumber } from "@/lib/format";
 import { homeChainQueryOptions } from "@/lib/home";
 import { appStore } from "@/lib/store";
 import { PageHeading } from "@/themes/dash/components/page-heading";
+import { HeroBackground } from "./dash-background";
 import { HomeIcon } from "./home-icon";
 import SearchBar from "./search-bar";
 import { SkeletonBar } from "./skeleton";
@@ -43,6 +44,7 @@ export function HomeHero() {
       aria-labelledby={titleId}
       className="dash-home-hero relative isolate py-8 sm:py-12 lg:pb-16 lg:pt-20"
     >
+      <HeroBackground />
       <div className="grid items-start gap-6 sm:gap-12 lg:grid-cols-2 lg:gap-16 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:gap-32">
         <div>
           <p className="mb-3 text-xl font-medium text-muted-foreground">
