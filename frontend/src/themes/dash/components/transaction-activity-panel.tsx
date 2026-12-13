@@ -107,7 +107,7 @@ export function TransactionActivityPanel({
   return (
     <section
       aria-label="Transaction activity"
-      className="grid min-w-0 gap-2 rounded-3xl dash-home-panel p-4 sm:p-5 xl:content-between xl:self-stretch"
+      className="grid min-w-0 gap-2 rounded-3xl dash-home-panel p-4 sm:px-6 sm:py-5 lg:pl-4 xl:content-between xl:self-stretch"
     >
       {(["confirmed", "fees"] as const).map((key) => {
         const confirmed = key === "confirmed";

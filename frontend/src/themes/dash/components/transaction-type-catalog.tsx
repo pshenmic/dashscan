@@ -28,7 +28,7 @@ export function TransactionTypeCatalog() {
   return (
     <fieldset className="min-w-0 xl:flex xl:flex-1 xl:flex-col">
       <legend className="sr-only">Filter transactions by type</legend>
-      <div className="flex flex-wrap items-center justify-center gap-2 xl:flex-1 xl:content-around xl:gap-y-4">
+      <div className="flex flex-wrap items-center gap-2 xl:flex-1 xl:content-around xl:gap-y-4">
         {tags.map((type) => (
           <Tooltip key={type.name}>
             <TooltipTrigger asChild>

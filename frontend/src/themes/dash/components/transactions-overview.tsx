@@ -25,21 +25,19 @@ export function TransactionsOverview({ network }: { network: Network }) {
   return (
     <section
       aria-labelledby={titleId}
-      className="dash-list-overview dash-stats-overview grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+      className="dash-list-overview dash-stats-overview grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-6"
     >
-      <div className="flex min-w-0 flex-col gap-2 xl:self-stretch xl:pb-5">
-        <div>
-          <PageHeading
-            id={titleId}
-            label="Transactions"
-            className="dash-list-inset"
-          >
-            Stats{" "}
-            <span className="inline-block whitespace-nowrap text-base font-medium text-muted-foreground">
-              &amp; Types
-            </span>
-          </PageHeading>
-        </div>
+      <div className="flex min-w-0 flex-col gap-2 px-4 sm:px-6 lg:pr-0 xl:self-stretch xl:pb-5">
+        <PageHeading
+          id={titleId}
+          label="Transactions"
+          className="dash-heading-scrim"
+        >
+          Stats{" "}
+          <span className="inline-block whitespace-nowrap text-base font-medium text-muted-foreground">
+            &amp; Types
+          </span>
+        </PageHeading>
         <TransactionTypeCatalog />
         <dl className="mt-auto flex flex-wrap gap-2 pt-2">
           {[
@@ -70,7 +68,7 @@ export function TransactionsOverview({ network }: { network: Network }) {
           ].map((metric) => (
             <div
               key={metric.label}
-              className="flex min-h-8 flex-1 items-center justify-between gap-3 whitespace-nowrap rounded-full border border-border bg-card px-3"
+              className="flex min-h-8 flex-1 items-center justify-between gap-3 whitespace-nowrap rounded-full border border-border bg-card px-3 xl:gap-1.5 xl:px-2 2xl:gap-3 2xl:px-3"
             >
               <dt className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                 <metric.icon
