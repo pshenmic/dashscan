@@ -19,7 +19,13 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeZoneName: "short",
 });
 
-export function BlockAge({ timestamp }: { timestamp: string }) {
+export function BlockAge({
+  timestamp,
+  mempoolFirstSeen = false,
+}: {
+  timestamp: string;
+  mempoolFirstSeen?: boolean;
+}) {
   const instant = Date.parse(timestamp);
   const seconds = useClockValue((value) => {
     const elapsed = Math.max(0, (value - instant) / 1000);
@@ -41,10 +47,16 @@ export function BlockAge({ timestamp }: { timestamp: string }) {
           type="button"
           className="min-w-[72px] rounded-sm text-right tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
         >
+          {mempoolFirstSeen && (
+            <span className="sr-only">First seen in this preview </span>
+          )}
           <time dateTime={timestamp}>{age} ago</time>
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-64">
+        {mempoolFirstSeen && (
+          <span className="block font-medium">First seen in this preview</span>
+        )}
         <time dateTime={timestamp}>
           <span className="block">{dateFormat.format(instant)}</span>
           <span className="block whitespace-nowrap tabular-nums">

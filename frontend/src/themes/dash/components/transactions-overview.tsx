@@ -1,15 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Gauge, Layers, Shuffle, Signature } from "lucide-react";
 import { useId } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import { transactionsBreakdown24hQueryOptions } from "@/lib/api/stats";
 import { homeChainQueryOptions } from "@/lib/home";
 import type { Network } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import {
   metricDuffs,
   metricDuffsCompact,
   metricNumber,
 } from "@/themes/dash/lib/home-metrics";
+import { mempoolSearch } from "@/themes/dash/lib/transaction-metrics";
 import { InfoPopover } from "./info-popover";
 import { SkeletonBar } from "./skeleton";
 import { TransactionActivityPanel } from "./transaction-activity-panel";
@@ -17,6 +21,22 @@ import { TransactionTypeCatalog } from "./transaction-type-catalog";
 
 export function TransactionsOverview({ network }: { network: Network }) {
   const titleId = useId();
+  const navigate = useNavigate({ from: "/transactions/" });
+  const search = useSearch({ from: "/transactions/" });
+  const unconfirmed = search.confirmations === "unconfirmed";
+  const toggleAttribute = (key: "coinjoin" | "multisig") =>
+    void navigate({
+      search: (previous) => ({
+        ...previous,
+        page: 1,
+        confirmations:
+          previous.confirmations === "unconfirmed"
+            ? undefined
+            : previous.confirmations,
+        [key]: previous[key] ? undefined : true,
+      }),
+      resetScroll: false,
+    });
   const chain = useQuery(homeChainQueryOptions(network));
   const breakdown = useQuery({
     ...transactionsBreakdown24hQueryOptions({ network }),
@@ -43,32 +63,48 @@ export function TransactionsOverview({ network }: { network: Network }) {
           {[
             {
               label: "Mempool",
+              active: unconfirmed,
+              onClick: () =>
+                void navigate({
+                  search: (previous) =>
+                    unconfirmed
+                      ? { ...previous, page: 1, confirmations: undefined }
+                      : mempoolSearch(previous),
+                  resetScroll: false,
+                }),
               icon: Layers,
               value: metricNumber(chain.data?.mempoolSize, 0),
               loading: chain.isPending,
-              description:
-                "Transactions in this node’s mempool, not yet included in a block.",
+              description: unconfirmed
+                ? "Show all transactions"
+                : "Show unconfirmed transactions",
             },
             {
               label: "CoinJoin · 24H",
+              active: search.coinjoin === true,
+              onClick: () => toggleAttribute("coinjoin"),
               icon: Shuffle,
               value: metricNumber(breakdown.data?.coinjoin, 0),
               loading: breakdown.isPending,
-              description:
-                "Confirmed transactions identified as CoinJoin in the last 24 hours.",
+              description: "24h count. Filter by CoinJoin across all dates.",
             },
             {
               label: "Multisig · 24H",
+              active: search.multisig === true,
+              onClick: () => toggleAttribute("multisig"),
               icon: Signature,
               value: metricNumber(breakdown.data?.multisig, 0),
               loading: breakdown.isPending,
-              description:
-                "Confirmed transactions identified as multisig in the last 24 hours.",
+              description: "24h count. Filter by Multisig across all dates.",
             },
           ].map((metric) => (
             <div
               key={metric.label}
-              className="flex min-h-8 flex-1 items-center justify-between gap-3 whitespace-nowrap rounded-full border border-border bg-card px-3 xl:gap-1.5 xl:px-2 2xl:gap-3 2xl:px-3"
+              className={cn(
+                "relative flex min-h-8 flex-1 items-center justify-between gap-3 whitespace-nowrap rounded-full border border-border bg-card px-3 xl:gap-1.5 xl:px-2 2xl:gap-3 2xl:px-3",
+                "hover:border-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                metric.active && "border-accent bg-action-subtle",
+              )}
             >
               <dt className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                 <metric.icon
@@ -76,9 +112,16 @@ export function TransactionsOverview({ network }: { network: Network }) {
                   className="size-4 shrink-0 text-brand"
                   strokeWidth={1.75}
                 />
-                <InfoPopover label={metric.label} trigger={metric.label}>
-                  {metric.description}
-                </InfoPopover>
+                <Hint content={metric.description}>
+                  <button
+                    type="button"
+                    aria-pressed={metric.active}
+                    className="cursor-pointer outline-none after:absolute after:inset-0 after:rounded-full aria-pressed:text-accent"
+                    onClick={metric.onClick}
+                  >
+                    {metric.label}
+                  </button>
+                </Hint>
               </dt>
               <dd className="min-w-[2ch] text-right text-base font-semibold tabular-nums">
                 {metric.loading ? (

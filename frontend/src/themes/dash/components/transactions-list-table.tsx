@@ -1,67 +1,40 @@
-import {
-  type QueryFilters,
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
   type ColumnDef,
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { ChevronDown, LockKeyhole, X } from "lucide-react";
-import {
-  useCallback,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Hint,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { searchQueryOptions } from "@/lib/api/search";
-import {
-  transactionsInfiniteQueryOptions,
-  transactionsQueryOptions,
-} from "@/lib/api/transactions";
-import type { ApiTransaction } from "@/lib/api/types";
+import { X } from "lucide-react";
+import { useId, useMemo } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import type { Network } from "@/lib/store";
-import { TRANSACTION_TYPES } from "@/lib/transaction-types";
-import {
-  type TableViewMode,
-  useTableViewMode,
-} from "@/lib/use-table-view-mode";
+import { getTxTypeLabel, selectedTypes } from "@/lib/transaction-types";
 import { TableHeading } from "@/themes/dash/components/table-heading";
-import {
-  newRowHashes,
-  refreshListHead,
-  TableRefresh,
-} from "@/themes/dash/components/table-refresh";
+import { TableRefresh } from "@/themes/dash/components/table-refresh";
 import { TableViewToggle } from "@/themes/dash/components/table-view-toggle";
 import { metricBytes, metricNumber } from "@/themes/dash/lib/home-metrics";
+import { isPendingTransaction } from "@/themes/dash/lib/transaction-detail";
 import { transactionAmount } from "@/themes/dash/lib/transaction-metrics";
 import type { TransactionsListSearch } from "@/themes/dash/pages/transactions-list";
+import {
+  type TransactionRow,
+  useTransactionsList,
+} from "../hooks/use-transactions-list";
 import { BlockAge } from "./block-age";
+import { ColumnLabel } from "./column-label";
 import { ColumnSearch } from "./column-search";
+import { ColumnSelect } from "./column-select";
 import { DataTable, listTableClassName } from "./data-table";
 import { FormattedAmount } from "./formatted-amount";
 import { IdentifierLink } from "./identifier-link";
 import { LoadMore } from "./load-more";
 import { Pagination } from "./pagination";
-import { TransactionTypeBadge } from "./transaction-type-badge";
-import { TransactionTypeFilter } from "./transaction-type-filter";
+import { statusColumn } from "./transaction-status";
+import {
+  TransactionTypeBadge,
+  transactionAttributes,
+} from "./transaction-type-badge";
+import { TransactionTypesMenu } from "./transaction-type-filter";
 
 const toolbarChipClass =
   "inline-flex h-9 max-w-48 items-center gap-2 rounded-xl bg-secondary px-3 text-xs text-foreground hover:bg-action-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-ring";
@@ -73,116 +46,89 @@ export function TransactionsListTable({
   network: Network;
   search: TransactionsListSearch;
 }) {
-  const hydrated = useHydrated();
-  const navigate = useNavigate({ from: "/transactions/" });
   const titleId = useId();
-  const [arrivals, setArrivals] = useState<Set<string>>(new Set());
-  const typeTrigger = useRef<HTMLButtonElement>(null);
-  const [attributesOpen, setAttributesOpen] = useState(false);
-  const queryClient = useQueryClient();
-  const statsFilters: QueryFilters = {
-    type: "active",
-    predicate: ({ queryKey: [resource, chain] }) =>
-      chain === network &&
-      [
-        "chainStats",
-        "transactionsBreakdown24h",
-        "transactionsStats",
-        "chainHistory",
-      ].includes(String(resource)),
-  };
-  const cache = queryClient.getQueryCache();
-  const statsFailed = useSyncExternalStore(
-    cache.subscribe,
-    () =>
-      cache
-        .findAll(statsFilters)
-        .some((entry) => entry.state.status === "error"),
-    () => false,
-  );
-  const [storedMode, setMode] = useTableViewMode("dash-transactions");
-  const mode = search.view ?? (search.page > 1 ? "pagination" : storedMode);
-  const isInfinite = mode === "infinite";
+  const multipleTypes = Array.isArray(search.transaction_type);
   const searching = search.hash !== undefined;
-  const params = {
-    network,
-    limit: search.limit,
-    order: search.order,
-    transactionType: search.transaction_type,
-    coinjoin: search.coinjoin,
-    multisig: search.multisig,
-    blockHeight: search.block_height,
-  };
-  const infiniteOptions = transactionsInfiniteQueryOptions(params);
-  const pagedOptions = transactionsQueryOptions({
-    ...params,
-    page: search.page,
-  });
-  const paged = useQuery({
-    ...pagedOptions,
-    enabled: !searching && !isInfinite,
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === network &&
-      JSON.stringify(previousQuery.queryKey.slice(5)) ===
-        JSON.stringify(pagedOptions.queryKey.slice(5))
-        ? previous
-        : undefined,
-  });
-  const infinite = useInfiniteQuery({
-    ...infiniteOptions,
-    enabled: !searching && isInfinite,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-  const lookup = useQuery({
-    ...searchQueryOptions({ network, query: search.hash ?? "" }),
-    enabled: searching,
-  });
-  const rows = useMemo(() => {
-    if (searching) {
-      const found = lookup.data?.transaction;
-      return found &&
-        (search.transaction_type === undefined ||
-          found.type === search.transaction_type) &&
-        (search.coinjoin === undefined || found.coinjoin === search.coinjoin) &&
-        (search.multisig === undefined || found.multisig === search.multisig) &&
-        (search.block_height === undefined ||
-          found.blockHeight === search.block_height)
-        ? [found]
-        : [];
-    }
-    if (!isInfinite) return paged.data?.resultSet ?? [];
-    const seen = new Set<string>();
-    return (
-      infinite.data?.pages.flatMap((batch) => batch.resultSet) ?? []
-    ).filter((transaction) => {
-      if (seen.has(transaction.hash)) return false;
-      seen.add(transaction.hash);
-      return true;
-    });
-  }, [
-    searching,
-    lookup.data,
-    search.transaction_type,
-    search.coinjoin,
-    search.multisig,
-    search.block_height,
-    isInfinite,
-    paged.data,
-    infinite.data,
-  ]);
-  const update = useCallback(
-    (patch: Partial<TransactionsListSearch>) => {
-      void navigate({
-        search: (previous) => ({ ...previous, page: 1, ...patch }),
-        resetScroll: false,
-      });
-    },
-    [navigate],
-  );
-  const columns = useMemo<ColumnDef<ApiTransaction>[]>(
+  const unconfirmed = search.confirmations === "unconfirmed";
+  const {
+    rows,
+    arrivals,
+    pendingArrivals,
+    update,
+    view,
+    isPending,
+    isError,
+    loadMore,
+    pagination,
+    isFetching,
+    resultCount,
+    refreshKey,
+    refreshProps,
+  } = useTransactionsList(network, search);
+  const columns = useMemo<ColumnDef<TransactionRow>[]>(
     () => [
+      {
+        accessorKey: "blockHeight",
+        header: () =>
+          unconfirmed ? (
+            "Block"
+          ) : (
+            <ColumnSearch
+              kind="height"
+              label="Block"
+              activeValue={search.block_height?.toString()}
+              onChange={(value) =>
+                update({
+                  block_height: value === undefined ? undefined : Number(value),
+                })
+              }
+              sorting={{
+                order: search.order,
+                onChange: (order) => update({ order }),
+              }}
+            />
+          ),
+        cell: ({ row }) =>
+          row.original.blockHash ? (
+            <Link
+              to="/blocks/$hashOrHeight"
+              params={{ hashOrHeight: row.original.blockHash }}
+              className="rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {metricNumber(row.original.blockHeight, 0)}
+            </Link>
+          ) : isPendingTransaction(row.original) ? (
+            <Hint content="Waiting for block inclusion.">
+              <span className="inline-flex cursor-help rounded-md bg-secondary px-2 py-1 text-xs font-medium text-muted-foreground">
+                Mempool
+              </span>
+            </Hint>
+          ) : (
+            "—"
+          ),
+      },
+      {
+        ...statusColumn,
+        header: () => (
+          <ColumnSelect
+            label="Status"
+            value={search.confirmations ?? "all"}
+            onChange={(value) =>
+              update({
+                confirmations:
+                  value === "confirmed" || value === "unconfirmed"
+                    ? value
+                    : undefined,
+              })
+            }
+            options={[
+              { value: "all", label: "All" },
+              { value: "unconfirmed", label: "Unconfirmed" },
+              { value: "confirmed", label: "Confirmed" },
+            ]}
+          />
+        ),
+      },
       {
         accessorKey: "hash",
         header: () => (
@@ -194,146 +140,39 @@ export function TransactionsListTable({
           />
         ),
         cell: ({ row }) => (
-          <div className="flex items-center gap-2 max-sm:w-36">
-            <div className="min-w-0 flex-1">
-              <IdentifierLink
-                accent
-                kind="transaction"
-                value={row.original.hash}
-              />
-            </div>
-            <span className="flex size-6 shrink-0 items-center justify-center">
-              {row.original.instantLock && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="InstantSend locked"
-                      className="rounded-full text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <LockKeyhole className="size-3.5" aria-hidden="true" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-64">
-                    InstantSend locked. A masternode quorum has locked the
-                    transaction inputs to prevent double-spending.
-                  </TooltipContent>
-                </Tooltip>
-              )}
-            </span>
+          <div className="max-sm:w-36">
+            <IdentifierLink
+              accent
+              kind="transaction"
+              value={row.original.hash}
+            />
           </div>
         ),
       },
       {
         accessorKey: "type",
-        header: () => (
-          <TransactionTypeFilter
-            value={search.transaction_type}
-            onChange={(transaction_type) => update({ transaction_type })}
-            trigger={typeTrigger}
-          />
+        header: unconfirmed ? "Type" : TransactionTypesMenu,
+        cell: ({ row }) => (
+          <div className="flex w-44 flex-wrap items-center gap-1">
+            {(row.original.type !== "CLASSIC" ||
+              (!row.original.coinjoin && !row.original.multisig)) && (
+              <TransactionTypeBadge type={row.original.type} />
+            )}
+            {transactionAttributes.map(
+              ({ key, label, hint }) =>
+                row.original[key] && (
+                  <Hint key={key} content={hint}>
+                    <button
+                      type="button"
+                      className="cursor-help rounded-full bg-secondary px-2 py-1 text-xs font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      {label}
+                    </button>
+                  </Hint>
+                ),
+            )}
+          </div>
         ),
-        cell: ({ row }) => <TransactionTypeBadge type={row.original.type} />,
-      },
-      {
-        accessorKey: "blockHeight",
-        header: () => (
-          <ColumnSearch
-            kind="height"
-            label="Block"
-            activeValue={search.block_height?.toString()}
-            onChange={(value) =>
-              update({
-                block_height: value === undefined ? undefined : Number(value),
-              })
-            }
-            sorting={{
-              order: search.order,
-              onChange: (order) => update({ order }),
-            }}
-          />
-        ),
-        cell: ({ row }) =>
-          row.original.blockHash ? (
-            <Link
-              to="/blocks/$hashOrHeight"
-              params={{ hashOrHeight: row.original.blockHash }}
-              className="rounded-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {metricNumber(row.original.blockHeight, 0)}
-            </Link>
-          ) : (
-            "—"
-          ),
-      },
-      {
-        id: "attributes",
-        header: () => (
-          <DropdownMenu
-            modal={false}
-            open={attributesOpen}
-            onOpenChange={setAttributesOpen}
-          >
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="Filter: Attributes"
-                data-active={
-                  search.coinjoin !== undefined || search.multisig !== undefined
-                }
-                className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 hover:bg-action-subtle data-[active=true]:text-accent focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                Attributes
-                <ChevronDown className="size-3" aria-hidden="true" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              collisionPadding={8}
-              aria-label="Transaction attributes"
-              className="w-44 rounded-xl"
-            >
-              {(
-                [
-                  ["coinjoin", "CoinJoin", search.coinjoin],
-                  ["multisig", "Multisig", search.multisig],
-                ] as const
-              ).map(([key, label, value]) => (
-                <DropdownMenuCheckboxItem
-                  key={key}
-                  checked={value === true}
-                  onSelect={(event) => event.preventDefault()}
-                  onCheckedChange={(checked) =>
-                    update({ [key]: checked ? true : undefined })
-                  }
-                  className="rounded-md focus:bg-action-subtle focus:text-foreground data-[state=checked]:text-accent"
-                >
-                  {label}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ),
-        cell: ({ row }) => {
-          const attributes = [
-            row.original.coinjoin && "CoinJoin",
-            row.original.multisig && "Multisig",
-          ].filter(Boolean);
-          return attributes.length ? (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap">
-              {attributes.map((attribute) => (
-                <span
-                  key={String(attribute)}
-                  className="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-muted-foreground"
-                >
-                  {attribute}
-                </span>
-              ))}
-            </span>
-          ) : (
-            <span className="text-muted-foreground">—</span>
-          );
-        },
       },
       {
         accessorKey: "size",
@@ -343,20 +182,10 @@ export function TransactionsListTable({
       {
         accessorKey: "amount",
         header: () => (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                className="rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                Output total (DASH)
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              Sum of all outputs, including change. This is not the transaction
-              fee.
-            </TooltipContent>
-          </Tooltip>
+          <ColumnLabel
+            label="Output (DASH)"
+            description="Sum of all outputs, including change."
+          />
         ),
         cell: ({ row }) => (
           <FormattedAmount
@@ -366,15 +195,15 @@ export function TransactionsListTable({
         ),
       },
       {
-        accessorKey: "confirmations",
-        header: "Confirmations",
-        cell: ({ row }) => metricNumber(row.original.confirmations, 0),
-      },
-      {
         accessorKey: "timestamp",
         header: "Timestamp",
         cell: ({ row }) =>
-          row.original.timestamp ? (
+          row.original.mempoolFirstSeenAt ? (
+            <BlockAge
+              timestamp={row.original.mempoolFirstSeenAt}
+              mempoolFirstSeen
+            />
+          ) : row.original.timestamp ? (
             <BlockAge timestamp={row.original.timestamp} />
           ) : (
             "—"
@@ -383,12 +212,10 @@ export function TransactionsListTable({
     ],
     [
       search.hash,
+      search.confirmations,
+      unconfirmed,
       search.block_height,
       search.order,
-      search.transaction_type,
-      search.coinjoin,
-      search.multisig,
-      attributesOpen,
       update,
     ],
   );
@@ -401,38 +228,13 @@ export function TransactionsListTable({
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.hash,
   });
-  const query = searching ? lookup : isInfinite ? infinite : paged;
-  const tableFailed =
-    query.isError &&
-    !(isInfinite && !searching && infinite.isFetchNextPageError);
-  const isFetching = hydrated && query.isFetching;
-  const hasNextPage = paged.data?.resultSet.length === search.limit;
-  const changeMode = (next: TableViewMode) => {
-    if (
-      next === "infinite" &&
-      !queryClient.getQueryData(infiniteOptions.queryKey) &&
-      !paged.isPlaceholderData &&
-      paged.data?.pagination.page === 1
-    )
-      queryClient.setQueryData(infiniteOptions.queryKey, {
-        pages: [paged.data],
-        pageParams: [1],
-      });
-    if (
-      next === "pagination" &&
-      !queryClient.getQueryData(
-        transactionsQueryOptions({ ...params, page: 1 }).queryKey,
-      ) &&
-      infinite.data?.pages[0]
-    )
-      queryClient.setQueryData(
-        transactionsQueryOptions({ ...params, page: 1 }).queryKey,
-        infinite.data.pages[0],
-      );
-    setMode(next);
-    update({ view: next });
-  };
   const filters = [
+    {
+      key: "confirmations" as const,
+      label: "Status",
+      value:
+        search.confirmations && (unconfirmed ? "Unconfirmed" : "Confirmed"),
+    },
     { key: "hash" as const, label: "Hash", value: search.hash },
     {
       key: "block_height" as const,
@@ -442,9 +244,9 @@ export function TransactionsListTable({
     {
       key: "transaction_type" as const,
       label: "Type",
-      value: TRANSACTION_TYPES.find(
-        (type) => type.name === search.transaction_type,
-      )?.label,
+      value:
+        selectedTypes(search.transaction_type).map(getTxTypeLabel).join(", ") ||
+        undefined,
     },
     {
       key: "coinjoin" as const,
@@ -467,13 +269,8 @@ export function TransactionsListTable({
             : "Excluded",
     },
   ].filter((filter) => filter.value !== undefined);
-  const resultPage = isInfinite ? infinite.data?.pages[0] : paged.data;
-  const resultCount = searching
-    ? lookup.isSuccess
-      ? rows.length
-      : undefined
-    : resultPage?.pagination.total;
-  const estimated = filters.length === 0;
+  const estimated =
+    !unconfirmed && filters.every((filter) => filter.key === "confirmations");
   return (
     <section
       aria-labelledby={titleId}
@@ -483,10 +280,10 @@ export function TransactionsListTable({
         <TableHeading
           id={titleId}
           label="Transactions"
-          count={query.isPlaceholderData ? undefined : resultCount}
+          count={resultCount}
           countTitle={
             estimated
-              ? "Estimated total indexed transactions"
+              ? "Estimated total confirmed transactions."
               : "Matching transactions"
           }
         />
@@ -518,108 +315,70 @@ export function TransactionsListTable({
             </button>
           )}
           <TableRefresh
+            key={refreshKey}
             label="Refresh transactions page"
-            failedQuery={tableFailed || statsFailed}
-            key={JSON.stringify([infiniteOptions.queryKey, mode, search.page])}
-            live={
-              !searching &&
-              search.order === "desc" &&
-              search.block_height === undefined &&
-              (isInfinite || search.page === 1)
-            }
-            busy={query.isFetching || query.isPlaceholderData}
-            onRefresh={async (canApply, manual) => {
-              const refreshTable = async () => {
-                if (searching || tableFailed) {
-                  await query.refetch({ throwOnError: true });
-                  return;
-                }
-                const before = (
-                  isInfinite ? infinite.data?.pages[0] : paged.data
-                )?.resultSet;
-                const updated = isInfinite
-                  ? await refreshListHead(
-                      queryClient,
-                      infiniteOptions.queryKey,
-                      () =>
-                        queryClient.fetchQuery({
-                          ...transactionsQueryOptions({ ...params, page: 1 }),
-                          staleTime: 0,
-                        }),
-                      canApply,
-                    )
-                  : (await paged.refetch({ throwOnError: true })).data
-                      ?.resultSet;
-                if (before && updated && canApply()) {
-                  setArrivals(newRowHashes(before, updated));
-                }
-              };
-              if (!manual) return refreshTable();
-              const results = await Promise.allSettled([
-                refreshTable(),
-                queryClient.refetchQueries(statsFilters, {
-                  throwOnError: true,
-                  cancelRefetch: false,
-                }),
-              ]);
-              for (const result of results) {
-                if (result.status === "rejected") throw result.reason;
-              }
-            }}
+            {...refreshProps}
           />
-          <TableViewToggle value={mode} onChange={changeMode} className="h-9" />
+          <TableViewToggle
+            disabled={multipleTypes}
+            disabledReason="Multiple types require infinite scroll."
+            {...view}
+          />
         </div>
       </div>
       <div className="overflow-x-auto">
         <DataTable
           getRowProps={(row) => ({
-            "data-arrival": arrivals.has(row.hash) || undefined,
+            "data-arrival": isPendingTransaction(row)
+              ? pendingArrivals.has(row.hash)
+                ? "pending"
+                : undefined
+              : arrivals.has(row.hash) || undefined,
           })}
           table={table}
-          isFetching={query.isPending || isFetching}
+          isFetching={isFetching}
           isEmpty={!rows.length}
           variant="plain"
           growColumn="hash"
-          caption="Indexed transactions, ordered by block height. Output totals include change; timestamps come from containing blocks."
+          caption={
+            unconfirmed
+              ? "Transactions waiting for block inclusion."
+              : "Output totals include change. Timestamps refer to the containing block."
+          }
           skeletonRows={searching ? 1 : search.limit}
           skeletonWidths={[
+            "w-24",
+            "w-6",
             "w-52",
-            "w-24",
-            "w-24",
             "w-24",
             "w-16",
             "w-28",
-            "w-16",
             "w-20",
           ]}
           emptyMessage={
-            query.isPending
+            isPending
               ? "Loading transactions…"
-              : query.isError
+              : isError
                 ? "Transactions unavailable"
-                : "No matching transactions."
+                : unconfirmed && !searching
+                  ? search.page > 1
+                    ? "Mempool changed. Return to the first page."
+                    : "No pending transactions."
+                  : "No matching transactions."
           }
-          className={`${listTableClassName} max-sm:w-max sm:min-w-[1120px] [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_[data-column]:not([data-column=hash]):not([data-column=type]):not([data-column=attributes])]:text-right`}
+          className={`${listTableClassName} max-sm:w-max sm:min-w-[920px] [&_th[data-column=blockHeight]]:min-w-24 [&_th[data-column=amount]]:min-w-32 [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_[data-column]:not([data-column=blockHeight]):not([data-column=status]):not([data-column=hash]):not([data-column=type])]:text-right`}
         />
       </div>
-      {!searching && isInfinite && infinite.hasNextPage && (
+      {loadMore && (
         <LoadMore
-          loading={infinite.isFetching || infinite.isPlaceholderData}
-          failed={infinite.isFetchNextPageError}
-          onLoad={infinite.fetchNextPage}
+          {...loadMore}
           errorMessage="Could not load more transactions."
         />
       )}
-      {!searching && !isInfinite && (
+      {pagination && (
         <Pagination
           page={search.page}
-          hasNextPage={hasNextPage}
-          disabled={
-            isFetching ||
-            paged.isPlaceholderData ||
-            paged.isError ||
-            !paged.data
-          }
+          {...pagination}
           pageSize={search.limit}
           align="end"
           onPageChange={(page) => update({ page, view: "pagination" })}

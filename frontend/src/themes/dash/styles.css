@@ -158,7 +158,6 @@
 
 @utility dash-block-layout {
   display: grid;
-  --dash-heading-backdrop: color-mix(in srgb, var(--background) 48%, transparent);
   --metadata-width: 42.5rem;
 
   > :first-child {
@@ -532,7 +531,16 @@ tr:has([id^="peer-address-"]:focus) {
   to { box-shadow: inset 3px 0 transparent; }
 }
 
+@keyframes dash-mempool-arrival {
+  0%, 15% { background-color: var(--action-subtle); }
+  100% { background-color: transparent; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .dash-home-table [data-arrival="pending"] > td {
+    animation: dash-mempool-arrival 1100ms ease-out;
+  }
+
   .dash-home-table [data-arrival="true"] > td:first-child {
     animation: dash-block-arrival 1100ms ease-out;
   }
@@ -558,7 +566,7 @@ tr:has([id^="peer-address-"]:focus) {
     max-width: 100%;
   }
 
-  :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6, .dash-heading-scrim))::before {
+  :where([data-theme="dash"] main:has(.dash-node-map-geography) > .dash-list-overview h1)::before {
     content: "";
     position: absolute;
     inset: -0.5em clamp(-1em, -2vw, -0.25em);
@@ -568,14 +576,4 @@ tr:has([id^="peer-address-"]:focus) {
     mask-image: radial-gradient(ellipse closest-side, black 52%, transparent 100%);
   }
 
-  @supports (backdrop-filter: blur(4px)) {
-    :where([data-theme="dash"] main :is(h1, h2, h3, h4, h5, h6, .dash-heading-scrim))::before {
-      background: var(--dash-heading-backdrop, color-mix(in srgb, var(--background) 94%, transparent));
-      backdrop-filter: blur(4px);
-    }
-  }
-
-  :where([data-theme="dash"] main .dash-heading-scrim)::before {
-    mask-image: radial-gradient(ellipse farthest-side, black 74%, transparent 100%);
-  }
 }

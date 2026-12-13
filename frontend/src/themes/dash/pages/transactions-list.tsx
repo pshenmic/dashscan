@@ -1,7 +1,7 @@
 import { useStore } from "@tanstack/react-store";
 import type { PageSize } from "@/lib/pagination";
 import { appStore } from "@/lib/store";
-import type { TransactionTypeFilter } from "@/lib/transaction-types";
+import type { TypeSelection } from "@/lib/transaction-types";
 import type { TableViewMode } from "@/lib/use-table-view-mode";
 import { TransactionsListTable } from "@/themes/dash/components/transactions-list-table";
 import { TransactionsOverview } from "@/themes/dash/components/transactions-overview";
@@ -12,7 +12,8 @@ export interface TransactionsListSearch {
   order: "asc" | "desc";
   view?: TableViewMode;
   hash?: string;
-  transaction_type?: TransactionTypeFilter;
+  confirmations?: "confirmed" | "unconfirmed";
+  transaction_type?: TypeSelection;
   coinjoin?: boolean;
   multisig?: boolean;
   block_height?: number;

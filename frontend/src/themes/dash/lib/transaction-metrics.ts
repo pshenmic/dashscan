@@ -1,6 +1,54 @@
+import { transactionsQueryOptions } from "@/lib/api/transactions";
 import type { ApiTransactionsStatsEntry } from "@/lib/api/types";
 import { formatNumber } from "@/lib/format";
+import type { Network } from "@/lib/store";
 import { DAY_MS, utcDayStart } from "@/lib/time";
+import type { TransactionsListSearch } from "../pages/transactions-list";
+
+export function mempoolSearch(
+  search: TransactionsListSearch,
+): TransactionsListSearch {
+  return {
+    confirmations: "unconfirmed",
+    transaction_type: undefined,
+    block_height: undefined,
+    coinjoin: undefined,
+    multisig: undefined,
+    hash: undefined,
+    page: 1,
+    order: "desc",
+    limit: search.limit,
+    view: search.view,
+  };
+}
+
+export function pendingPreviewOptions(
+  network: Network,
+  search: TransactionsListSearch,
+) {
+  return {
+    ...transactionsQueryOptions({
+      network,
+      unconfirmed: true,
+      page: 1,
+      limit: 5,
+      order: "desc",
+    }),
+    enabled:
+      search.view !== "pagination" &&
+      !search.confirmations &&
+      search.page === 1 &&
+      search.order === "desc" &&
+      !search.hash &&
+      search.block_height === undefined &&
+      search.transaction_type === undefined &&
+      search.coinjoin === undefined &&
+      search.multisig === undefined,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  };
+}
 
 export function transactionHistoryRange(now: number, days = 30) {
   const end = utcDayStart(now);

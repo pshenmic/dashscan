@@ -6,8 +6,10 @@ import {
 } from "@/components/ui/tooltip";
 import {
   getTxFamilyBadgeStyle,
+  selectedTypes,
   TRANSACTION_TYPES,
   type TransactionTypeFilter,
+  toggleType,
 } from "@/lib/transaction-types";
 
 const tags = [...TRANSACTION_TYPES].sort((first, second) =>
@@ -20,9 +22,17 @@ export function TransactionTypeCatalog() {
     from: "/transactions/",
     select: (search) => search.transaction_type,
   });
-  const apply = (type?: TransactionTypeFilter) =>
+  const apply = (type: TransactionTypeFilter) =>
     void navigate({
-      search: (previous) => ({ ...previous, page: 1, transaction_type: type }),
+      search: (previous) => ({
+        ...previous,
+        page: 1,
+        transaction_type: toggleType(previous.transaction_type, type),
+        confirmations:
+          previous.confirmations === "unconfirmed"
+            ? undefined
+            : previous.confirmations,
+      }),
       resetScroll: false,
     });
   return (
@@ -34,10 +44,8 @@ export function TransactionTypeCatalog() {
             <TooltipTrigger asChild>
               <button
                 type="button"
-                aria-pressed={selected === type.name}
-                onClick={() =>
-                  apply(selected === type.name ? undefined : type.name)
-                }
+                aria-pressed={selectedTypes(selected).includes(type.name)}
+                onClick={() => apply(type.name)}
                 className={`inline-flex min-h-6 items-center whitespace-nowrap rounded-full border px-2.5 text-xs font-medium backdrop-blur-xs hover:border-current focus-visible:outline-2 focus-visible:outline-ring aria-pressed:ring-1 aria-pressed:ring-current forced-colors:backdrop-blur-none ${getTxFamilyBadgeStyle(type.family)}`}
               >
                 {type.label}
