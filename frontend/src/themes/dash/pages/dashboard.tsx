@@ -24,22 +24,6 @@ export default function DashboardPage() {
   const entries = new Map(
     history.data?.map((entry) => [Date.parse(entry.timestamp), entry]),
   );
-  const firstFeeTime = all
-    ? history.data?.reduce<number | undefined>((first, entry) => {
-        const time = Date.parse(entry.timestamp);
-        return (entry.data.feesPerBlock ?? 0) > 0 &&
-          (first === undefined || time < first)
-          ? time
-          : first;
-      }, undefined)
-    : undefined;
-  const feeStart = firstFeeTime == null ? start : utcDayStart(firstFeeTime);
-  const feeDays = (end - feeStart) / DAY_MS;
-  const refineFees = all && feeStart > start && feeDays > 0;
-  const feeHistory = useQuery({
-    ...networkStatisticsQuery(network, end, refineFees ? feeDays : days),
-    enabled: refineFees,
-  });
   const buckets = all
     ? Array.from(entries, ([time, entry]) => ({ time, entry })).sort(
         (first, second) => first.time - second.time,
@@ -48,6 +32,29 @@ export default function DashboardPage() {
         const time = start + index * step;
         return { time, entry: entries.get(time) };
       });
+  const firstSnapshot = all
+    ? buckets.find(
+        ({ entry }) =>
+          entry &&
+          ((entry.data.feesPerBlock ?? 0) > 0 ||
+            entry.data.peers != null ||
+            entry.data.utxoCount != null),
+      )
+    : undefined;
+  const snapshotDays = firstSnapshot
+    ? (end - utcDayStart(firstSnapshot.time)) / DAY_MS
+    : 0;
+  const refine = snapshotDays > 0 && snapshotDays * DAY_MS < end - start;
+  const snapshots = useQuery({
+    ...networkStatisticsQuery(network, end, refine ? snapshotDays : days),
+    enabled: refine,
+  });
+  const detailed =
+    refine && snapshots.data?.length
+      ? snapshots.data
+          .map((entry) => ({ time: Date.parse(entry.timestamp), entry }))
+          .sort((first, second) => first.time - second.time)
+      : [];
   return (
     <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 sm:px-8">
       <header className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -96,29 +103,23 @@ export default function DashboardPage() {
         </p>
       )}
       <div className="dash-stats-overview grid gap-4 lg:grid-cols-2">
-        {metrics.map((metric) => (
-          <HistoryPanel
-            key={metric.title}
-            metric={metric}
-            rangeEnd={end}
-            buckets={
-              metric.keys[0] === "feesPerBlock" &&
-              refineFees &&
-              feeHistory.data?.length
-                ? feeHistory.data
-                    .map((entry) => ({
-                      time: Date.parse(entry.timestamp),
-                      entry,
-                    }))
-                    .sort((first, second) => first.time - second.time)
-                : buckets
-            }
-            hourly={hourly}
-            all={all}
-            loading={history.isPending}
-            failed={history.isError}
-          />
-        ))}
+        {metrics.map((metric) => {
+          const useDetail =
+            refine &&
+            ["feesPerBlock", "peers", "utxoCount"].includes(metric.keys[0]);
+          return (
+            <HistoryPanel
+              key={metric.title}
+              metric={metric}
+              rangeEnd={end}
+              buckets={useDetail ? detailed : buckets}
+              hourly={hourly}
+              all={all}
+              loading={history.isPending || (useDetail && snapshots.isPending)}
+              failed={history.isError || (useDetail && snapshots.isError)}
+            />
+          );
+        })}
       </div>
     </main>
   );

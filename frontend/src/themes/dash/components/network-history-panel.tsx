@@ -32,7 +32,7 @@ interface Metric {
 }
 export const metrics: Metric[] = [
   {
-    title: "Transaction",
+    title: "Transaction rate",
     keys: ["transactionsPerSecond"],
     hint: "Average number of transactions confirmed per second.",
     format: (value) => `${metricNumber(value)} TPS`,
@@ -67,6 +67,18 @@ export const metrics: Metric[] = [
     hint: "Registered and enabled Evolution masternodes on the Dash network.",
     keys: ["evonodes", "evonodesEnabled"],
     format: (value) => metricNumber(value, 0),
+  },
+  {
+    title: "Reachable peers",
+    keys: ["peers"],
+    format: (value) => metricNumber(value, 0),
+    hint: "Peers reached by the crawler at the latest snapshot in each interval.",
+  },
+  {
+    title: "Unspent outputs",
+    keys: ["utxoCount"],
+    format: (value) => metricNumber(value, 0),
+    hint: "Number of unspent transaction outputs (UTXOs) at each snapshot.",
   },
 ];
 const chartDate = (time: number, hourly: boolean, all = false) =>
@@ -115,6 +127,8 @@ export function HistoryPanel({
   const fillId = useId();
   const nodeCounts = keys[0] === "masternodes" || keys[0] === "evonodes";
   const evo = keys[0] === "evonodes";
+  const snapshots = keys[0] === "peers" || keys[0] === "utxoCount";
+  const zoomCounts = snapshots || (evo && !all);
   const series = keys.map((key, index) => ({
     key,
     label: nodeCounts ? (index === 0 ? "Registered" : "Enabled") : title,
@@ -150,7 +164,8 @@ export function HistoryPanel({
     all && evo
       ? rows.findIndex((row) => keys.some((key) => (row.values[key] ?? 0) > 0))
       : -1;
-  const firstPresent = all && nodeCounts ? rows.indexOf(present[0]) : -1;
+  const firstPresent =
+    (all && nodeCounts) || snapshots ? rows.indexOf(present[0]) : -1;
   const plotted = rows.slice(Math.max(0, firstFee, firstEvo, firstPresent));
   const rates =
     all && (keys[0] === "hashRate" || keys[0] === "difficulty")
@@ -257,9 +272,7 @@ export function HistoryPanel({
                 chartDate(
                   time,
                   hourly,
-                  all &&
-                    (!fees ||
-                      (last && last.time - plotted[0].time > 180 * DAY_MS)),
+                  all && rangeEnd - plotted[0].time > 180 * DAY_MS,
                 )
               }
               tickLine={false}
@@ -271,13 +284,13 @@ export function HistoryPanel({
               domain={
                 logarithmic
                   ? ["dataMin", "dataMax"]
-                  : evo && !all
+                  : zoomCounts
                     ? ["dataMin - 1", "dataMax + 1"]
                     : showChange
                       ? ["auto", "auto"]
                       : [0, "auto"]
               }
-              allowDecimals={!nodeCounts}
+              allowDecimals={!nodeCounts && !snapshots}
               tick={{ fill: "var(--muted-foreground)" }}
               tickCount={4}
               width="auto"
@@ -286,7 +299,7 @@ export function HistoryPanel({
               tickFormatter={(value) =>
                 showChange
                   ? signedCount(value)
-                  : keys[0] === "difficulty"
+                  : keys[0] === "difficulty" || keys[0] === "utxoCount"
                     ? formatNumber(value, { notation: "compact" })
                     : format(value)
               }
@@ -347,10 +360,11 @@ export function HistoryPanel({
                   strokeWidth={nodeCounts ? 2 : 1.5}
                   fill={index ? "none" : `url(#${fillId})`}
                   fillOpacity={1}
-                  baseValue={logarithmic || (evo && !all) ? "dataMin" : 0}
+                  baseValue={logarithmic || zoomCounts ? "dataMin" : 0}
                   dot={
                     series.length === 1
-                      ? incomplete
+                      ? present.length === 1 ||
+                        (incomplete && plotted.length > present.length)
                         ? { r: 2 }
                         : false
                       : ({ cx, cy, index: point, value }) => {
