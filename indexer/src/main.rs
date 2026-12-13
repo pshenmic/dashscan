@@ -220,6 +220,10 @@ async fn main() {
         }
     };
 
+    // Cloned before the pool is moved into the processor so the background
+    // ANALYZE task keeps its own handle.
+    let analyze_db = db.clone();
+
     // Create block processor
     let processor = Arc::new(BlockProcessor::new(
         rpc,
@@ -291,6 +295,11 @@ async fn main() {
         snapshot_processor.snapshot_loop(snapshot_peers).await;
     });
 
+    let analyze_interval_secs = config.analyze_interval_secs;
+    tokio::spawn(async move {
+        analyze_loop(analyze_db, analyze_interval_secs).await;
+    });
+
     // Spawn polling fallback
     let poll_processor = Arc::clone(&processor);
     let poll_interval = config.poll_interval_secs;
@@ -302,6 +311,18 @@ async fn main() {
 
     // Main loop: process ZMQ and poll events
     continuous_indexing(processor, zmq_rx, rawtx_rx, rawtxlock_rx, rawchainlock_rx, poll_rx, config).await;
+}
+
+async fn analyze_loop(db: Database, interval_secs: u64) {
+    let mut interval = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+
+    loop {
+        interval.tick().await;
+        if let Err(e) = db.analyze().await {
+            warn!("Periodic ANALYZE failed: {e}");
+        }
+    }
 }
 
 async fn polling_loop(processor: Arc<BlockProcessor>, interval_secs: u64, tx: mpsc::Sender<()>) {
