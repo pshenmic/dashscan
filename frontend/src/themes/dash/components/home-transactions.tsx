@@ -24,6 +24,7 @@ export function HomeTransactions() {
   const feeHistory = useHomeChainHistory(network);
   const transactions = useQuery({
     ...transactionsQueryOptions({ network, page: 1, limit: 6, order: "desc" }),
+    refetchOnWindowFocus: true,
     refetchInterval: 30_000,
   });
   const breakdown = useQuery({
@@ -40,8 +41,8 @@ export function HomeTransactions() {
         : 1;
   const totalUnit =
     totalScale === 1_000_000 ? "M" : totalScale === 1_000 ? "K" : "";
-  const surface = "rounded-3xl bg-card px-6 py-4";
-  const softShadow = "shadow-[0_0_24px_rgb(12_28_51/8%)]";
+  const surface =
+    "min-w-0 rounded-3xl bg-card px-6 py-4 inset-ring inset-ring-border shadow-[0_0_24px_rgb(12_28_51/8%)]";
 
   return (
     <section aria-labelledby={titleId} className="space-y-10 lg:space-y-16">
@@ -60,7 +61,7 @@ export function HomeTransactions() {
       <div className="grid items-center gap-10 xl:grid-cols-[minmax(0,725fr)_minmax(0,503fr)] xl:gap-8 min-[1400px]:gap-[84px]">
         <div className="relative order-2 grid min-w-0 items-start gap-3 sm:grid-cols-2 xl:order-1">
           <div
-            className={`${surface} ${softShadow} relative min-w-0 xl:z-10 xl:translate-y-6 xl:self-end xl:justify-self-start`}
+            className={`${surface} relative xl:z-10 xl:translate-y-6 xl:self-end xl:justify-self-start`}
           >
             <h3 className="text-xs font-medium leading-[1.1] text-muted-foreground">
               Total Transactions
@@ -93,7 +94,7 @@ export function HomeTransactions() {
             </div>
           </div>
           <div
-            className={`${surface} ${softShadow} relative min-w-0 xl:z-10 xl:mt-2 xl:w-full xl:translate-y-8 xl:justify-self-end`}
+            className={`${surface} relative xl:z-10 xl:mt-2 xl:w-full xl:translate-y-8 xl:justify-self-end`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-medium leading-4 text-muted-foreground">
@@ -134,7 +135,7 @@ export function HomeTransactions() {
             </dl>
           </div>
           <div
-            className={`${surface} ${softShadow} flex min-w-0 flex-wrap items-center gap-6 sm:col-span-2 xl:mx-auto xl:w-[90%] xl:pt-7`}
+            className={`${surface} flex flex-wrap items-center gap-6 sm:col-span-2 xl:mx-auto xl:w-[90%] xl:pt-7`}
           >
             <div className="min-w-0 flex-1 basis-40">
               <h3 className="text-sm font-medium leading-4 tracking-[-0.009em] text-muted-foreground">
@@ -148,7 +149,7 @@ export function HomeTransactions() {
                 <span className="rounded-lg bg-secondary px-2 py-1 text-muted-foreground">
                   Block
                 </span>
-                <Hint content="Transaction fees in the latest indexed block, excluding subsidy and treasury payouts.">
+                <Hint content="Transaction fees in the latest indexed block, excluding the block reward and treasury payouts.">
                   <span className="text-muted-foreground">
                     {latest ? `#${metricNumber(latest.height, 0)}` : "—"}
                   </span>
@@ -176,7 +177,7 @@ export function HomeTransactions() {
             </div>
           </div>
           <div
-            className={`${surface} relative min-w-0 shadow-card sm:col-span-2 sm:mx-auto sm:w-fit xl:z-10 xl:-mt-6`}
+            className={`${surface} relative sm:col-span-2 sm:mx-auto sm:w-fit xl:z-10 xl:-mt-6`}
           >
             <h3 className="text-xs font-medium leading-[1.1] text-muted-foreground">
               Fees average

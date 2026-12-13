@@ -88,17 +88,14 @@ export function HomeHero() {
                 aria-hidden="true"
                 className="size-2 shrink-0 rounded-full bg-current"
               />
-              {network === "mainnet" ? "Mainnet" : "Testnet"} · {status}
+              {network === "testnet" && "Testnet · "}
+              {status}
             </span>
             <span
               aria-busy={marketPending}
               className="inline-flex items-center gap-2 rounded-full bg-card px-2 py-1 shadow-card"
             >
-              <span className="text-muted-foreground">
-                {network === "testnet"
-                  ? "Mainnet Market Cap (USD):"
-                  : "Market Cap (USD):"}
-              </span>{" "}
+              <span className="text-muted-foreground">Market Cap (USD):</span>{" "}
               {marketCap?.usd !== undefined &&
               Number.isFinite(marketCap.usd) ? (
                 formatCompactUsdShort(marketCap.usd)

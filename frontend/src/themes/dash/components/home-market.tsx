@@ -46,14 +46,11 @@ export function HomeMarket() {
       <dl className="relative z-10 flex items-start justify-between gap-2 px-1">
         {[
           {
-            label: network === "testnet" ? "Mainnet market cap" : "Market cap",
+            label: "Market cap",
             query: marketCap,
           },
           {
-            label:
-              network === "testnet"
-                ? "Mainnet 24h trading volume"
-                : "24h volume",
+            label: "24h volume",
             query: volume,
           },
         ].map(({ label, query }) => {
