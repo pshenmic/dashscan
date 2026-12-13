@@ -1,11 +1,12 @@
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Tooltip as ChartTooltip, Pie, PieChart } from "recharts";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
@@ -32,12 +33,17 @@ const countryLabels: Record<string, string> = {
 const hintClassName =
   "max-w-[min(16rem,calc(100vw-2rem))] rounded-xl border border-border bg-popover px-3 py-2 text-left text-xs text-popover-foreground shadow-md [overflow-wrap:anywhere]";
 
-function DistributionDetail({ label, count, percent }: PeerSlice) {
+function DistributionDetail({
+  label,
+  count,
+  percent,
+}: Pick<PeerSlice, "label" | "count" | "percent">) {
   return (
     <>
       <p className="font-medium">{label}</p>
       <p className="mt-1 text-muted-foreground">
-        {metricNumber(count, 0)} peers · {metricNumber(percent, 1)}%
+        {metricNumber(count, 0)} {count === 1 ? "peer" : "peers"} ·{" "}
+        {percent < 0.1 ? "<0.1" : metricNumber(percent, 1)}%
       </p>
     </>
   );
@@ -62,16 +68,44 @@ export function PeerDistributionCard({
   selection: PeerSelection | null;
   onSelect: (selection: PeerSelection) => void;
 }) {
-  const [hovered, setHovered] = useState<number | null>(null);
-  const chartData = slices.map((slice, index) => ({
-    ...slice,
-    fill: colors[index],
-    fillOpacity:
-      (hovered !== null && hovered !== index) ||
-      (selectedIds && !slice.ids.some((id) => selectedIds.has(id)))
-        ? 0.75
-        : 1,
-  }));
+  const [hovered, setHovered] = useState<string | null>();
+  const [otherOpen, setOtherOpen] = useState(false);
+  const otherLabel = {
+    country: "Other countries",
+    version: "Other versions",
+    client: "Other clients",
+  }[facet];
+  const chartData = slices.flatMap((slice, index) =>
+    slice.groups.map((group, part) => {
+      const other = slice.value === null;
+      const percent = (slice.percent * group.ids.length) / slice.count;
+      const highlighted =
+        hovered === group.value || (other && hovered === null);
+      const selected =
+        selection?.facet === facet && selection.value === group.value;
+      const dimmed =
+        hovered !== undefined
+          ? !highlighted
+          : selectedIds && !group.ids.some((id) => selectedIds.has(id));
+      return {
+        label: group.label,
+        value: group.value,
+        count: group.ids.length,
+        percent,
+        fill: other
+          ? selected || hovered === group.value
+            ? "var(--action-solid)"
+            : part % 2
+              ? "var(--chart-3)"
+              : "var(--action-subtle)"
+          : colors[index],
+        fillOpacity: dimmed ? 0.65 : 1,
+        cornerRadius: other || slices.length === 1 || percent < 3 ? 0 : 4,
+        stroke: "var(--card)",
+        strokeWidth: Math.min(percent, other ? 0.5 : 1.5),
+      };
+    }),
+  );
   const select = (slice: PeerSlice) => onSelect({ facet, value: slice.value });
   return (
     <div
@@ -83,7 +117,12 @@ export function PeerDistributionCard({
         className="dash-network-pie size-[100px] shrink-0"
       >
         {!status && slices.length ? (
-          <PieChart width={100} height={100} accessibilityLayer={false}>
+          <PieChart
+            width={100}
+            height={100}
+            margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+            accessibilityLayer={false}
+          >
             <Pie
               rootTabIndex={-1}
               data={chartData}
@@ -91,16 +130,15 @@ export function PeerDistributionCard({
               nameKey="label"
               cx="50%"
               cy="50%"
-              outerRadius={49}
+              outerRadius={46}
               startAngle={135}
               endAngle={495}
-              paddingAngle={slices.length > 1 ? 2 : 0}
-              cornerRadius={slices.length > 1 ? 4 : 0}
-              stroke="none"
               isAnimationActive={false}
-              onMouseEnter={(_, index) => setHovered(index)}
-              onMouseLeave={() => setHovered(null)}
-              onClick={(_, index) => select(slices[index])}
+              onMouseEnter={(_, index) => setHovered(chartData[index].value)}
+              onMouseLeave={() => setHovered(undefined)}
+              onClick={(_, index) =>
+                onSelect({ facet, value: chartData[index].value })
+              }
               className="cursor-pointer"
             />
             <ChartTooltip
@@ -109,8 +147,10 @@ export function PeerDistributionCard({
               isAnimationActive={false}
               wrapperStyle={{ pointerEvents: "none", zIndex: 50 }}
               content={({ active, payload }) => {
-                const slice = payload?.[0]?.payload as PeerSlice | undefined;
-                return active && slice ? (
+                const slice = payload?.[0]?.payload as
+                  | (typeof chartData)[number]
+                  | undefined;
+                return active && slice && !otherOpen ? (
                   <div className={hintClassName}>
                     <DistributionDetail {...slice} />
                   </div>
@@ -130,7 +170,7 @@ export function PeerDistributionCard({
         </h3>
         {loading ? (
           <output
-            className="mt-3 grid min-h-[84px] grid-cols-2 gap-x-2 gap-y-3 @max-[14rem]/peer-legend:min-h-[120px]"
+            className="mt-3 grid min-h-[84px] grid-cols-2 @max-[12rem]/peer-legend:grid-cols-1 gap-x-2 gap-y-3 @max-[17rem]/peer-legend:min-h-[124px] @max-[12rem]/peer-legend:min-h-[180px]"
             aria-label={`Loading ${title}`}
           >
             {["first", "second", "third", "fourth"].map((slot) => (
@@ -145,36 +185,50 @@ export function PeerDistributionCard({
             ))}
           </output>
         ) : status || !slices.length ? (
-          <p className="mt-3 flex min-h-[84px] items-center text-sm text-muted-foreground @max-[14rem]/peer-legend:min-h-[120px]">
+          <p className="mt-3 flex min-h-[84px] items-center text-sm text-muted-foreground @max-[17rem]/peer-legend:min-h-[124px] @max-[12rem]/peer-legend:min-h-[180px]">
             {status ?? "No peers observed"}
           </p>
         ) : (
-          <ul className="mt-3 grid min-h-[84px] grid-cols-2 gap-x-2 gap-y-3 text-xs @max-[14rem]/peer-legend:min-h-[120px]">
+          <ul className="mt-3 grid min-h-[84px] grid-cols-2 @max-[12rem]/peer-legend:grid-cols-1 content-center gap-x-2 gap-y-3 text-xs @max-[17rem]/peer-legend:min-h-[124px] @max-[12rem]/peer-legend:min-h-[180px]">
             {slices.map((slice, index) => {
+              const other = slice.value === null;
               const selected =
-                selection?.facet === facet && selection.value === slice.value;
+                selection?.facet === facet &&
+                (selection.value === slice.value ||
+                  (other &&
+                    slice.groups.some(
+                      (group) => group.value === selection.value,
+                    )));
               const button = (
                 <button
                   type="button"
-                  aria-label={`${slice.label}: ${metricNumber(slice.count, 0)} peers, ${metricNumber(slice.percent, 1)}%`}
-                  aria-pressed={selected}
-                  onMouseEnter={() => setHovered(index)}
-                  onMouseLeave={() => setHovered(null)}
-                  onFocus={() => setHovered(index)}
-                  onBlur={() => setHovered(null)}
-                  onClick={() => select(slice)}
-                  className={`flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @max-[14rem]/peer-legend:flex-col @max-[14rem]/peer-legend:items-start @max-[14rem]/peer-legend:gap-1 ${selected ? "bg-action-subtle" : ""}`}
+                  aria-label={`${other ? otherLabel : slice.label}: ${metricNumber(slice.count, 0)} peers, ${metricNumber(slice.percent, 1)}%`}
+                  aria-pressed={other ? undefined : selected}
+                  onMouseEnter={() => setHovered(slice.value)}
+                  onMouseLeave={() => setHovered(undefined)}
+                  onFocus={() => setHovered(slice.value)}
+                  onBlur={() => setHovered(undefined)}
+                  onClick={other ? undefined : () => select(slice)}
+                  className={`flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @max-[17rem]/peer-legend:flex-col @max-[17rem]/peer-legend:items-start @max-[17rem]/peer-legend:gap-1 @max-[12rem]/peer-legend:flex-row @max-[12rem]/peer-legend:items-center ${selected ? "bg-action-subtle" : ""}`}
                 >
-                  <span className="inline-flex min-w-0 flex-1 items-center gap-2 text-sm font-medium text-foreground @max-[14rem]/peer-legend:w-full @max-[14rem]/peer-legend:flex-none">
+                  <span className="inline-flex min-w-0 flex-1 items-center gap-2 text-sm font-medium text-foreground @max-[17rem]/peer-legend:w-full @max-[17rem]/peer-legend:flex-none @max-[12rem]/peer-legend:w-auto @max-[12rem]/peer-legend:flex-1">
                     <span
                       aria-hidden="true"
                       className="size-3 shrink-0 rounded-sm border border-foreground/40"
                       style={{ background: colors[index] }}
                     />
-                    <span className="truncate">
-                      {facet === "country" && slice.value
-                        ? (countryLabels[slice.value] ?? slice.label)
-                        : slice.label}
+                    <span className="inline-flex min-w-0 items-center gap-0.5">
+                      <span className="truncate">
+                        {facet === "country" && slice.value
+                          ? (countryLabels[slice.value] ?? slice.label)
+                          : slice.label}
+                      </span>
+                      {other && (
+                        <ChevronDown
+                          aria-hidden="true"
+                          className={`size-3 shrink-0 ${otherOpen ? "rotate-180" : ""}`}
+                        />
+                      )}
                     </span>
                   </span>
                   <span
@@ -185,45 +239,55 @@ export function PeerDistributionCard({
                 </button>
               );
               return (
-                <li key={slice.value ?? "other-group"} className="min-w-0">
-                  {slice.value === null ? (
-                    <Popover>
-                      <PopoverTrigger asChild>{button}</PopoverTrigger>
-                      <PopoverContent
-                        aria-label={`Other categories in ${title}`}
+                <li
+                  key={slice.value ?? "other-group"}
+                  className={
+                    slices.length === 1 ? "col-span-full min-w-0" : "min-w-0"
+                  }
+                >
+                  {other ? (
+                    <DropdownMenu
+                      modal={false}
+                      open={otherOpen}
+                      onOpenChange={setOtherOpen}
+                    >
+                      <DropdownMenuTrigger asChild>
+                        {button}
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        aria-label={otherLabel}
                         sideOffset={8}
                         collisionPadding={12}
-                        className={hintClassName}
+                        className="max-h-[min(18rem,var(--radix-dropdown-menu-content-available-height))] w-64 max-w-[calc(100vw-2rem)] overscroll-contain rounded-xl"
                       >
-                        <DistributionDetail {...slice} />
-                        <ScrollArea
-                          className="mt-3 rounded"
-                          viewportProps={{
-                            tabIndex: 0,
-                            role: "region",
-                            "aria-label": "Other categories",
-                            className:
-                              "max-h-[min(14rem,40vh)] overscroll-contain pr-3",
-                          }}
-                        >
-                          <ul className="space-y-2">
-                            {slice.groups.map((group) => (
-                              <li
-                                key={group.value}
-                                className="flex items-start justify-between gap-4"
-                              >
-                                <span className="min-w-0 break-words">
-                                  {group.label}
-                                </span>
-                                <span className="shrink-0 tabular-nums text-muted-foreground">
-                                  {metricNumber(group.ids.length, 0)}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </ScrollArea>
-                      </PopoverContent>
-                    </Popover>
+                        {[
+                          { value: null, label: otherLabel, ids: slice.ids },
+                          ...slice.groups,
+                        ].map((group) => (
+                          <DropdownMenuCheckboxItem
+                            key={group.value ?? "other-group"}
+                            textValue={group.label}
+                            onFocus={() => setHovered(group.value)}
+                            onBlur={() => setHovered(undefined)}
+                            checked={
+                              selection?.facet === facet &&
+                              selection.value === group.value
+                            }
+                            onSelect={() =>
+                              onSelect({ facet, value: group.value })
+                            }
+                            className="min-h-9 cursor-pointer justify-between rounded-lg focus:bg-action-subtle focus:text-foreground first:font-semibold"
+                          >
+                            <span className="min-w-0 [overflow-wrap:anywhere]">
+                              {group.label}
+                            </span>
+                            <span className="shrink-0 tabular-nums text-muted-foreground">
+                              {metricNumber(group.ids.length, 0)}
+                            </span>
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   ) : (
                     <Tooltip delayDuration={250}>
                       <TooltipTrigger asChild>{button}</TooltipTrigger>

@@ -247,7 +247,7 @@ function NetworkSection({ network }: { network: Network }) {
             onSelect={selectPeers}
           />
           <PeerDistributionCard
-            title="Countries Pie Chart"
+            title="Countries"
             loading={peers.isPending}
             facet="country"
             slices={data.distributions.country}
@@ -257,7 +257,7 @@ function NetworkSection({ network }: { network: Network }) {
             onSelect={selectPeers}
           />
           <PeerDistributionCard
-            title="User Agent Pie Chart"
+            title="Clients"
             loading={peers.isPending}
             facet="client"
             slices={data.distributions.client}
