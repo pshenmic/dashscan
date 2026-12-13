@@ -2,7 +2,9 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
 import {
+  ArrowDownLeft,
   ArrowLeftRight,
+  ArrowUpRight,
   Coins,
   LockKeyhole,
   LockKeyholeOpen,
@@ -85,10 +87,15 @@ function TransferRow({
   retry?: () => void;
 }) {
   const deposit = transaction.type === "ASSET_LOCK";
+  const Direction = deposit ? ArrowDownLeft : ArrowUpRight;
   const amount = assetTransferAmount(deposit ? detail : transaction);
   return (
     <li className="grid min-h-[66px] min-w-0 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-2 rounded-xl bg-card px-3 py-[18px] text-sm ring-1 ring-border">
-      <span className="text-muted-foreground">
+      <span className="inline-flex items-center gap-1 text-muted-foreground">
+        <Direction
+          aria-hidden="true"
+          className={`size-4 shrink-0 ${deposit ? "text-success" : "text-destructive"}`}
+        />
         {transaction.timestamp ? (
           <BlockAge timestamp={transaction.timestamp} />
         ) : (
@@ -120,7 +127,11 @@ function TransferRow({
             <>
               {deposit ? "+" : "−"}{" "}
               <FormattedAmount
-                value={transactionAmount(amount).replace(/ DASH$/, "")}
+                value={
+                  Number(amount) > 0 && Number(amount) < 1_000_000
+                    ? "<0.01"
+                    : metricDuffs(amount, 2)
+                }
                 unit="DASH"
               />
             </>
@@ -274,7 +285,9 @@ export function HomeAssets() {
             id={titleId}
             className="dash-heading-page mt-3 break-words sm:dash-heading-hero"
           >
-            <span className="font-extrabold text-brand">AssetLock/Unlock</span>{" "}
+            <span className="font-extrabold text-brand">
+              Asset Lock &amp; Unlock
+            </span>{" "}
             Stats
           </h2>
           <p className="dash-body mt-3 text-muted-foreground">
