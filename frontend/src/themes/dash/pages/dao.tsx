@@ -159,9 +159,9 @@ export default function BudgetPage() {
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-8">
       <div className="dash-list-overview relative flex flex-col justify-between">
-        <div className="flex min-w-0 flex-1 flex-col items-start">
+        <div className="flex min-w-0 flex-1 flex-col items-start px-4 sm:px-6">
           <PageHeading
-            className="dash-list-inset flex flex-wrap items-baseline gap-x-[0.25em]"
+            className="dash-heading-scrim flex flex-wrap items-baseline gap-x-[0.25em]"
             label="Budget"
           >
             <span className="tabular-nums">
@@ -191,7 +191,7 @@ export default function BudgetPage() {
             </span>
           </PageHeading>
           <div
-            className="flex w-full flex-1 items-center px-1 sm:px-4 xl:grid xl:gap-x-4 xl:px-6"
+            className="flex w-full flex-1 items-center xl:grid xl:gap-x-4"
             style={{
               gridTemplateColumns: `repeat(${history.data ? pastBlocks.length + 2 : 7}, minmax(0, 1fr))`,
             }}
@@ -294,9 +294,9 @@ export default function BudgetPage() {
             </div>
           </div>
         </div>
-        <header className="grid items-center gap-4 sm:px-3 [--payout-step:clamp(0.4rem,0.8vw,0.75rem)] xl:px-5">
+        <header className="grid items-center [--payout-step:clamp(0.4rem,0.8vw,0.75rem)]">
           <ol
-            className="relative grid min-w-0 grid-flow-col auto-cols-[minmax(10rem,1fr)] items-start gap-4 overflow-x-auto scrollbar-hidden px-1 py-2 xl:auto-cols-fr"
+            className="relative -my-3 grid min-w-0 grid-flow-col auto-cols-[minmax(10rem,1fr)] items-start gap-4 overflow-x-auto scrollbar-hidden px-4 py-5 sm:px-6 xl:auto-cols-fr xl:overflow-visible"
             aria-label="Budget cycle"
           >
             {[
@@ -355,9 +355,9 @@ export default function BudgetPage() {
                 >
                   <div
                     aria-busy={heightPending || amountPending}
-                    className="flex flex-col justify-between gap-2 rounded-xl bg-card p-3 tabular-nums text-foreground shadow-card"
+                    className="flex flex-col justify-between gap-2 rounded-xl bg-card px-2 py-3 tabular-nums text-foreground shadow-[0_2px_10px_rgb(12_28_51/8%)] min-[1360px]:px-3"
                   >
-                    <span className="flex min-h-9 flex-wrap content-start items-center gap-x-2 gap-y-1 text-xs font-medium">
+                    <span className="grid min-h-9 grid-cols-[auto_1fr] auto-rows-fr items-center gap-x-2 gap-y-1 text-xs font-medium">
                       <span
                         aria-hidden="true"
                         className="h-[11px] w-[10px] bg-current [mask:url('/icons/home/timeline-block.svg')_center/contain_no-repeat]"
@@ -375,58 +375,54 @@ export default function BudgetPage() {
                       ) : (
                         label
                       )}
-                      {!upcoming && height != null ? (
-                        <Link
-                          to="/blocks/$hashOrHeight"
-                          params={{ hashOrHeight: String(height) }}
-                          aria-label={`View block #${formatNumber(height)}`}
-                          className="ms-auto rounded-sm text-accent underline-offset-4 hover:underline active:bg-action-subtle focus-visible:underline focus-visible:outline-2 focus-visible:outline-current"
-                        >
-                          #{formatNumber(height)}
-                        </Link>
-                      ) : upcoming && height != null ? (
-                        <NextPayoutHeight
-                          height={height}
-                          timestamp={nextTime}
-                        />
-                      ) : heightPending ? (
-                        <SkeletonBar className="ms-auto h-3 w-16" />
-                      ) : (
-                        <span className="ms-auto text-muted-foreground">—</span>
-                      )}
-                    </span>
-                    {amountPending ? (
-                      <div
-                        className={
-                          upcoming
-                            ? "flex min-h-8 items-start"
-                            : "flex h-5 items-center"
-                        }
-                      >
-                        <SkeletonBar className="h-3 w-20" />
-                      </div>
-                    ) : !upcoming ? (
-                      <p className="flex items-baseline justify-between gap-2 text-xs">
-                        <strong className="text-sm font-semibold">
-                          {funds(
-                            treasury == null ? null : treasury / DUFFS_PER_DASH,
-                            8,
-                          )}
-                        </strong>
-                      </p>
-                    ) : (
-                      <p className="flex min-h-8 items-baseline justify-between gap-2 text-xs text-muted-foreground">
-                        <strong className="text-sm font-semibold text-foreground">
-                          <span className="sr-only">Projected payout: </span>
-                          {funds(data?.enoughVotesAndFundsTotal)}
-                        </strong>
-                        {projectedCount != null && (
-                          <span>
+                      <span className="col-span-2 flex items-center justify-between gap-1">
+                        {upcoming && projectedCount != null && (
+                          <span className="whitespace-nowrap text-[11px] font-normal text-muted-foreground">
                             {formatNumber(projectedCount)}{" "}
                             {projectedCount === 1 ? "proposal" : "proposals"}
                           </span>
                         )}
-                      </p>
+                        {!upcoming && height != null ? (
+                          <Link
+                            to="/blocks/$hashOrHeight"
+                            params={{ hashOrHeight: String(height) }}
+                            aria-label={`View block #${formatNumber(height)}`}
+                            className="ms-auto rounded-sm text-accent underline-offset-4 hover:underline active:bg-action-subtle focus-visible:underline focus-visible:outline-2 focus-visible:outline-current"
+                          >
+                            #{formatNumber(height)}
+                          </Link>
+                        ) : upcoming && height != null ? (
+                          <NextPayoutHeight
+                            height={height}
+                            timestamp={nextTime}
+                          />
+                        ) : heightPending ? (
+                          <SkeletonBar className="ms-auto h-3 w-16" />
+                        ) : (
+                          <span className="ms-auto text-muted-foreground">
+                            —
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    {amountPending ? (
+                      <div className="flex h-5 items-center">
+                        <SkeletonBar className="h-3 w-20" />
+                      </div>
+                    ) : (
+                      <strong className="text-sm font-semibold">
+                        {upcoming && (
+                          <span className="sr-only">Projected payout: </span>
+                        )}
+                        {upcoming
+                          ? funds(data?.enoughVotesAndFundsTotal)
+                          : funds(
+                              treasury == null
+                                ? null
+                                : treasury / DUFFS_PER_DASH,
+                              8,
+                            )}
+                      </strong>
                     )}
                   </div>
                   <div
