@@ -84,6 +84,15 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+@keyframes table-refresh-progress {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 @keyframes shimmer {
   0% {
     background-position: 200% 0;
