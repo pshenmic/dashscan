@@ -65,18 +65,14 @@ const payloadTitles: Record<number, string> = {
 
 function PayloadCard({
   title,
-  hideTitle = false,
   children,
 }: {
   title: string;
-  hideTitle?: boolean;
   children: ReactNode;
 }) {
   return (
     <Card className="min-w-0 gap-2 rounded-3xl p-4 sm:p-6">
-      <h2 className={hideTitle ? "sr-only" : "text-xl font-extrabold"}>
-        {title}
-      </h2>
+      <h2 className="text-xl font-extrabold">{title}</h2>
       {children}
     </Card>
   );
@@ -507,11 +503,15 @@ function CoinbasePayload({
       ? p.height - diff - 1
       : null;
   return (
-    <PayloadCard title={payloadTitles[5]} hideTitle>
+    <PayloadCard title="Extra payload">
+      <PayloadRow label="Version">Coinbase v{p.version}</PayloadRow>
       {p.creditPoolBalance != null && (
         <dl className="flex items-baseline justify-between gap-3 text-sm">
-          <dt className="font-semibold">
-            <InfoPopover label="Pool: Platform credit pool" trigger="Pool">
+          <dt className="text-muted-foreground">
+            <InfoPopover
+              label="Platform credit pool"
+              trigger="Platform credit pool"
+            >
               Total DASH in the Platform credit pool at this block, not a
               payment from this transaction.
             </InfoPopover>
