@@ -123,11 +123,11 @@ export function BlocksOverview({ network }: { network: Network }) {
       aria-labelledby={titleId}
       className="dash-list-overview dash-stats-overview grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
-      <div className="flex min-w-0 flex-col gap-3 xl:gap-2">
+      <div className="flex min-w-0 flex-col gap-3 pl-1 sm:pl-3 xl:gap-2">
         <PageHeading
           id={titleId}
           label="Blocks"
-          className="dash-list-inset dash-heading-scrim"
+          className="dash-heading-scrim ml-3"
         >
           Stats{" "}
           <span className="inline-block whitespace-nowrap text-base font-medium text-muted-foreground">
@@ -261,7 +261,7 @@ export function BlocksOverview({ network }: { network: Network }) {
           ))}
         </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-3 xl:gap-2">
+      <div className="flex min-w-0 flex-col gap-3 sm:px-2 lg:pl-0 xl:gap-2">
         <div className="dash-heading-scrim ml-4 flex flex-wrap items-baseline gap-2 text-base font-medium text-muted-foreground">
           <InfoPopover label="Latest Superblock" trigger="Latest Superblock">
             A Dash block that pays funded proposals.

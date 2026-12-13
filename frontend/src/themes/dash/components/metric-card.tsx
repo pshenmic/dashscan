@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { cn } from "@/lib/utils";
-import { CardDecoration } from "./card-decoration";
 import { InfoPopover } from "./info-popover";
 
 export function MetricCard({
@@ -28,7 +27,6 @@ export function MetricCard({
         compact && "min-h-28 justify-between gap-1 p-3 sm:p-3",
       )}
     >
-      <CardDecoration icon={Icon} />
       <div
         className={cn("flex min-w-0 items-center gap-3", compact && "gap-2")}
       >

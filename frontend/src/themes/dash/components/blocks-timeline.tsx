@@ -177,7 +177,9 @@ export function BlocksTimeline({
       )}
       <div className="flex min-h-[110px] flex-col justify-center">
         {loading && !blocks.length ? (
-          <output className="flex gap-6 overflow-hidden px-4 pb-9">
+          <output
+            className={`flex overflow-hidden px-4 pb-9 ${compact ? "gap-4" : "gap-6"}`}
+          >
             <span className="sr-only">Loading blocks…</span>
             {["first", "second", "latest", ...forecastLabels].map((slot) => (
               <SkeletonBar
@@ -202,7 +204,7 @@ export function BlocksTimeline({
         ) : (
           <ol
             aria-label="Recent blocks and upcoming heights"
-            className="-my-6 flex gap-6 overflow-x-auto scrollbar-hidden scroll-px-4 px-4 py-6 [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%_-_12px),transparent)] forced-colors:[mask-image:none]"
+            className={`-my-6 flex overflow-x-auto scrollbar-hidden scroll-px-4 px-4 py-6 [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%_-_12px),transparent)] forced-colors:[mask-image:none] ${compact ? "gap-4" : "gap-6"}`}
           >
             {compact ? upcomingCards : recentCards}
             {compact ? recentCards : upcomingCards}
