@@ -1,5 +1,7 @@
 import RpcClient from '@dashevo/dashd-rpc/promise';
 import ServiceNotAvailableError from './errors/ServiceNotAvailableError';
+import GovernanceVoteError from './errors/GovernanceVoteError';
+import TransactionBroadcastError from './errors/TransactionBroadcastError';
 
 export interface UtxoInfoRPC {
   height: number;
@@ -201,6 +203,17 @@ export class DashCoreRPC {
     return this.callMethod('getRawTransaction', [hash, json]);
   }
 
+  async sendRawTransaction(hex: string): Promise<string> {
+    return this.callMethod('sendRawTransaction', [hex], (e) => {
+      // Transport errors are Error instances; JSON-RPC rejections are plain objects.
+      if (e instanceof Error) {
+        return;
+      }
+
+      throw new TransactionBroadcastError(e.message);
+    });
+  }
+
   async getMasternodes(): Promise<any> {
     return this.callMethod('masternode', ['list', 'json', 'ENABLED']);
   }
@@ -215,6 +228,70 @@ export class DashCoreRPC {
 
   async getGovernanceObjectVotes(hash: string): Promise<Record<string, string>> {
     return this.callMethod('gobject', ['getcurrentvotes', hash], () => ({}));
+  }
+
+  private async rawRpc(method: string, params: unknown[]): Promise<any> {
+    const auth = Buffer.from(`${process.env.CORE_RPC_USER}:${process.env.CORE_RPC_PASSWORD}`).toString('base64');
+
+    let response: Response;
+
+    try {
+      response = await fetch(`http://${process.env.CORE_RPC_HOST}:${process.env.CORE_RPC_PORT}/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Basic ${auth}`,
+        },
+        body: JSON.stringify({method, params, id: 'dashscan'}),
+        signal: AbortSignal.timeout(Number(process.env.CORE_RPC_TIMEOUT) || 300000),
+      });
+    } catch (e) {
+      console.error(`Dash Core RPC request error (${method})`, e);
+      throw new ServiceNotAvailableError(0);
+    }
+
+    const body: { result?: any; error?: { message: string } } | null =
+      await response.json().catch(() => null);
+
+    // Core answers JSON-RPC errors with HTTP 500, so parse the body first.
+    if (body?.error != null) {
+      throw new Error(body.error.message);
+    }
+
+    if (!response.ok || body == null) {
+      console.error(`Dash Core RPC request error (${method}): HTTP ${response.status}`);
+      throw new ServiceNotAvailableError(response.status);
+    }
+
+    return body.result;
+  }
+
+  // voteraw is missing from dashd-rpc, so call it directly; Core verifies the signature.
+  async voteraw(
+    collateralTxId: string,
+    collateralIndex: number,
+    governanceHash: string,
+    outcome: 'yes' | 'no' | 'abstain',
+    time: number,
+    signatureBase64: string,
+  ): Promise<string> {
+    try {
+      return await this.rawRpc('voteraw', [
+        collateralTxId,
+        collateralIndex,
+        governanceHash,
+        'funding',
+        outcome,
+        time,
+        signatureBase64,
+      ]);
+    } catch (e) {
+      if (e instanceof ServiceNotAvailableError) {
+        throw e;
+      }
+
+      throw new GovernanceVoteError(e.message);
+    }
   }
 
   async getProTxList(): Promise<ProTxEntry[]> {

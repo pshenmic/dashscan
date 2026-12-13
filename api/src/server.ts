@@ -6,6 +6,7 @@ import Redis from 'ioredis';
 import { getKnex, getRedis } from './utils';
 import cors from '@fastify/cors';
 import compress from '@fastify/compress';
+import sse from '@fastify/sse';
 import zlib from 'zlib';
 import schemas from './schemas';
 import Routes from './routes';
@@ -13,6 +14,8 @@ import ServiceNotAvailableError from './errors/ServiceNotAvailableError';
 import InvalidXpubError from './errors/InvalidXpubError';
 import InvalidCursorError from './errors/InvalidCursorError';
 import MarketDataUnavailableError from './errors/MarketDataUnavailableError';
+import GovernanceVoteError from './errors/GovernanceVoteError';
+import TransactionBroadcastError from './errors/TransactionBroadcastError';
 import BlocksController from './controllers/BlocksController';
 import TransactionsController from './controllers/TransactionsController';
 import AddressesController from './controllers/AddressesController';
@@ -22,6 +25,7 @@ import GovernanceController from "./controllers/GovernanceController";
 import PeersController from "./controllers/PeersController";
 import MarketService from './services/MarketService';
 import GeoIPService from './services/GeoIPService';
+import InstantLockService from './services/InstantLockService';
 import SearchController from './controllers/SearchController';
 import MainController from './controllers/MainController';
 import XpubController from './controllers/XpubController';
@@ -39,7 +43,12 @@ function errorHandler(err: FastifyError, req: FastifyRequest, reply: FastifyRepl
     return;
   }
 
-  if (err instanceof InvalidXpubError || err instanceof InvalidCursorError) {
+  if (
+    err instanceof InvalidXpubError ||
+    err instanceof InvalidCursorError ||
+    err instanceof GovernanceVoteError ||
+    err instanceof TransactionBroadcastError
+  ) {
     reply.status(400).send({ error: err.message });
     return;
   }
@@ -58,9 +67,10 @@ function errorHandler(err: FastifyError, req: FastifyRequest, reply: FastifyRepl
 let knex: Knex;
 let redis: Redis;
 let fastify: FastifyInstance;
+let instantLockService: InstantLockService;
 
 export const start = async (): Promise<FastifyInstance> => {
-  fastify = Fastify();
+  fastify = Fastify({forceCloseConnections: true});
 
   await fastify.register(cors, {
     // put your options here
@@ -69,6 +79,10 @@ export const start = async (): Promise<FastifyInstance> => {
   await fastify.register(compress, {
     encodings: ['br', 'gzip', 'deflate'],
     brotliOptions: { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } },
+  });
+
+  await fastify.register(sse, {
+    heartbeatInterval: 15000,
   });
 
   await fastify.register(metricsPlugin, {
@@ -83,6 +97,9 @@ export const start = async (): Promise<FastifyInstance> => {
 
   redis = getRedis();
 
+  instantLockService = new InstantLockService(redis);
+  await instantLockService.start();
+
   const dashcoreRPC = new DashCoreRPC();
 
   const cache = new Cache(redis)
@@ -96,7 +113,7 @@ export const start = async (): Promise<FastifyInstance> => {
 
   const mainController = new MainController(dashcoreRPC, cache, knex);
   const blocksController = new BlocksController(knex, dashcoreRPC);
-  const transactionsController = new TransactionsController(knex);
+  const transactionsController = new TransactionsController(knex, dashcoreRPC, instantLockService);
   const addressesController = new AddressesController(knex, dashcoreRPC, cache);
   const masternodesController = new MasternodesController(knex, geoIPService);
   const marketController = new MarketController(marketService);
@@ -130,6 +147,7 @@ export const stop = async (): Promise<void> => {
   console.log('Server stopped');
 
   await fastify.close();
+  await instantLockService?.stop();
   await knex.destroy();
   redis.disconnect();
 };

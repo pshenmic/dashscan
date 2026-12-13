@@ -10,13 +10,16 @@ import GeoIPService from "../services/GeoIPService";
 import {Cache} from "../cache";
 import {calculateInterval} from "../utils";
 import Intervals from "../enums/Intervals";
+import {GovernanceVoteBody} from "./types";
 
 export default class GovernanceController {
   governanceDAO: GovernanceDAO
   masternodesDAO: MasternodesDAO
   blocksDAO: BlocksDAO
+  dashCoreRPC: DashCoreRPC
 
   constructor(knex: Knex, redis: Redis, dashCoreRPC: DashCoreRPC, geoIPService: GeoIPService, cache: Cache) {
+    this.dashCoreRPC = dashCoreRPC
     this.masternodesDAO = new MasternodesDAO(knex, geoIPService)
     this.governanceDAO = new GovernanceDAO(knex, redis, dashCoreRPC, this.masternodesDAO, cache)
     this.blocksDAO = new BlocksDAO(knex)
@@ -28,6 +31,25 @@ export default class GovernanceController {
     const votes = await this.governanceDAO.getMasternodeVotes(proTxHash)
 
     return response.send(votes)
+  }
+
+  castVote = async (
+    request: FastifyRequest<{ Params: { hash: string }, Body: GovernanceVoteBody }>,
+    response: FastifyReply,
+  ): Promise<void> => {
+    const {hash} = request.params
+    const {collateralTxId, collateralIndex, outcome, time, signature} = request.body
+
+    const result = await this.dashCoreRPC.voteraw(
+      collateralTxId,
+      collateralIndex,
+      hash,
+      outcome,
+      time,
+      signature,
+    )
+
+    return response.send({result})
   }
 
   getProposalVoteSeries = async (

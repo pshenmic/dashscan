@@ -5,12 +5,18 @@ import {PaginatedQuery} from "./types";
 import {calculateInterval, iso8601duration} from "../utils";
 import Intervals from "../enums/Intervals";
 import {TransactionType} from "../enums/TransactionType";
+import {DashCoreRPC} from "../dashcoreRPC";
+import InstantLockService from "../services/InstantLockService";
 
 export default class TransactionsController {
   private transactionsDAO: TransactionsDAO;
+  private dashCoreRPC: DashCoreRPC;
+  private instantLockService: InstantLockService;
 
-  constructor(knex: Knex) {
+  constructor(knex: Knex, dashCoreRPC: DashCoreRPC, instantLockService: InstantLockService) {
     this.transactionsDAO = new TransactionsDAO(knex);
+    this.dashCoreRPC = dashCoreRPC;
+    this.instantLockService = instantLockService;
   }
 
   getTransactions = async (request: FastifyRequest<{ Querystring: PaginatedQuery }>, response: FastifyReply): Promise<void> => {
@@ -36,6 +42,37 @@ export default class TransactionsController {
     }
 
     return response.send(transaction);
+  };
+
+  broadcastTransaction = async (request: FastifyRequest<{ Body: { hex: string } }>, response: FastifyReply): Promise<void> => {
+    const txid = await this.dashCoreRPC.sendRawTransaction(request.body.hex);
+
+    return response.send({txid});
+  };
+
+  streamInstantLock = async (request: FastifyRequest<{ Params: { hash: string } }>, response: FastifyReply): Promise<void> => {
+    const { hash } = request.params;
+
+    response.sse.keepAlive();
+    response.sse.sendHeaders();
+
+    const send = async (instantLock: string): Promise<void> => {
+      try {
+        await response.sse.send({event: 'islock', data: {txid: hash, instantLock}});
+      } catch {
+        // The client may have disconnected before the write.
+      } finally {
+        response.sse.close();
+      }
+    };
+
+    const unsubscribe = this.instantLockService.subscribe(hash, (instantLock) => {
+      void send(instantLock);
+    });
+
+    response.sse.onClose(() => {
+      unsubscribe();
+    });
   };
 
   getTransactionsByBlockHeight = async (request: FastifyRequest<{ Querystring: PaginatedQuery; Params: { height?: number } }>, response: FastifyReply): Promise<void> => {

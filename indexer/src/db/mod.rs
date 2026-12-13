@@ -42,6 +42,7 @@ pub(crate) fn build_placeholders(n_rows: usize, n_cols: usize) -> String {
     s
 }
 
+#[derive(Clone)]
 pub struct Database {
     pool: Pool,
 }
@@ -54,5 +55,14 @@ impl Database {
     /// Acquire a pool connection so the caller can open a transaction.
     pub async fn begin(&self) -> Result<Client, PoolError> {
         self.pool.get().await
+    }
+
+    pub async fn analyze(&self) -> Result<(), PoolError> {
+        let client = self.pool.get().await?;
+        client
+            .batch_execute("ANALYZE blocks, transactions, addresses, address_balances")
+            .await?;
+
+        Ok(())
     }
 }
