@@ -3,43 +3,42 @@ export const TRANSACTION_TYPES = [
     id: 0,
     name: "CLASSIC",
     label: "Normal",
-    description: "Standard transaction without a special transaction payload.",
+    description: "Standard transaction without a special payload.",
     family: "neutral",
   },
   {
     id: 1,
     name: "PROVIDER_REGISTRATION",
     label: "ProRegTx",
-    description: "Registers a masternode provider.",
+    description: "Registers a masternode.",
     family: "provider",
   },
   {
     id: 2,
     name: "PROVIDER_UPDATE_SERVICE",
     label: "ProUpServTx",
-    description: "Updates a masternode provider's service information.",
+    description: "Updates masternode service details.",
     family: "provider",
   },
   {
     id: 3,
     name: "PROVIDER_UPDATE_REGISTRAR",
     label: "ProUpRegTx",
-    description: "Updates a masternode provider's registrar information.",
+    description: "Updates masternode keys or payout details.",
     family: "provider",
   },
   {
     id: 4,
     name: "PROVIDER_UPDATE_REVOCATION",
     label: "ProUpRevTx",
-    description: "Revokes a masternode provider's service.",
+    description: "Revokes a masternode operator key.",
     family: "provider",
   },
   {
     id: 5,
     name: "COINBASE",
     label: "Coinbase",
-    description:
-      "Special coinbase transaction containing block reward and chain commitments.",
+    description: "Distributes the block reward.",
     family: "reward",
   },
   {
@@ -74,21 +73,21 @@ export const TRANSACTION_TYPES = [
     id: 10,
     name: "PROVIDER_DISSOLVE",
     label: "ProDisTx",
-    description: "Provider dissolve transaction.",
+    description: "Dissolves a shared masternode.",
     family: "provider",
   },
   {
     id: 11,
     name: "PROVIDER_UPDATE_SHARE",
     label: "ProUpShareTx",
-    description: "Provider share update transaction.",
+    description: "Updates a masternode share.",
     family: "provider",
   },
   {
     id: 12,
     name: "PROVIDER_UPDATE_SHARED_REGISTRAR",
     label: "ProUpSharedRegTx",
-    description: "Provider shared registrar update transaction.",
+    description: "Updates shared masternode registration.",
     family: "provider",
   },
 ] as const;
@@ -97,6 +96,22 @@ export const TRANSACTION_TYPE_VALUES = TRANSACTION_TYPES.map(
   (type) => type.name,
 );
 export type TransactionTypeFilter = (typeof TRANSACTION_TYPES)[number]["name"];
+export type TypeSelection = TransactionTypeFilter | TransactionTypeFilter[];
+
+export function selectedTypes(value?: TypeSelection) {
+  return Array.isArray(value) ? value : value ? [value] : [];
+}
+
+export function toggleType(
+  value: TypeSelection | undefined,
+  type: TransactionTypeFilter,
+) {
+  const current = selectedTypes(value);
+  const next = TRANSACTION_TYPE_VALUES.filter(
+    (name) => current.includes(name) !== (name === type),
+  );
+  return next.length > 1 ? next : next[0];
+}
 type TransactionType = string | number | null | undefined;
 
 const FAMILY_STYLES = {
