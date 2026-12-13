@@ -6,6 +6,7 @@ import Redis from 'ioredis';
 import { getKnex, getRedis } from './utils';
 import cors from '@fastify/cors';
 import compress from '@fastify/compress';
+import sse from '@fastify/sse';
 import zlib from 'zlib';
 import schemas from './schemas';
 import Routes from './routes';
@@ -78,6 +79,10 @@ export const start = async (): Promise<FastifyInstance> => {
   await fastify.register(compress, {
     encodings: ['br', 'gzip', 'deflate'],
     brotliOptions: { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } },
+  });
+
+  await fastify.register(sse, {
+    heartbeatInterval: 15000,
   });
 
   await fastify.register(metricsPlugin, {

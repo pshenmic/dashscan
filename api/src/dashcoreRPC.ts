@@ -294,11 +294,6 @@ export class DashCoreRPC {
     }
   }
 
-  // getislocks is also missing from dashd-rpc; it returns {txid, hex} entries.
-  async getIsLocks(txids: string[]): Promise<{ txid: string; hex: string }[]> {
-    return this.rawRpc('getislocks', [txids]);
-  }
-
   async getProTxList(): Promise<ProTxEntry[]> {
     // No empty-array fallback: a transient failure must throw rather than
     // resolve to [], otherwise callers cache an empty protx→outpoint map.

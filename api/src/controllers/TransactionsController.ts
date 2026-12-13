@@ -52,73 +52,27 @@ export default class TransactionsController {
 
   streamInstantLock = async (request: FastifyRequest<{ Params: { hash: string } }>, response: FastifyReply): Promise<void> => {
     const { hash } = request.params;
-    const raw = response.raw;
 
-    response.hijack();
-    raw.writeHead(200, {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache, no-transform',
-      Connection: 'keep-alive',
-      'X-Accel-Buffering': 'no',
+    response.sse.keepAlive();
+    response.sse.sendHeaders();
+
+    const send = async (instantLock: string): Promise<void> => {
+      try {
+        await response.sse.send({event: 'islock', data: {txid: hash, instantLock}});
+      } catch {
+        // The client may have disconnected before the write.
+      } finally {
+        response.sse.close();
+      }
+    };
+
+    const unsubscribe = this.instantLockService.subscribe(hash, (instantLock) => {
+      void send(instantLock);
     });
-    raw.write('retry: 3000\n\n');
 
-    let closed = false;
-    let unsubscribe: () => void;
-    let heartbeat: NodeJS.Timeout;
-    let timeout: NodeJS.Timeout;
-
-    const close = (): void => {
-      if (closed) {
-        return;
-      }
-
-      closed = true;
-      clearInterval(heartbeat);
-      clearTimeout(timeout);
+    response.sse.onClose(() => {
       unsubscribe();
-      raw.end();
-    };
-
-    const send = (instantLock: string): void => {
-      if (closed) {
-        return;
-      }
-
-      raw.write(`event: islock\ndata: ${JSON.stringify({txid: hash, instantLock})}\n\n`);
-      close();
-    };
-
-    // Subscribe before the RPC check so a lock arriving in between is not lost.
-    unsubscribe = this.instantLockService.subscribe(hash, send);
-
-    heartbeat = setInterval(() => {
-      if (!closed) {
-        raw.write(': ping\n\n');
-      }
-    }, 15000);
-
-    timeout = setTimeout(() => {
-      if (closed) {
-        return;
-      }
-
-      raw.write('event: timeout\ndata: {}\n\n');
-      close();
-    }, 60000);
-
-    request.raw.on('close', close);
-
-    try {
-      const locks = await this.dashCoreRPC.getIsLocks([hash]);
-      const instantLock = locks.find(lock => lock.txid === hash)?.hex;
-
-      if (instantLock != null) {
-        send(instantLock);
-      }
-    } catch (e) {
-      request.log.warn({err: e}, 'instant lock RPC check failed');
-    }
+    });
   };
 
   getTransactionsByBlockHeight = async (request: FastifyRequest<{ Querystring: PaginatedQuery; Params: { height?: number } }>, response: FastifyReply): Promise<void> => {

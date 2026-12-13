@@ -739,11 +739,13 @@ data: {"txid":"...","instantLock":"..."}
 `instantLock` is the raw ISLOCK hex. The stream closes after sending it.
 
 - `event: timeout` with `data: {}` means no lock arrived within 60 seconds; the client may reconnect.
-- A `: ping` comment is sent every 15 seconds to keep the connection alive through proxies.
+- A `: heartbeat` comment is sent every 15 seconds to keep the connection alive through proxies.
 
-On connect the API subscribes to the live feed, then checks Core `getislocks`; a lock that arrived before the connection is sent immediately. The API does not create or sign the asset lock — the caller must already have the transaction and output index to build the Platform proof.
+On connect the API subscribes to the live feed
 
 **Response `400`** — invalid transaction hash.
+
+**Response `406`** — the client explicitly refuses `text/event-stream`.
 
 ---
 

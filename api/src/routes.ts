@@ -1,4 +1,5 @@
 import { FastifyInstance } from 'fastify';
+import { SSERouteOptions } from '@fastify/sse';
 import BlocksController from './controllers/BlocksController';
 import TransactionsController from './controllers/TransactionsController';
 import AddressesController from './controllers/AddressesController';
@@ -24,9 +25,17 @@ interface RoutesOptions {
   xpubController: XpubController;
 }
 
+interface RouteDefinition {
+  path: string;
+  method: string;
+  handler: any;
+  schema?: any;
+  sse?: SSERouteOptions;
+}
+
 export default function Routes({ fastify, mainController, blocksController, transactionsController, addressesController, masternodesController, marketController, searchController, governanceController, peersController, xpubController }: RoutesOptions): void {
 
-  const routes = [
+  const routes: RouteDefinition[] = [
     {
       path: '/status',
       method: 'GET',
@@ -159,6 +168,7 @@ export default function Routes({ fastify, mainController, blocksController, tran
       path: '/events/isdLock/:hash',
       method: 'get',
       handler: transactionsController.streamInstantLock,
+      sse: 'only',
       schema: {
         params: {
           type: 'object',
@@ -607,7 +617,7 @@ export default function Routes({ fastify, mainController, blocksController, tran
   routes.forEach((route) =>
     (fastify as any)[route.method.toLowerCase()](
       route.path,
-      { schema: route.schema ?? null },
+      { schema: route.schema ?? null, sse: route.sse },
       route.handler,
     ),
   );
