@@ -187,7 +187,7 @@ export function BlocksOverview({ network }: { network: Network }) {
           </MetricCard>
           {(
             [
-              ["Block Subsidy", "subsidy", Coins],
+              ["Block Reward", "subsidy", Coins],
               ["Block Fees", "fees", ReceiptText],
             ] as const
           ).map(([label, field, icon]) => (
@@ -198,8 +198,8 @@ export function BlocksOverview({ network }: { network: Network }) {
               icon={icon}
               description={
                 field === "subsidy"
-                  ? `Subsidy for block #${metricNumber(rewardHeight, 0)}, excluding transaction fees and treasury payouts.`
-                  : `Transaction fees for block #${metricNumber(rewardHeight, 0)}, excluding subsidy.`
+                  ? `Block #${metricNumber(rewardHeight, 0)} reward, excluding transaction fees and treasury payouts.`
+                  : `Transaction fees for block #${metricNumber(rewardHeight, 0)}, excluding the block reward.`
               }
               detail={
                 field === "subsidy" ? (

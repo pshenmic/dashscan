@@ -11,7 +11,7 @@ import { blockRewardQueryOptions } from "@/lib/api/blocks";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { homeBlocksQueryOptions, homeChainQueryOptions } from "@/lib/home";
 import { appStore } from "@/lib/store";
-import { TableHeading } from "@/themes/dash/components/table-heading";
+import { BlockTip, TableHeading } from "@/themes/dash/components/table-heading";
 import { useNewBlocks } from "@/themes/dash/hooks/use-new-blocks";
 import {
   metricBytes,
@@ -165,16 +165,16 @@ export function HomeBlocks() {
             )}
             <span className="text-muted-foreground">
               <span className="inline-flex flex-wrap items-center gap-2 rounded-full bg-card px-2 py-1 shadow-[0_0_24px_rgb(12_28_51/8%)]">
-                Block Subsidy:
+                Block Reward:
                 {superblockHeight == null ? (
                   <span>—</span>
                 ) : reward.isPending ? (
-                  <output aria-label="Loading block subsidy">…</output>
+                  <output aria-label="Loading block reward">…</output>
                 ) : reward.isError ? (
                   <button
                     type="button"
                     className="text-destructive underline"
-                    aria-label="Retry block subsidy"
+                    aria-label="Retry block reward"
                     onClick={() => void reward.refetch()}
                   >
                     Retry
@@ -190,7 +190,7 @@ export function HomeBlocks() {
                       </button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      Subsidy for block #{metricNumber(superblockHeight, 0)},
+                      Block #{metricNumber(superblockHeight, 0)} reward,
                       excluding transaction fees and treasury payouts.
                     </TooltipContent>
                   </Tooltip>
@@ -198,7 +198,7 @@ export function HomeBlocks() {
                   <MissingApiData
                     label="Unavailable"
                     inline
-                    description="The selected network has not returned a subsidy for this superblock."
+                    description="Block reward unavailable for this superblock."
                   />
                 )}
               </span>
@@ -295,12 +295,12 @@ export function HomeBlocks() {
         <div className="min-w-0 rounded-3xl dash-home-panel p-4 sm:p-6">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <TableHeading
-                as="h3"
-                label="Block List"
-                count={indexedBlocks}
-                countTitle="Estimated total indexed blocks"
-              />
+              <TableHeading as="h3" label="Block List">
+                <BlockTip
+                  height={latest?.height ?? chain.data?.latestHeight}
+                  estimate={indexedBlocks}
+                />
+              </TableHeading>
             </div>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground">
               {averageTransactions != null && (

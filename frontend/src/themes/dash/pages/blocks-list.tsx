@@ -13,7 +13,7 @@ import {
   blocksInfiniteQueryOptions,
   blocksQueryOptions,
 } from "@/lib/api/blocks";
-import { homeBlocksQueryOptions } from "@/lib/home";
+import { homeBlocksQueryOptions, homeChainQueryOptions } from "@/lib/home";
 import type { PageSize } from "@/lib/pagination";
 import { appStore } from "@/lib/store";
 import {
@@ -24,7 +24,7 @@ import { BlocksOverview } from "@/themes/dash/components/blocks-overview";
 import { BlocksTable } from "@/themes/dash/components/blocks-table";
 import { LoadMore } from "@/themes/dash/components/load-more";
 import { Pagination } from "@/themes/dash/components/pagination";
-import { TableHeading } from "@/themes/dash/components/table-heading";
+import { BlockTip, TableHeading } from "@/themes/dash/components/table-heading";
 import {
   newRowHashes,
   refreshListHead,
@@ -50,6 +50,10 @@ export default function BlocksListPage({
   hash?: string;
 }) {
   const network = useStore(appStore, (state) => state.network);
+  const chain = useQuery({
+    ...homeChainQueryOptions(network),
+    refetchInterval: false,
+  });
   const hydrated = useHydrated();
   const queryClient = useQueryClient();
   const navigate = useNavigate({ from: "/blocks/" });
@@ -169,19 +173,30 @@ export default function BlocksListPage({
                   ? filteredQuery.isSuccess
                     ? blocks.length
                     : undefined
-                  : superblock === false
+                  : !superblock
                     ? undefined
                     : (isInfinite
                         ? infiniteQuery.data?.pages[0]
                         : pagedQuery.data
                       )?.pagination.total
             }
-            countTitle={
-              lookup === undefined && superblock == null
-                ? "Estimated total indexed blocks"
-                : undefined
-            }
           >
+            {lookup === undefined && superblock == null && (
+              <BlockTip
+                height={
+                  order === "desc" &&
+                  (isInfinite || page === 1) &&
+                  !query.isPlaceholderData &&
+                  blocks[0]
+                    ? blocks[0].height
+                    : chain.data?.latestHeight
+                }
+                estimate={
+                  (isInfinite ? infiniteQuery.data?.pages[0] : pagedQuery.data)
+                    ?.pagination.total
+                }
+              />
+            )}
             <LoaderCircle
               aria-hidden="true"
               className={`size-3.5 motion-safe:animate-spin ${isFetching ? "" : "invisible"}`}

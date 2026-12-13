@@ -3,6 +3,29 @@ import { Hint } from "@/components/ui/tooltip";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+export function BlockTip({
+  height,
+  estimate,
+}: {
+  height?: number | null;
+  estimate?: number;
+}) {
+  if (height == null) return null;
+  return (
+    <Hint
+      content={
+        estimate == null
+          ? "Latest block height"
+          : `Latest block height. Estimated indexed rows: ${formatNumber(estimate)}.`
+      }
+    >
+      <span className="text-muted-foreground tabular-nums">
+        #{formatNumber(height)}
+      </span>
+    </Hint>
+  );
+}
+
 export function TableHeading({
   as: Heading = "h2",
   id,
