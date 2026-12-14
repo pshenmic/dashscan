@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Shield, ShieldCheck } from "lucide-react";
+import { Check, Shield } from "lucide-react";
 import { Hint } from "@/components/ui/tooltip";
 import type { ApiTransaction } from "@/lib/api/types";
 import { formatNumber } from "@/lib/format";
@@ -11,13 +11,15 @@ import {
 import { ColumnLabel } from "./column-label";
 
 const confirmationSteps = [1, 2, 3, 4, 5, 6];
+const statusButtonClass =
+  "relative mx-auto flex size-6 cursor-help items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring";
 
 export const statusColumn = {
   id: "status",
   header: () => (
     <ColumnLabel
       label="Status"
-      description="Dashed: pending. Lightning: InstantSend. Filled: ChainLock. Each bar marks one confirmation, up to six."
+      description="Dashed: pending. Lightning: InstantSend. Filled shield: ChainLock. Check: 6+ confirmations."
     />
   ),
   cell: ({ row }) => <TransactionStatus transaction={row.original} />,
@@ -26,8 +28,23 @@ export const statusColumn = {
 function TransactionStatus({ transaction }: { transaction: ApiTransaction }) {
   const { chainLocked } = transaction;
   const confirmations = transaction.confirmations ?? 0;
-  const complete = confirmations >= confirmationSteps.length;
-  const Icon = complete ? ShieldCheck : Shield;
+  if (confirmations >= confirmationSteps.length) {
+    return (
+      <Hint content="Confirmed">
+        <button
+          type="button"
+          aria-label="Confirmed"
+          className={statusButtonClass}
+        >
+          <Check
+            aria-hidden="true"
+            className="size-5 text-success"
+            strokeWidth={2.5}
+          />
+        </button>
+      </Hint>
+    );
+  }
   const pending = isPendingTransaction(transaction);
   const instant = hasInstantLock(transaction);
   const count =
@@ -60,21 +77,20 @@ function TransactionStatus({ transaction }: { transaction: ApiTransaction }) {
         type="button"
         aria-label={locked && count ? `ChainLock, ${count}` : label}
         className={cn(
-          "relative mx-auto flex size-6 cursor-help items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring",
+          statusButtonClass,
           pending &&
             !instant &&
             "before:absolute before:inset-0 before:rounded-full motion-safe:before:animate-pulse motion-safe:before:bg-foreground/5",
         )}
       >
-        <Icon
+        <Shield
           aria-hidden="true"
           strokeWidth={1.25}
           strokeDasharray={pending && !instant ? "3 3" : undefined}
           className={cn(
             "size-6 text-muted-foreground motion-safe:transition-colors",
             pending && instant && "text-accent",
-            (locked || complete) && "text-success",
-            locked && "fill-current/10",
+            locked && "fill-current/10 text-success",
           )}
         >
           {pending && instant && (
@@ -84,7 +100,7 @@ function TransactionStatus({ transaction }: { transaction: ApiTransaction }) {
               strokeWidth="1.25"
             />
           )}
-          {confirmations > 0 && !complete && (
+          {confirmations > 0 && (
             <text
               x="12"
               y="16"
@@ -96,7 +112,7 @@ function TransactionStatus({ transaction }: { transaction: ApiTransaction }) {
               {confirmations}
             </text>
           )}
-        </Icon>
+        </Shield>
         {confirmations > 0 && (
           <span
             aria-hidden="true"
