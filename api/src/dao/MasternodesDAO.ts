@@ -55,7 +55,7 @@ export default class MasternodesDAO {
       }
     }
 
-    const rows = await this.knex('masternodes')
+    const pageQuery = this.knex('masternodes')
       .select(
         'masternodes.pro_tx_hash',
         'address',
@@ -78,23 +78,6 @@ export default class MasternodesDAO {
         'updated_at',
       )
       .select(this.knex.raw('count(*) over() as total_count'))
-      .leftJoin(
-        this.knex('masternode_shares')
-          .select('pro_tx_hash')
-          .select(this.knex.raw(
-            `json_agg(json_build_object(
-               'ownerAddress', owner_address,
-               'amountDuffs', amount_duffs,
-               'refundAddress', refund_address,
-               'rewardAddress', reward_address
-             )) as shares`
-          ))
-          .groupBy('pro_tx_hash')
-          .as('ms'),
-        'ms.pro_tx_hash',
-        'masternodes.pro_tx_hash',
-      )
-      .select(this.knex.raw("COALESCE(ms.shares, '[]'::json) as shares"))
       .modify((builder) => {
         if (status != null) builder.where('status', status);
         if (type != null) builder.whereRaw('LOWER(type) = ?', [type.toLowerCase()]);
@@ -113,14 +96,10 @@ export default class MasternodesDAO {
         if (ownerAddresses != null || keyFilters.length > 0) {
           builder.where((inner) => {
             if (ownerAddresses != null) {
-              inner.orWhereIn('owner_address', ownerAddresses);
-              inner.orWhereExists((existsBuilder) => {
-                existsBuilder
-                  .select(this.knex.raw('1'))
-                  .from('masternode_shares as ms')
-                  .whereRaw('ms.pro_tx_hash = masternodes.pro_tx_hash')
-                  .whereIn('ms.owner_address', ownerAddresses);
-              });
+              inner.orWhereRaw(
+                "string_to_array(REPLACE(masternodes.owner_address, ' ', ''), ',') && ?::text[]",
+                [ownerAddresses],
+              );
             }
 
             keyFilters.forEach(([column, values]) => inner.orWhereIn(column, values));
@@ -131,6 +110,22 @@ export default class MasternodesDAO {
       .modify((builder) => {
         if (limit!=null || page!=null) builder.limit(effectiveLimit).offset(fromRank);
       });
+
+    const rows = await this.knex
+      .from(pageQuery.as('masternodes'))
+      .select('masternodes.*')
+      .select(this.knex.raw(
+        `COALESCE((
+           SELECT json_agg(json_build_object(
+             'ownerAddress', owner_address,
+             'amountDuffs', amount_duffs,
+             'refundAddress', refund_address,
+             'rewardAddress', reward_address
+           ))
+           FROM masternode_shares
+           WHERE masternode_shares.pro_tx_hash = masternodes.pro_tx_hash
+         ), '[]'::json) as shares`
+      ));
 
     const [row] = rows;
 
