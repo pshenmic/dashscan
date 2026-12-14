@@ -195,6 +195,17 @@ impl BlockProcessor {
                 continue;
             }
 
+            // The parallel path drains A then B. If A dies early, B's blocks
+            // start past the gap; committing them would leave a hole that a
+            // height-based restart never revisits. Refuse non-contiguous data.
+            if height != last_height + 1 {
+                return Err(BlockIndexError::UnexpectedError(format!(
+                    "Catch-up gap: expected block {}, received {} — aborting before writing non-contiguous blocks",
+                    last_height + 1,
+                    height
+                )));
+            }
+
             let block = p2p_converter::convert_block(&raw_block, height, network);
             let p = self.prepare_block(block, true)?;
             pending.push(p);

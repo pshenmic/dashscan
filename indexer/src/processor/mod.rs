@@ -11,6 +11,7 @@ use crate::crawler::PeerCrawler;
 use crate::dao::DaoStore;
 use crate::db::Database;
 use crate::errors::block_index_error::BlockIndexError;
+use crate::events::EventPublisher;
 use crate::miner_pool::MinerPool;
 use crate::p2p_converter;
 use crate::rpc::DashRpcClient;
@@ -23,6 +24,7 @@ pub struct BlockProcessor {
     pub rpc: DashRpcClient,
     pub db: Database,
     pub dao: DaoStore,
+    pub event_publisher: EventPublisher,
     pub network: dashcore::Network,
     pub superblock_interval: i64,
     pub miner_pools: Vec<MinerPool>,
@@ -37,6 +39,7 @@ impl BlockProcessor {
         rpc: DashRpcClient,
         db: Database,
         dao: DaoStore,
+        event_publisher: EventPublisher,
         network: dashcore::Network,
         miner_pools: Vec<MinerPool>,
         miner_pool_ids: HashMap<String, i32>,
@@ -46,6 +49,7 @@ impl BlockProcessor {
             rpc,
             db,
             dao,
+            event_publisher,
             network,
             superblock_interval: superblock_interval(network),
             miner_pools,
@@ -123,6 +127,10 @@ impl BlockProcessor {
         txid: String,
         lock_hex: String,
     ) -> Result<(), BlockIndexError> {
+        if let Err(e) = self.event_publisher.publish_instant_lock(&txid, &lock_hex).await {
+            warn!(txid = %txid, "instant_lock: Redis publish failed: {e}");
+        }
+
         let client = self.db.begin().await?;
 
         let updated = self

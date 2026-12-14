@@ -31,3 +31,11 @@ export interface XpubBody {
   limit?: number
   cursor?: string
 }
+
+export interface GovernanceVoteBody {
+  collateralTxId: string
+  collateralIndex: number
+  outcome: 'yes' | 'no' | 'abstain'
+  time: number
+  signature: string
+}

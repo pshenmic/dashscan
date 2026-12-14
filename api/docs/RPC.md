@@ -703,6 +703,52 @@ confirmed one is reported.
 
 ---
 
+### POST /transaction/broadcast
+
+Broadcasts a signed raw transaction to the Dash network via Dash Core `sendrawtransaction`. The API never sees private keys: the transaction signature is the authorization. Core validates the transaction and its fee before relaying.
+
+**Body**
+
+| Field | Type   | Description                        |
+|-------|--------|------------------------------------|
+| `hex` | string | Signed raw transaction, hex-encoded |
+
+**Response `200`**
+
+```json
+{ "txid": "abcdef1234..." }
+```
+
+**Response `400`** — malformed body, or Core rejected the transaction (decode error, missing or already-spent inputs, mempool conflict, fee outside Core's accepted range, etc.).
+
+**Response `503`** — the API's Dash Core node is unavailable.
+
+---
+
+### GET /events/isdLock/:hash
+
+Server-Sent Events stream that emits the InstantSend lock for one transaction as soon as the indexer receives it. Intended for services that need an InstantSend asset lock proof with minimal delay.
+
+The response is `text/event-stream`:
+
+```
+event: islock
+data: {"txid":"...","instantLock":"..."}
+```
+
+`instantLock` is the raw ISLOCK hex. The stream closes after sending it.
+
+- `event: timeout` with `data: {}` means no lock arrived within 60 seconds; the client may reconnect.
+- A `: heartbeat` comment is sent every 15 seconds to keep the connection alive through proxies.
+
+On connect the API subscribes to the live feed
+
+**Response `400`** — invalid transaction hash.
+
+**Response `406`** — the client explicitly refuses `text/event-stream`.
+
+---
+
 ### GET /transactions/height/:height
 
 Returns a paginated list of transactions for a specific block height.
@@ -2427,6 +2473,50 @@ A vote falls in a bucket when `from < vote_time <= to`. `timestamp` is the bucke
 ```json
 { "error": "start timestamp cannot be more than end timestamp" }
 ```
+
+---
+
+### POST /governance/proposal/:hash/vote
+
+Relays a **pre-signed funding vote** to the Dash network. No private key reaches the API: the caller signs the vote with the masternode's voting key (`keyIdVoting`) and submits only the base64 signature. The API calls Dash Core `voteraw`, which verifies the signature against the masternode's registered voting key before relaying.
+
+Only `funding` votes on proposals are relayed — the only signal signed by the voting key. `valid` / `delete` / `endorsed` votes are signed with the operator BLS key and are not relayed by this endpoint.
+
+The caller supplies the masternode collateral outpoint directly (`collateralTxId` + `collateralIndex`), so no masternode lookup is needed. It is the same `txid-vout` shown on the masternode page.
+
+**Path Parameters**
+
+| Parameter | Type   | Constraints                            | Description            |
+|-----------|--------|----------------------------------------|------------------------|
+| `hash`    | string | 64-char hex (`[A-Za-z0-9]`, length 64) | Governance object hash |
+
+**Body**
+
+| Field             | Type    | Description                                                        |
+|-------------------|---------|--------------------------------------------------------------------|
+| `collateralTxId`  | string  | Collateral transaction hash of the voting masternode               |
+| `collateralIndex` | integer | Collateral output index                                            |
+| `outcome`         | string  | `"yes"`, `"no"` or `"abstain"`                                     |
+| `time`            | integer | Unix timestamp (seconds) the vote was signed for                    |
+| `signature`       | string  | 65-byte compact ECDSA signature by the masternode voting key, base64 |
+
+**Signing the vote.** The signed message is:
+
+```
+<collateralTxid>-<collateralIndex>|<proposalHash>|1|<outcomeCode>|<time>
+```
+
+`1` is the funding signal; `<outcomeCode>` is `1` for yes, `2` for no and `3` for abstain. On **mainnet**, sign it with Dash message signing (the message prefix is `DarkCoin Signed Message:\n`). On **testnet**, sign `SHA256d` of the vote serialization instead: outpoint, parent hash, outcome (`int32` LE), signal (`int32` LE), time (`int64` LE). Both produce a 65-byte compact signature; send it base64-encoded.
+
+**Response `200`**
+
+```json
+{ "result": "Voted successfully" }
+```
+
+**Response `400`** — malformed body, or Core rejected the vote (invalid signature, unknown proposal, unknown masternode, or a vote change inside Core's one-hour per-masternode window).
+
+**Response `503`** — the API's Dash Core node is unavailable.
 
 ---
 

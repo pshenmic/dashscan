@@ -3,6 +3,7 @@ mod crawler;
 mod dao;
 mod db;
 mod errors;
+mod events;
 mod p2p;
 mod p2p_converter;
 mod peers;
@@ -14,6 +15,7 @@ mod utils;
 
 use crawler::{CrawlConfig, PeerCrawler};
 use dao::DaoStore;
+use events::EventPublisher;
 use peers::PeerStore;
 use db::Database;
 use processor::BlockProcessor;
@@ -138,11 +140,12 @@ async fn main() {
 
     let db = Database::new(pool);
 
-    // Connect to Redis (DAO/governance cache)
+    // Connect to Redis (caches and live event publishing)
     let redis_pool = deadpool_redis::Config::from_url(config.redis_url.clone())
         .create_pool(Some(deadpool_redis::Runtime::Tokio1))
         .expect("Failed to create Redis pool");
     let dao = DaoStore::new(redis_pool.clone());
+    let event_publisher = EventPublisher::new(redis_pool.clone());
     let peer_store = PeerStore::new(redis_pool);
     let snapshot_peers = peer_store.clone();
 
@@ -217,8 +220,21 @@ async fn main() {
         }
     };
 
+    // Cloned before the pool is moved into the processor so the background
+    // ANALYZE task keeps its own handle.
+    let analyze_db = db.clone();
+
     // Create block processor
-    let processor = Arc::new(BlockProcessor::new(rpc, db, dao, config.network, miner_pools, miner_pool_ids, peer_crawler));
+    let processor = Arc::new(BlockProcessor::new(
+        rpc,
+        db,
+        dao,
+        event_publisher,
+        config.network,
+        miner_pools,
+        miner_pool_ids,
+        peer_crawler,
+    ));
 
     // Catch up with the blockchain
     let last_height = match processor.catch_up(&config).await {
@@ -279,6 +295,11 @@ async fn main() {
         snapshot_processor.snapshot_loop(snapshot_peers).await;
     });
 
+    let analyze_interval_secs = config.analyze_interval_secs;
+    tokio::spawn(async move {
+        analyze_loop(analyze_db, analyze_interval_secs).await;
+    });
+
     // Spawn polling fallback
     let poll_processor = Arc::clone(&processor);
     let poll_interval = config.poll_interval_secs;
@@ -290,6 +311,18 @@ async fn main() {
 
     // Main loop: process ZMQ and poll events
     continuous_indexing(processor, zmq_rx, rawtx_rx, rawtxlock_rx, rawchainlock_rx, poll_rx, config).await;
+}
+
+async fn analyze_loop(db: Database, interval_secs: u64) {
+    let mut interval = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+
+    loop {
+        interval.tick().await;
+        if let Err(e) = db.analyze().await {
+            warn!("Periodic ANALYZE failed: {e}");
+        }
+    }
 }
 
 async fn polling_loop(processor: Arc<BlockProcessor>, interval_secs: u64, tx: mpsc::Sender<()>) {
