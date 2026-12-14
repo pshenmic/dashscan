@@ -68,6 +68,28 @@ export function TransactionsListTable({
   const columns = useMemo<ColumnDef<TransactionRow>[]>(
     () => [
       {
+        ...statusColumn,
+        header: () => (
+          <ColumnSelect
+            label="Status"
+            value={search.confirmations ?? "all"}
+            onChange={(value) =>
+              update({
+                confirmations:
+                  value === "confirmed" || value === "unconfirmed"
+                    ? value
+                    : undefined,
+              })
+            }
+            options={[
+              { value: "all", label: "All" },
+              { value: "unconfirmed", label: "Unconfirmed" },
+              { value: "confirmed", label: "Confirmed" },
+            ]}
+          />
+        ),
+      },
+      {
         accessorKey: "blockHeight",
         header: () =>
           unconfirmed ? (
@@ -106,28 +128,6 @@ export function TransactionsListTable({
           ) : (
             "—"
           ),
-      },
-      {
-        ...statusColumn,
-        header: () => (
-          <ColumnSelect
-            label="Status"
-            value={search.confirmations ?? "all"}
-            onChange={(value) =>
-              update({
-                confirmations:
-                  value === "confirmed" || value === "unconfirmed"
-                    ? value
-                    : undefined,
-              })
-            }
-            options={[
-              { value: "all", label: "All" },
-              { value: "unconfirmed", label: "Unconfirmed" },
-              { value: "confirmed", label: "Confirmed" },
-            ]}
-          />
-        ),
       },
       {
         accessorKey: "hash",
@@ -347,8 +347,8 @@ export function TransactionsListTable({
           }
           skeletonRows={searching ? 1 : search.limit}
           skeletonWidths={[
-            "w-24",
             "w-6",
+            "w-24",
             "w-52",
             "w-24",
             "w-16",
