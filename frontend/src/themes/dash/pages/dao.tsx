@@ -243,7 +243,7 @@ export default function BudgetPage() {
                 )}
               </span>
             </PageHeading>
-            <div className="flex max-w-full flex-wrap items-center gap-2 sm:ms-auto sm:justify-end">
+            <div className="flex max-w-full flex-wrap items-center gap-2 [anchor-name:--budget-summary] sm:ms-auto sm:justify-end">
               <div className="max-w-full">
                 <BudgetBadge
                   icon={ChartNoAxesColumn}
@@ -363,12 +363,18 @@ export default function BudgetPage() {
                   </TooltipContent>
                 </Tooltip>
               </div>
-              <div className="min-w-0 basis-full sm:ms-auto sm:max-w-md sm:flex-[1_1_12rem]">
+              <div
+                className={`min-w-0 basis-full sm:ms-auto sm:max-w-md sm:flex-[1_1_12rem] ${
+                  !history.data || pastBlocks.length === 5
+                    ? "xl:absolute xl:end-6 xl:bottom-0 xl:w-[calc(42.857%_-_2rem)] xl:max-w-none xl:[position-anchor:--budget-summary] xl:supports-[width:anchor-size(width)]:w-[anchor-size(width)]"
+                    : ""
+                }`}
+              >
                 <label className="block font-semibold">
                   <span className="sr-only">
                     Find a proposal by name, hash or payment address
                   </span>
-                  <span className="group flex h-12 items-center gap-3 rounded-xl border border-border bg-card px-4 hover:border-muted-foreground/50 focus-within:outline-2 focus-within:outline-ring motion-safe:transition-colors motion-safe:duration-150">
+                  <span className="group flex h-12 items-center gap-2 rounded-xl border border-border bg-card px-2.5 text-sm hover:border-muted-foreground/50 focus-within:outline-2 focus-within:outline-ring motion-safe:transition-colors motion-safe:duration-150 lg:h-9">
                     <Search
                       aria-hidden="true"
                       className="size-4 shrink-0 text-muted-foreground group-focus-within:text-accent"
@@ -390,9 +396,9 @@ export default function BudgetPage() {
             </div>
           </div>
         </div>
-        <header className="grid items-center [--payout-step:clamp(0.4rem,0.8vw,0.75rem)]">
+        <header className="grid items-center [--payout-step:0.4rem] lg:[--payout-step:0.3125rem] min-[70rem]:[--payout-step:0.625rem] xl:pointer-events-none xl:-mt-20 xl:[--payout-step:1.25rem]">
           <ol
-            className="relative -my-3 grid min-w-0 grid-flow-col auto-cols-[minmax(10rem,1fr)] items-start gap-4 overflow-x-auto scrollbar-hidden px-4 py-5 sm:px-6 xl:auto-cols-fr xl:overflow-visible"
+            className="relative -my-3 grid min-w-0 grid-flow-col auto-cols-[minmax(10rem,1fr)] items-start gap-4 overflow-x-auto scrollbar-hidden px-4 pt-6 pb-3 sm:px-6 lg:pt-5 xl:auto-cols-fr xl:overflow-visible"
             aria-label="Budget cycle"
           >
             {[
@@ -444,14 +450,14 @@ export default function BudgetPage() {
               ) => (
                 <li
                   key={height ?? `${label}-${steps.length - index}`}
-                  className="min-w-0"
+                  className="min-w-0 xl:pointer-events-auto"
                   style={{
                     marginTop: `calc(${steps.length - 1 - index} * var(--payout-step))`,
                   }}
                 >
                   <div
                     aria-busy={heightPending || amountPending}
-                    className="flex flex-col justify-between gap-2 rounded-xl bg-card px-2 py-3 tabular-nums text-foreground shadow-[0_2px_10px_rgb(12_28_51/8%)] min-[1360px]:px-3"
+                    className="flex flex-col justify-between gap-2 rounded-xl bg-card px-2 py-3 tabular-nums text-foreground shadow-[0_2px_10px_rgb(12_28_51/8%)] lg:gap-1 lg:py-1 min-[1360px]:px-3"
                   >
                     <span className="grid min-h-9 grid-cols-[auto_1fr] auto-rows-fr items-center gap-x-2 gap-y-1 text-xs font-medium">
                       <span
@@ -523,7 +529,7 @@ export default function BudgetPage() {
                   </div>
                   <div
                     data-upcoming={upcoming || undefined}
-                    className="dash-timeline-track relative mt-2 pt-3 text-center text-[10px] text-muted-foreground before:right-0! after:absolute after:left-1/2 after:top-0 after:size-2 after:-translate-x-1/2 after:rounded-full after:bg-brand/70 [&_button]:text-center"
+                    className="dash-timeline-track relative mt-1 pt-2.5 text-center text-[10px] text-muted-foreground before:right-0! after:absolute after:left-1/2 after:top-0 after:size-2 after:-translate-x-1/2 after:rounded-full after:bg-brand/70 [&_button]:text-center"
                   >
                     {index < steps.length - 1 && (
                       <svg
