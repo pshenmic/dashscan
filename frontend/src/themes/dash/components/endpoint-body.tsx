@@ -72,14 +72,27 @@ export function EndpointBody({
   const [format, setFormat] = useState<"HTTP" | "cURL">("HTTP");
   const [expanded, setExpanded] = useState(false);
   const url = baseUrl.replace(/\/$/, "") + target;
+  const accept = "Accept: text/event-stream";
+  const headers = sample.event
+    ? `\n${accept}`
+    : payload
+      ? `\nContent-Type: application/json\n\n${payload}`
+      : "";
+  const options = sample.event
+    ? `-N -H '${accept}' `
+    : payload
+      ? `--json '${payload}' `
+      : "";
   const request =
     format === "HTTP"
-      ? `${method} ${target}${payload ? `\nContent-Type: application/json\n\n${payload}` : ""}`
-      : `curl ${payload ? `--json '${payload}' ` : ""}'${url}'`;
-  const json = JSON.stringify(sample.response, null, 2);
-  const lines = json.split("\n");
+      ? `${method} ${target}${headers}`
+      : `curl ${options}'${url}'`;
+  const response = sample.event
+    ? `event: ${sample.event}\ndata: ${JSON.stringify(sample.response)}\n\n`
+    : JSON.stringify(sample.response, null, 2);
+  const lines = response.split("\n");
   const preview =
-    lines.length > 9 ? `${lines.slice(0, 9).join("\n")}\n…` : json;
+    lines.length > 9 ? `${lines.slice(0, 9).join("\n")}\n…` : response;
   return (
     <div className="space-y-5 border-t border-border p-4 text-sm">
       {pathParams.length > 0 && (
@@ -123,13 +136,14 @@ export function EndpointBody({
         <div className="flex items-center gap-2">
           <h3 className="mr-auto font-semibold">Response example</h3>
           <span className="text-muted-foreground">
-            {sample.network} snapshot{sample.excerpt ? " · excerpt" : ""}
+            {sample.network} {sample.illustrative ? "example" : "snapshot"}
+            {sample.excerpt ? " · excerpt" : ""}
           </span>
-          <CopyButton value={json} label="Copy JSON response" />
+          <CopyButton value={response} label="Copy response" />
         </div>
         <div className="space-y-2 has-[details[open]]:[&>pre]:hidden">
           <pre className="whitespace-pre-wrap break-all rounded-lg bg-secondary p-3">
-            {highlight ? (
+            {highlight && !sample.event ? (
               <JsonHighlight text={preview} />
             ) : (
               <code>{preview}</code>
@@ -154,14 +168,20 @@ export function EndpointBody({
               </summary>
               <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-secondary p-3">
                 {highlight && expanded ? (
-                  <JsonHighlight text={json} />
+                  <JsonHighlight text={response} />
                 ) : (
-                  <code>{json}</code>
+                  <code>{response}</code>
                 )}
               </pre>
             </details>
           )}
         </div>
+        {sample.event && (
+          <p className="text-muted-foreground">
+            Subscribe before the lock arrives. The stream closes after one
+            islock event and does not replay past locks.
+          </p>
+        )}
         {path === "/blocks" && (
           <p className="text-muted-foreground">
             For unfiltered lists, pagination.total is an estimate. Empty pages

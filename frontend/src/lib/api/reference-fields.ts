@@ -7,6 +7,13 @@ const descriptions: Record<string, string> = {
   superblock:
     "true for superblocks only, false for ordinary blocks. Omit for both.",
   hash: "Required. The 64-character hash of the requested object.",
+  hex: "Required. Signed raw transaction encoded as hex.",
+  collateralTxId: "Required. Transaction ID of the masternode collateral.",
+  collateralIndex: "Required. Zero-based collateral output index.",
+  outcome: "Required. Funding vote: yes, no or abstain.",
+  time: "Required. Unix timestamp used to sign the vote, in seconds.",
+  signature:
+    "Required. Base64-encoded 65-byte signature from the masternode voting key.",
   height: "Required. Block height on the selected network.",
   address: "Required. A Dash Core address on the selected network.",
   proTxHash: "Required. Masternode provider registration transaction hash.",
@@ -71,6 +78,8 @@ const rpcRoutes = new Set([
   "/governance/budget",
   "/governance/proposals",
   "/governance/proposal/:hash",
+  "/governance/proposal/:hash/vote",
+  "/transaction/broadcast",
 ]);
 export function statusRows({ path, params, method }: Endpoint) {
   const rows = [
@@ -84,11 +93,13 @@ export function statusRows({ path, params, method }: Endpoint) {
   if (params.length || path.includes(":")) {
     rows.push([
       "400",
-      method === "POST"
+      params.includes("xpub")
         ? "Invalid request body or extended public key for this network."
-        : params.includes("timestamp_start")
-          ? "Invalid parameters or start timestamp later than end timestamp."
-          : "Invalid request parameters.",
+        : method === "POST"
+          ? "Invalid request or rejection by Dash Core."
+          : params.includes("timestamp_start")
+            ? "Invalid parameters or start timestamp later than end timestamp."
+            : "Invalid request parameters.",
     ]);
   }
   if (notFound[path])

@@ -14,17 +14,13 @@ function post(
   description: string,
   ...params: string[]
 ): Endpoint {
-  return {
-    method: "POST",
-    path,
-    description,
-    params: ["xpub", "gap_limit", ...params],
-  };
+  return { method: "POST", path, description, params };
 }
 
 const pagination = ["page", "limit", "order"];
 const period = ["timestamp_start", "timestamp_end"];
 const interval = [...period, "intervals_count"];
+const wallet = ["xpub", "gap_limit"];
 
 export const apiGroups: Record<string, Endpoint[]> = {
   Blocks: [
@@ -48,6 +44,8 @@ export const apiGroups: Record<string, Endpoint[]> = {
       "multisig",
     ),
     get("/transaction/:hash", "Find a transaction by its hash"),
+    post("/transaction/broadcast", "Broadcast a signed transaction", "hex"),
+    get("/events/isdLock/:hash", "Stream a live InstantSend lock (SSE)"),
     get(
       "/transactions/height/:height",
       "List transactions in a block",
@@ -160,6 +158,15 @@ export const apiGroups: Record<string, Endpoint[]> = {
       "order_by",
     ),
     get("/governance/proposal/:hash", "Get a governance proposal by hash"),
+    post(
+      "/governance/proposal/:hash/vote",
+      "Submit a signed masternode funding vote",
+      "collateralTxId",
+      "collateralIndex",
+      "outcome",
+      "time",
+      "signature",
+    ),
     get(
       "/governance/proposal/:hash/votes/chart",
       "Get proposal votes over time",
@@ -207,22 +214,29 @@ export const apiGroups: Record<string, Endpoint[]> = {
     get("/search", "Search indexed chain data", "query"),
   ],
   XPUB: [
-    post("/xpub", "Get a wallet summary from its extended public key"),
+    post(
+      "/xpub",
+      "Get a wallet summary from its extended public key",
+      ...wallet,
+    ),
     post(
       "/xpub/addresses",
       "List addresses derived from an extended public key",
+      ...wallet,
       "page",
       "limit",
     ),
     post(
       "/xpub/utxo",
       "List unspent outputs for an extended public key",
+      ...wallet,
       "page",
       "limit",
     ),
     post(
       "/xpub/transactions",
       "List wallet transactions using cursor pagination",
+      ...wallet,
       "limit",
       "cursor",
     ),
