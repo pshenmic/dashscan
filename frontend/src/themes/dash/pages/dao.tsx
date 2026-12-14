@@ -1,7 +1,15 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
-import { Search } from "lucide-react";
+import {
+  ChartNoAxesColumn,
+  Clock3,
+  Coins,
+  type LucideIcon,
+  Search,
+  Vote,
+  Wallet,
+} from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { Badge } from "@/components/explorer/ui/badge";
 import { useClockValue } from "@/components/render-clock";
@@ -44,13 +52,13 @@ function funds(value: number | null | undefined, maximumFractionDigits = 2) {
 }
 
 function BudgetBadge({
+  icon: Icon,
   label,
-  count,
   amount,
   hint,
 }: {
-  label: string;
-  count?: number | null;
+  icon: LucideIcon;
+  label: ReactNode;
   amount: number | null | undefined;
   hint: ReactNode;
 }) {
@@ -60,17 +68,16 @@ function BudgetBadge({
         <Badge
           asChild
           variant="outline"
-          className="h-12 w-full justify-between gap-3 rounded-xl bg-card px-2.5 text-sm hover:border-accent/50 active:border-accent motion-reduce:transition-none"
+          className="group min-h-12 w-full flex-wrap justify-between gap-x-3 rounded-xl bg-card px-2.5 text-sm hover:border-accent/50 active:border-accent motion-reduce:transition-none lg:min-h-9"
         >
           <button type="button">
             <span className="inline-flex items-center gap-1.5">
+              <Icon
+                aria-hidden="true"
+                strokeWidth={1.75}
+                className="size-4 text-muted-foreground group-hover:text-accent group-focus-visible:text-accent"
+              />
               {label}
-              {count != null && (
-                <span className="font-semibold tabular-nums">
-                  <span className="sr-only">Proposals: </span>
-                  {formatNumber(count)}
-                </span>
-              )}
             </span>
             <Badge
               variant="soft"
@@ -205,7 +212,7 @@ export default function BudgetPage() {
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-8">
       <div className="dash-list-overview relative flex flex-col justify-between">
         <div className="flex min-w-0 flex-1 flex-col items-start px-4 sm:px-6">
-          <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex w-full flex-wrap items-center gap-2">
             <PageHeading
               className="dash-heading-scrim flex flex-wrap items-baseline gap-x-[0.25em]"
               label="Budget"
@@ -236,90 +243,45 @@ export default function BudgetPage() {
                 )}
               </span>
             </PageHeading>
-            <div className="grid gap-2 sm:ms-auto sm:grid-flow-col sm:auto-cols-fr">
-              {[
-                {
-                  label: "Passing",
-                  count: data?.enoughVotesCount,
-                  amount: data?.enoughVotesTotal,
-                  hint: data
-                    ? `At or above the vote threshold. Budget balance if all are paid: ${funds(data.remainingEnoughVotes)}.`
-                    : "Proposals meeting the net vote threshold.",
-                },
-                {
-                  label: "Projected",
-                  count: projectedCount,
-                  amount: data?.enoughVotesAndFundsTotal,
-                  hint: data
-                    ? `Passing proposals within budget. Without the vote threshold, ${formatNumber(data.enoughFundsCount)} would fit (${funds(data.enoughFundsTotal)}).`
-                    : "Passing proposals that fit the next superblock budget.",
-                },
-              ].map((metric) => (
-                <BudgetBadge key={metric.label} {...metric} />
-              ))}
-            </div>
-          </div>
-          <div
-            className="flex w-full flex-1 items-center xl:grid xl:gap-x-4"
-            style={{
-              gridTemplateColumns: `repeat(${history.data ? pastBlocks.length + 2 : 7}, minmax(0, 1fr))`,
-            }}
-          >
-            <div className="flex w-full flex-wrap items-center gap-2 py-1 xl:col-[1/-2] [&>button]:h-12 [&>button]:rounded-xl [&>button]:px-2.5 [&>button]:text-sm [&>button:hover]:border-accent/50 [&>button:active]:border-accent [&>button]:motion-reduce:transition-none">
-              <div className="grid gap-2">
-                {[
-                  {
-                    label: "Requested",
-                    amount: data?.totalRequested,
-                    hint: (
-                      <>
-                        {data &&
-                          `${formatNumber(data.totalProposals)} proposals this cycle. `}
-                        {data && data.totalRequested > data.totalBudget
-                          ? `Over budget by ${funds(data.totalRequested - data.totalBudget)}.`
-                          : "Total requested for the next superblock."}
-                      </>
-                    ),
-                  },
-                  {
-                    label: "Remaining",
-                    amount: data?.remainingEnoughVotesAndFunds,
-                    hint: "Cycle budget left after projected payouts.",
-                  },
-                ].map((metric) => (
-                  <BudgetBadge key={metric.label} {...metric} />
-                ))}
+            <div className="flex max-w-full flex-wrap items-center gap-2 sm:ms-auto sm:justify-end">
+              <div className="max-w-full">
+                <BudgetBadge
+                  icon={ChartNoAxesColumn}
+                  label={
+                    <>
+                      Passing
+                      <span className="font-semibold tabular-nums">
+                        {data ? formatNumber(data.enoughVotesCount) : "—"}
+                      </span>
+                      · Projected
+                    </>
+                  }
+                  amount={data?.enoughVotesAndFundsTotal}
+                  hint={
+                    data && projectedCount != null
+                      ? `${formatNumber(data.enoughVotesCount)} meet the vote threshold. Projected payouts cover ${formatNumber(projectedCount)}.`
+                      : "Proposals meeting the vote threshold and projected payouts within budget."
+                  }
+                />
               </div>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge asChild variant="outline" className="bg-card">
-                    <button type="button">
-                      Needs{" "}
-                      <Badge
-                        variant="soft"
-                        className={`px-1.5 py-0 text-sm font-semibold tabular-nums ${data?.requiredVotes != null ? "bg-positive-brand/12 text-success" : "text-muted-foreground"}`}
-                      >
-                        {data?.requiredVotes == null
-                          ? "—"
-                          : formatNumber(data.requiredVotes)}
-                      </Badge>{" "}
-                      {data?.requiredVotes === 1 ? "vote" : "votes"}
-                    </button>
-                  </Badge>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-56 px-2 py-1">
-                  Required net votes: Yes − No.
-                </TooltipContent>
-              </Tooltip>
               {Number.isFinite(cutoff) && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Badge asChild variant="outline" className="bg-card">
-                      <button type="button">
+                    <Badge
+                      asChild
+                      variant="outline"
+                      className="h-12 rounded-xl bg-card px-2.5 text-sm hover:border-accent/50 active:border-accent motion-reduce:transition-none lg:h-9"
+                    >
+                      <button type="button" className="group">
+                        <Clock3
+                          aria-hidden="true"
+                          strokeWidth={1.75}
+                          className="size-4! text-muted-foreground group-hover:text-accent group-focus-visible:text-accent"
+                        />
                         {pastEstimate ? "Next payout" : "Voting deadline"}{" "}
                         <Badge
                           variant="soft"
-                          className="px-1.5 py-0 text-sm tabular-nums"
+                          className="ms-auto px-1.5 py-0 text-sm tabular-nums"
                         >
                           <EstimatedCountdown
                             timestamp={pastEstimate ? nextTime : cutoff}
@@ -343,6 +305,64 @@ export default function BudgetPage() {
                   </TooltipContent>
                 </Tooltip>
               )}
+            </div>
+          </div>
+          <div className="flex w-full flex-1 items-center xl:grid xl:grid-cols-7 xl:gap-4">
+            <div className="flex w-full flex-wrap items-center gap-2 pt-4 xl:col-span-4">
+              <div className="grid max-w-full grid-cols-1 gap-2 lg:gap-1.5">
+                {[
+                  {
+                    label: "Requested",
+                    icon: Coins,
+                    amount: data?.totalRequested,
+                    hint: (
+                      <>
+                        {data &&
+                          `${formatNumber(data.totalProposals)} proposals this cycle. `}
+                        {data && data.totalRequested > data.totalBudget
+                          ? `Over budget by ${funds(data.totalRequested - data.totalBudget)}.`
+                          : "Total requested for the next superblock."}
+                      </>
+                    ),
+                  },
+                  {
+                    label: "Remaining",
+                    icon: Wallet,
+                    amount: data?.remainingEnoughVotesAndFunds,
+                    hint: "Cycle budget left after projected payouts.",
+                  },
+                ].map((metric) => (
+                  <BudgetBadge key={metric.label} {...metric} />
+                ))}
+              </div>
+              <div className="grid gap-2 lg:gap-1.5 [&>button]:h-12 lg:[&>button]:h-9 [&>button]:w-full [&>button]:justify-start [&>button]:rounded-xl [&>button]:px-2.5 [&>button]:text-sm [&>button:hover]:border-accent/50 [&>button:active]:border-accent [&>button]:motion-reduce:transition-none">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge asChild variant="outline" className="bg-card">
+                      <button type="button" className="group">
+                        <Vote
+                          aria-hidden="true"
+                          strokeWidth={1.75}
+                          className="size-4! text-muted-foreground group-hover:text-accent group-focus-visible:text-accent"
+                        />
+                        Needs{" "}
+                        <Badge
+                          variant="soft"
+                          className={`ms-auto px-1.5 py-0 text-sm font-semibold tabular-nums ${data?.requiredVotes != null ? "bg-positive-brand/12 text-success" : "text-muted-foreground"}`}
+                        >
+                          {data?.requiredVotes == null
+                            ? "—"
+                            : formatNumber(data.requiredVotes)}
+                        </Badge>{" "}
+                        {data?.requiredVotes === 1 ? "vote" : "votes"}
+                      </button>
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-56 px-2 py-1">
+                    Required net votes: Yes − No.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <div className="min-w-0 basis-full sm:ms-auto sm:max-w-md sm:flex-[1_1_12rem]">
                 <label className="block font-semibold">
                   <span className="sr-only">
