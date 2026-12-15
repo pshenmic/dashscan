@@ -150,6 +150,7 @@ export default function BudgetPage() {
   const network = useStore(appStore, (state) => state.network);
   const proposals = useListedProposals();
   const [search, setSearch] = useState("");
+  const [period, setPeriod] = useState("all");
   const budget = useQuery({
     ...budgetQueryOptions({ network }),
     refetchOnWindowFocus: true,
@@ -372,7 +373,9 @@ export default function BudgetPage() {
               >
                 <label className="block font-semibold">
                   <span className="sr-only">
-                    Find a proposal by name, hash or payment address
+                    {period === "History"
+                      ? "Search loaded proposals by name, author or hash"
+                      : "Find a proposal by name, author, hash or payment address"}
                   </span>
                   <span className="group flex h-12 items-center gap-2 rounded-xl border border-border bg-card px-2.5 text-sm hover:border-muted-foreground/50 focus-within:outline-2 focus-within:outline-ring motion-safe:transition-colors motion-safe:duration-150 lg:h-9">
                     <Search
@@ -382,9 +385,11 @@ export default function BudgetPage() {
                     <input
                       type="search"
                       placeholder={
-                        proposals.query.data
-                          ? `Search ${formatNumber(proposals.rows.length)} ${proposals.rows.length === 1 ? "proposal" : "proposals"}`
-                          : "Search proposals"
+                        period === "History"
+                          ? "Search loaded proposals"
+                          : proposals.query.data
+                            ? `Search ${formatNumber(proposals.rows.length)} ${proposals.rows.length === 1 ? "proposal" : "proposals"}`
+                            : "Search proposals"
                       }
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
@@ -569,6 +574,9 @@ export default function BudgetPage() {
       </div>
       <ProposalsSection
         {...proposals}
+        period={period}
+        setPeriod={setPeriod}
+        clearSearch={() => setSearch("")}
         refresh={
           <TableRefresh
             key={network}
