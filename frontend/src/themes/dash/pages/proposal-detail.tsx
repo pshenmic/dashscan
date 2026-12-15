@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import { useClockValue } from "@/components/render-clock";
 import { Hint } from "@/components/ui/tooltip";
 import { blocksQueryOptions } from "@/lib/api/blocks";
+import { centralLink, centralProposalOptions } from "@/lib/api/dashcentral";
 import {
   budgetQueryOptions,
   proposalQueryOptions,
@@ -21,6 +22,7 @@ import { CopyButton } from "@/themes/dash/components/copy-button";
 import { DaoHint } from "@/themes/dash/components/dao-hint";
 import { IdentifierLink } from "@/themes/dash/components/identifier-link";
 import { PageHeading } from "@/themes/dash/components/page-heading";
+import { ProposalDescription } from "@/themes/dash/components/proposal-description";
 import { ProposalMasternodeVotes } from "@/themes/dash/components/proposal-masternode-votes";
 import { ProposalPayoutTimeline } from "@/themes/dash/components/proposal-payout-timeline";
 import { ProposalVoteHistory } from "@/themes/dash/components/proposal-vote-history";
@@ -58,6 +60,14 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
   const query = useQuery(proposalQueryOptions({ network, hash }));
   const budget = useQuery(budgetQueryOptions({ network }));
   const proposal = query.data;
+  const proposalHash = proposal?.hash ?? hash;
+  const showCentral =
+    network === "mainnet" && proposal?.objectType !== "Trigger";
+  const centralQuery = useQuery({
+    ...centralProposalOptions(proposalHash),
+    enabled: typeof window !== "undefined" && showCentral && !!proposal,
+  });
+  const central = showCentral ? centralQuery.data : null;
   const now = useClockValue((ms) => Math.floor(ms / 60_000) * 60);
   const active =
     proposal?.startEpoch != null &&
@@ -120,7 +130,8 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
   const net =
     proposal.fundingResult?.absoluteYesCount ?? proposal.absoluteYesCount;
   const name = proposal.name || "Untitled proposal";
-  const proposalHash = proposal.hash ?? hash;
+  const discussion = centralLink(central?.dw_url_comments);
+  const comments = central?.comment_amount;
   const fundingVotes = proposal.votes?.filter(
     (vote) => vote.signal === "funding",
   );
@@ -198,9 +209,26 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
               </PageHeading>
               <CopyButton value={proposalHash} label="Copy proposal hash" />
             </div>
-            <p className="mt-1 text-sm font-medium text-muted-foreground [overflow-wrap:anywhere]">
-              <span className="sr-only">Proposal name: </span>
-              {name}
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-muted-foreground [overflow-wrap:anywhere]">
+              <span>
+                <span className="sr-only">Proposal name: </span>
+                {name}
+              </span>
+              {central?.owner_username && (
+                <span>@{central.owner_username}</span>
+              )}
+              {discussion && comments != null && comments > 0 && (
+                <a
+                  className="inline-flex items-center gap-1 rounded text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  href={discussion}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageSquare className="size-4" aria-hidden="true" />
+                  {comments} {comments === 1 ? "comment" : "comments"}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -390,6 +418,13 @@ export default function ProposalDetailPage({ hash }: { hash: string }) {
           )}
         </dl>
       </div>
+      {central?.description_base64_html && (
+        <ProposalDescription
+          key={proposalHash}
+          title={central.title}
+          encoded={central.description_base64_html}
+        />
+      )}
       <div className="min-w-0">
         <ProposalMasternodeVotes key={hash} votes={proposal.votes} />
       </div>
