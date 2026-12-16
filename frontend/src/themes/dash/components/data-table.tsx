@@ -1,4 +1,5 @@
 import { flexRender, type Table } from "@tanstack/react-table";
+import type { ComponentPropsWithoutRef } from "react";
 import { cn } from "@/lib/utils";
 import { SkeletonRow } from "@/themes/dash/components/skeleton";
 
@@ -18,10 +19,11 @@ interface DataTableProps<T> {
   growColumn?: string;
   caption?: string;
   className?: string;
-  getRowProps?: (row: T) => {
-    id?: string;
-    "data-new-block"?: boolean;
-    "data-arrival"?: boolean | "pending";
+  getRowProps?: (row: T) => Omit<
+    ComponentPropsWithoutRef<"tr">,
+    "children" | "className" | "onClick" | "key"
+  > & {
+    [attribute: `data-${string}`]: string | number | boolean | undefined;
   };
 }
 

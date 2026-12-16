@@ -48,8 +48,8 @@ export function IdentifierLink({
           hash={fragment}
           aria-label={linkLabel}
           className={cn(
-            "dash-data-mono min-w-0 flex-1 truncate hover:text-accent focus-visible:outline-2 focus-visible:outline-ring",
-            accent && "text-accent hover:underline",
+            "dash-data-mono min-w-0 flex-1 truncate hover:text-accent hover:underline underline-offset-2 focus-visible:underline focus-visible:outline-2 focus-visible:outline-ring",
+            accent && "text-accent",
           )}
         >
           {value}

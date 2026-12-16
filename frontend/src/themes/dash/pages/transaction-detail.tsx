@@ -10,8 +10,6 @@ import {
 } from "@/lib/api/transactions";
 import { formatDateTime } from "@/lib/format";
 import { appStore } from "@/lib/store";
-import { txTypeNum } from "@/lib/transaction-types";
-import { cn } from "@/lib/utils";
 import { CopyButton } from "@/themes/dash/components/copy-button";
 import { ExtraPayloadCard } from "@/themes/dash/components/extra-payload";
 import { InfoPopover } from "@/themes/dash/components/info-popover";
@@ -20,7 +18,6 @@ import { PageStatus } from "@/themes/dash/components/page-status";
 import { TransactionAmount } from "@/themes/dash/components/transaction-amount";
 import { TransactionDetailSkeleton } from "@/themes/dash/components/transaction-detail-skeleton";
 import { TransactionInputsOutputs } from "@/themes/dash/components/transaction-inputs-outputs";
-import { TransactionIoBadge } from "@/themes/dash/components/transaction-io-badge";
 import { TransactionTypeBadge } from "@/themes/dash/components/transaction-type-badge";
 import { metricNumber } from "@/themes/dash/lib/home-metrics";
 import {
@@ -37,7 +34,7 @@ function DetailRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2">
+    <div className="flex items-center justify-between gap-2 rounded-xl bg-card px-3 py-2">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right font-medium tabular-nums">
         {children}
@@ -93,8 +90,6 @@ export default function TransactionDetailPage({
       </main>
     );
   const totals = transactionTotals(transaction);
-  const normalLayout =
-    txTypeNum(transaction.type) === 0 && !transaction.extraPayload;
   const { blockHeight } = transaction;
   const hasBlock =
     blockHeight != null &&
@@ -169,91 +164,60 @@ export default function TransactionDetailPage({
           Transaction updates are unavailable. Showing the last loaded data.
         </output>
       )}
-      <div
-        className={
-          totals.monetary
-            ? "grid items-start gap-4 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
-            : transaction.extraPayload
-              ? "grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
-              : "max-w-lg"
-        }
+      <dl
+        aria-label="Transaction details"
+        className="flex flex-wrap gap-2 text-sm"
       >
-        <div
-          className={cn(
-            "grid min-w-0 gap-4",
-            normalLayout && "xl:top-22 xl:[@media(min-height:40rem)]:sticky",
-          )}
-        >
-          <section className="min-w-0 rounded-3xl bg-card p-4 sm:p-6">
-            <h2 className="text-xl font-extrabold">Transaction details</h2>
-            <dl className="mt-2 divide-y divide-border text-sm">
-              <DetailRow label="Type">
-                <TransactionTypeBadge type={transaction.type} />
-              </DetailRow>
-              {transaction.coinjoin && (
-                <DetailRow label="Classification">CoinJoin</DetailRow>
-              )}
-              <DetailRow label="Block">
-                {hasBlock ? (
-                  <BlockLink height={blockHeight} />
-                ) : pending ? (
-                  "Pending"
-                ) : (
-                  "—"
-                )}
-              </DetailRow>
-              <DetailRow label="Confirmations">
-                {hasConfirmations ? metricNumber(confirmations, 0) : "—"}
-              </DetailRow>
-              {hasBlock && (
-                <DetailRow label="ChainLock">
-                  {transaction.chainLocked === true
-                    ? "Locked"
-                    : transaction.chainLocked === false
-                      ? "Not locked"
-                      : "—"}
-                </DetailRow>
-              )}
-              {totals.monetary &&
-                !totals.coinbase &&
-                (instantLocked || transaction.instantLock === false) && (
-                  <DetailRow label="InstantSend">
-                    {instantLocked ? "Locked" : "Not locked"}
-                  </DetailRow>
-                )}
-              {totals.monetary &&
-                !totals.coinbase &&
-                transaction.vIn?.length > 0 && (
-                  <DetailRow label={<TransactionIoBadge type="Input" />}>
-                    <TransactionAmount value={totals.input} />
-                  </DetailRow>
-                )}
-              {totals.monetary && (
-                <DetailRow label={<TransactionIoBadge type="Output" />}>
-                  <TransactionAmount value={totals.output} />
-                </DetailRow>
-              )}
-              {totals.feeApplicable && (
-                <DetailRow label="Fee">
-                  <TransactionAmount value={totals.fee} />
-                </DetailRow>
-              )}
-              <DetailRow label="Size">{size}</DetailRow>
-            </dl>
-          </section>
-          {totals.monetary && payload}
-        </div>
-        {totals.monetary ? (
-          <TransactionInputsOutputs
-            key={transaction.hash}
-            transaction={transaction}
-            coinbase={totals.coinbase}
-            viewedAddress={viewedAddress}
-          />
-        ) : (
-          payload
+        <DetailRow label="Type">
+          <TransactionTypeBadge type={transaction.type} />
+        </DetailRow>
+        {transaction.coinjoin && (
+          <DetailRow label="Classification">CoinJoin</DetailRow>
         )}
-      </div>
+        <DetailRow label="Block">
+          {hasBlock ? (
+            <BlockLink height={blockHeight} />
+          ) : pending ? (
+            "Pending"
+          ) : (
+            "—"
+          )}
+        </DetailRow>
+        <DetailRow label="Confirmations">
+          {hasConfirmations ? metricNumber(confirmations, 0) : "—"}
+        </DetailRow>
+        {hasBlock && (
+          <DetailRow label="ChainLock">
+            {transaction.chainLocked === true
+              ? "Locked"
+              : transaction.chainLocked === false
+                ? "Not locked"
+                : "—"}
+          </DetailRow>
+        )}
+        {totals.monetary &&
+          !totals.coinbase &&
+          (instantLocked || transaction.instantLock === false) && (
+            <DetailRow label="InstantSend">
+              {instantLocked ? "Locked" : "Not locked"}
+            </DetailRow>
+          )}
+        {totals.feeApplicable && (
+          <DetailRow label="Fee">
+            <TransactionAmount value={totals.fee} />
+          </DetailRow>
+        )}
+        <DetailRow label="Size">{size}</DetailRow>
+      </dl>
+      {payload}
+      {totals.monetary && (
+        <TransactionInputsOutputs
+          key={transaction.hash}
+          transaction={transaction}
+          totals={totals}
+          viewedAddress={viewedAddress}
+        />
+      )}
     </main>
   );
 }

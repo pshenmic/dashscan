@@ -1,257 +1,311 @@
-import { useLocation } from "@tanstack/react-router";
+import { useHydrated, useLocation } from "@tanstack/react-router";
 import {
   type ColumnDef,
   getCoreRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import { useEffect, useId, useMemo } from "react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Hint } from "@/components/ui/tooltip";
 import type { ApiTransaction } from "@/lib/api/types";
 import { metricDuffs } from "@/themes/dash/lib/home-metrics";
-import { transactionAmount } from "@/themes/dash/lib/transaction-detail";
-import { ColumnSelect } from "./column-select";
+import {
+  flowTarget,
+  linkedFragment,
+  outputStatus,
+  transactionAmount,
+  type transactionTotals,
+} from "@/themes/dash/lib/transaction-detail";
 import { DataTable, listTableClassName } from "./data-table";
 import { IdentifierLink } from "./identifier-link";
 import { TableHeading } from "./table-heading";
-import { TransactionIoBadge } from "./transaction-io-badge";
+import { TransactionAmount } from "./transaction-amount";
 
-type IoEntry = {
-  type: "Input" | "Output";
+type Entry = {
   index: number;
   address: string | null;
   amount: number | null;
-  linkedHash?: string | null;
+  hash?: string | null;
   linkedIndex?: number | null;
-  fallback: string;
-  matchesViewedAddress: boolean;
+  status: ReturnType<typeof outputStatus> | "coinbase" | "previous";
 };
 
-const columns: ColumnDef<IoEntry>[] = [
-  {
-    accessorKey: "type",
-    filterFn: "equals",
-    header: ({ column }) => {
-      const selected = column.getFilterValue() as IoEntry["type"] | undefined;
-      const counts = column.getFacetedUniqueValues();
-      return (
-        <ColumnSelect
-          label="Type"
-          ariaLabel={`Filter by type: ${selected ?? "All types"}`}
-          value={selected ?? "all"}
-          onChange={(value) =>
-            column.setFilterValue(value === "all" ? undefined : value)
-          }
-          options={[
-            {
-              value: "all",
-              label: "All types",
-              count: (counts.get("Input") ?? 0) + (counts.get("Output") ?? 0),
-            },
-            {
-              value: "Input",
-              label: "Input",
-              badge: <TransactionIoBadge type="Input" />,
-              count: counts.get("Input") ?? 0,
-            },
-            {
-              value: "Output",
-              label: "Output",
-              badge: <TransactionIoBadge type="Output" />,
-              count: counts.get("Output") ?? 0,
-            },
-          ]}
-        />
-      );
-    },
-    cell: ({ row }) => <TransactionIoBadge type={row.original.type} />,
-  },
-  { accessorKey: "index", header: "Index" },
-  {
-    accessorKey: "address",
-    header: "Address",
-    cell: ({ row: { original } }) =>
-      original.address ? (
-        <div
-          data-viewed-address={original.matchesViewedAddress || undefined}
-          className="min-w-0 rounded-md data-[viewed-address]:outline data-[viewed-address]:outline-offset-2 data-[viewed-address]:outline-accent/50"
-        >
-          <IdentifierLink
-            kind="address"
-            value={original.address}
-            linkLabel={
-              original.matchesViewedAddress
-                ? `Selected address: ${original.address}`
-                : undefined
-            }
-          />
-        </div>
-      ) : original.fallback === "Coinbase" ? (
-        <Tooltip>
-          <TooltipTrigger className="cursor-help rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
-            Coinbase input
-          </TooltipTrigger>
-          <TooltipContent>Does not spend a previous output.</TooltipContent>
-        </Tooltip>
-      ) : (
-        original.fallback
-      ),
-  },
-  {
-    accessorKey: "linkedHash",
-    header: "Related transaction",
-    cell: ({ row: { original } }) => {
-      const { linkedHash, linkedIndex, type } = original;
-      if (!linkedHash) {
-        if (type === "Input") return "—";
-        if (original.fallback === "OP_RETURN") return "Unspendable";
-        return (
-          <Tooltip>
-            <TooltipTrigger className="cursor-help rounded-sm underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
-              No recorded spend
-            </TooltipTrigger>
-            <TooltipContent className="max-w-64">
-              The explorer has not indexed a transaction that spends this
-              output.
-            </TooltipContent>
-          </Tooltip>
-        );
-      }
-      const Icon = type === "Input" ? ArrowDownLeft : ArrowUpRight;
-      const relation =
-        type === "Output"
-          ? "Spending transaction"
-          : linkedIndex != null
-            ? `Previous output #${linkedIndex}`
-            : "Previous transaction";
-      return (
-        <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-2">
-          <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
-            <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-            {type === "Input" ? "From" : "Spent by"}
-          </span>
-          <div className="min-w-0">
-            <IdentifierLink
-              accent
-              kind="transaction"
-              value={linkedHash}
-              fragment={
-                linkedIndex != null ? `output-${linkedIndex}` : undefined
-              }
-              linkLabel={`${relation}: ${linkedHash}`}
-            />
-          </div>
-        </div>
-      );
-    },
-  },
-  {
-    accessorKey: "amount",
-    header: "Amount (DASH)",
-    cell: ({ row }) => (
-      <span className="font-semibold tabular-nums">
-        {metricDuffs(row.original.amount)}
+const previewSize = 10;
+const relationLabels = {
+  previous: "From",
+  coinbase: "No previous output",
+  platform: "OP_RETURN",
+  unspendable: "Unspendable",
+  pending: "Pending",
+  spent: "Spent by",
+  unspent: "Unspent",
+  unknown: "Unknown",
+};
+
+function Relation({ entry, input }: { entry: Entry; input: boolean }) {
+  const { hash, linkedIndex, status } = entry;
+  const label = relationLabels[status];
+  if (!hash)
+    return (
+      <span
+        className={
+          status === "unspent" ? "text-success" : "text-muted-foreground"
+        }
+      >
+        {label}
       </span>
+    );
+  const target = input ? "output" : "input";
+  const Icon = input ? ArrowLeft : ArrowRight;
+  return (
+    <IdentifierLink
+      kind="transaction"
+      accent
+      value={hash}
+      fragment={linkedFragment(input, linkedIndex)}
+      linkLabel={`${label} ${hash}${linkedIndex != null ? `, ${target} #${linkedIndex}` : ""}`}
+      prefix={
+        <span className="inline-flex items-center gap-1 text-muted-foreground">
+          <Icon aria-hidden="true" className="size-3.5" />
+          <span
+            className={status === "pending" ? undefined : "hidden sm:inline"}
+          >
+            {label}
+          </span>
+          {linkedIndex != null && (
+            <span className="hidden xl:inline">
+              {target} #{linkedIndex}
+            </span>
+          )}
+        </span>
+      }
+    />
+  );
+}
+
+function matchesAddress(entry: Entry, address?: string) {
+  return !!address && entry.address === address;
+}
+
+function FlowTable({
+  input,
+  entries,
+  total,
+  target,
+}: {
+  input: boolean;
+  entries: Entry[];
+  total: number | null;
+  target: ReturnType<typeof flowTarget>;
+}) {
+  const title = input ? "Inputs" : "Outputs";
+  const prefix = input ? "input" : "output";
+  const [expanded, setExpanded] = useState(() =>
+    entries.some(
+      (entry, index) =>
+        index >= previewSize &&
+        (target.id === `${prefix}-${entry.index}` ||
+          matchesAddress(entry, target.address)),
     ),
-  },
-];
+  );
+  const rows = useMemo(
+    () => (expanded ? entries : entries.slice(0, previewSize)),
+    [entries, expanded],
+  );
+  const columns = useMemo<ColumnDef<Entry>[]>(
+    () => [
+      { accessorKey: "index", header: "#" },
+      {
+        accessorKey: "address",
+        header: input ? "Source" : "Destination",
+        cell: ({ row: { original: entry } }) => {
+          const selected = matchesAddress(entry, target.address);
+          return (
+            <div className="grid min-w-0 gap-0.5">
+              {entry.address ? (
+                <IdentifierLink
+                  kind="address"
+                  value={entry.address}
+                  linkLabel={
+                    selected ? `Selected address: ${entry.address}` : undefined
+                  }
+                />
+              ) : entry.status === "platform" ? (
+                <Hint content="Block reward allocated to the Dash Platform credit pool.">
+                  <span className="w-fit cursor-help">
+                    Platform credit pool
+                  </span>
+                </Hint>
+              ) : (
+                <span>
+                  {entry.status === "coinbase"
+                    ? "Coinbase"
+                    : input
+                      ? "No address"
+                      : entry.status === "unspendable"
+                        ? "OP_RETURN"
+                        : "Script output"}
+                </span>
+              )}
+              <div className="grid min-h-6 min-w-0 items-center text-xs [&_.dash-data-mono]:text-xs">
+                <Relation entry={entry} input={input} />
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "amount",
+        header: "DASH",
+        cell: ({ row }) => (
+          <span className="font-semibold">
+            {metricDuffs(row.original.amount)}
+          </span>
+        ),
+      },
+    ],
+    [input, target.address],
+  );
+  const table = useReactTable({
+    columns,
+    data: rows,
+    getRowId: (entry) => String(entry.index),
+    getCoreRowModel: getCoreRowModel(),
+  });
+  return (
+    <section
+      aria-label={title}
+      className="min-w-0 rounded-3xl bg-card p-3 sm:p-5"
+    >
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+        <TableHeading label={title} count={entries.length} />
+        {total != null && (
+          <span className="font-semibold">
+            <TransactionAmount value={total} />
+          </span>
+        )}
+      </div>
+      <DataTable
+        table={table}
+        variant="plain"
+        growColumn="address"
+        caption={`Transaction ${title.toLowerCase()}`}
+        className={`${listTableClassName} dash-flow-table [&_.dash-data-mono]:text-[13px] [&_[data-column=amount]]:text-right [&_td[data-grow]]:min-w-0 [&_td]:px-1.5 [&_th]:px-1.5 sm:[&_td]:px-3 sm:[&_th]:px-3`}
+        getRowProps={(entry) => {
+          const id = `${prefix}-${entry.index}`;
+          const matches = matchesAddress(entry, target.address);
+          return {
+            id,
+            tabIndex: target.id === id || matches ? -1 : undefined,
+            "data-address-match": matches || undefined,
+            "aria-current": target.id === id ? "location" : undefined,
+          };
+        }}
+        isFetching={false}
+        isEmpty={!entries.length}
+        emptyMessage={`No ${title.toLowerCase()}`}
+      />
+      {entries.length > previewSize && (
+        <button
+          type="button"
+          className="min-h-10 rounded-lg px-2 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded
+            ? "Show less"
+            : `Show all ${entries.length} ${title.toLowerCase()}`}
+        </button>
+      )}
+    </section>
+  );
+}
 
 export function TransactionInputsOutputs({
   transaction,
-  coinbase,
+  totals,
   viewedAddress,
 }: {
   transaction: ApiTransaction;
-  coinbase: boolean;
+  totals: ReturnType<typeof transactionTotals>;
   viewedAddress?: string;
 }) {
-  const fragment = useLocation({ select: (location) => location.hash });
-  const titleId = useId();
+  const hash = useLocation({ select: (location) => location.hash });
+  const hydrated = useHydrated();
+  const fragment = hydrated ? hash : "";
+  const target = flowTarget(fragment, viewedAddress);
   const sectionId = `io-${transaction.hash}`;
-  const { vIn, vOut } = transaction;
-  const rows = useMemo<IoEntry[]>(
-    () => [
-      ...(vIn ?? []).map(
-        (input, index): IoEntry => ({
-          type: "Input",
+  const inputs = useMemo(
+    () =>
+      (transaction.vIn ?? []).map(
+        (input, index): Entry => ({
           index,
           address: input.address,
-          matchesViewedAddress:
-            !!viewedAddress && input.address === viewedAddress,
           amount: transactionAmount(input.amount),
-          linkedHash: input.prevTxHash,
+          hash: input.prevTxHash,
           linkedIndex: input.vOutIndex,
-          fallback: coinbase ? "Coinbase" : "No address",
+          status: input.prevTxHash
+            ? "previous"
+            : totals.coinbase
+              ? "coinbase"
+              : "unknown",
         }),
       ),
-      ...(vOut ?? []).map(
-        (output): IoEntry => ({
-          type: "Output",
+    [transaction.vIn, totals.coinbase],
+  );
+  const platformReward =
+    totals.coinbase &&
+    !!transaction.extraPayload &&
+    "creditPoolBalance" in transaction.extraPayload &&
+    transaction.extraPayload.creditPoolBalance != null;
+  const outputs = useMemo(
+    () =>
+      (transaction.vOut ?? []).map(
+        (output): Entry => ({
           index: output.number,
           address: output.address,
-          matchesViewedAddress:
-            !!viewedAddress && output.address === viewedAddress,
           amount: transactionAmount(output.value),
-          linkedHash: output.spentTxId,
-          fallback: output.scriptPubKeyASM?.startsWith("OP_RETURN")
-            ? "OP_RETURN"
-            : "Script output",
+          hash: output.spentTxId,
+          linkedIndex: output.spentIndex,
+          status: outputStatus(output, platformReward),
         }),
       ),
-    ],
-    [vIn, vOut, coinbase, viewedAddress],
+    [transaction.vOut, platformReward],
   );
-  const table = useReactTable({
-    data: rows,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getRowId: (row) => `${row.type}-${row.index}`,
-  });
   useEffect(() => {
-    if (fragment === sectionId) {
-      document.getElementById(sectionId)?.scrollIntoView({ block: "start" });
-    } else if (/^output-\d+$/.test(fragment))
-      document.getElementById(fragment)?.scrollIntoView({ block: "center" });
-  }, [fragment, sectionId]);
+    if (!hydrated) return;
+    if (!fragment && !viewedAddress) return;
+    const frame = requestAnimationFrame(() => {
+      const section = document.getElementById(sectionId);
+      const row = section?.querySelector<HTMLElement>(
+        '[data-address-match], [aria-current="location"]',
+      );
+      if (row) {
+        row.focus({ preventScroll: true });
+        row.scrollIntoView({ block: "center" });
+      } else if (fragment === sectionId) {
+        section?.scrollIntoView({ block: "start" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [fragment, hydrated, sectionId, viewedAddress]);
   return (
-    <section
+    <div
+      key={target.id ?? target.address}
       id={sectionId}
-      aria-labelledby={titleId}
-      className="min-w-0 scroll-mt-22 rounded-3xl bg-card p-4 sm:p-6 [&_tr:has([data-viewed-address])]:bg-action-subtle"
+      className="relative grid scroll-mt-22 items-start gap-4 lg:grid-cols-2 lg:gap-8"
     >
-      <TableHeading
-        id={titleId}
-        className="mb-4"
-        label="Inputs & outputs"
-        count={table.getRowModel().rows.length}
+      <FlowTable input entries={inputs} total={totals.input} target={target} />
+      <ArrowRight
+        aria-hidden="true"
+        className="absolute left-1/2 top-6 hidden size-5 -translate-x-1/2 text-muted-foreground lg:block"
       />
-      <div className="overflow-x-auto">
-        <DataTable
-          table={table}
-          variant="plain"
-          growColumn="address"
-          caption="Transaction inputs and outputs"
-          className={`${listTableClassName} [&_.dash-data-mono]:text-[13px] [&_.dash-data-mono]:leading-5 [&_[data-column=index]]:text-right [&_[data-column=amount]]:text-right [&_[data-column=linkedHash]]:min-w-52 [&_td[data-column=linkedHash]]:w-2/5 [&_tr:target]:bg-action-subtle`}
-          getRowProps={(row) => ({
-            id: row.type === "Output" ? `output-${row.index}` : undefined,
-          })}
-          isFetching={false}
-          isEmpty={!table.getRowModel().rows.length}
-          emptyMessage={
-            table.getColumn("type")?.getIsFiltered()
-              ? "No entries of this type."
-              : "No inputs or outputs."
-          }
-        />
-      </div>
-    </section>
+      <FlowTable
+        input={false}
+        entries={outputs}
+        total={totals.output}
+        target={target}
+      />
+    </div>
   );
 }

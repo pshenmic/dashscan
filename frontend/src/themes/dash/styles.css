@@ -416,6 +416,21 @@ tr:has([id^="peer-address-"]:focus) {
   background-color: var(--action-subtle);
 }
 
+.dash-flow-table tr:is([aria-current="location"], [data-address-match]) {
+  position: relative;
+  background-color: var(--action-subtle);
+  outline: none;
+}
+
+.dash-flow-table tr:is([aria-current="location"], [data-address-match])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-xl);
+  pointer-events: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   :root[data-theme="dash"] .dash-copy-control[data-status="idle"] .dash-copy-button {
     opacity: 0;

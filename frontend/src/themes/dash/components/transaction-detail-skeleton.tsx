@@ -13,8 +13,9 @@ export function TransactionDetailSkeleton() {
         <SkeletonBar className="h-12 flex-1" />
       </div>
       <SkeletonBar className="h-8 w-64 max-w-full rounded-xl" />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        {["details", "payload"].map((panel) => (
+      <SkeletonBar className="h-10 w-full rounded-xl" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {["inputs", "outputs"].map((panel) => (
           <div
             key={panel}
             className="min-w-0 space-y-3 rounded-3xl bg-card p-4 sm:p-6"
@@ -23,10 +24,6 @@ export function TransactionDetailSkeleton() {
             <SkeletonBar className="h-56 w-full" />
           </div>
         ))}
-      </div>
-      <div className="space-y-6 rounded-3xl bg-card p-6">
-        <SkeletonBar className="w-64" />
-        <SkeletonBar className="h-64 w-full" />
       </div>
     </main>
   );
