@@ -45,12 +45,13 @@ export const Route = createFileRoute("/address/$address")({
     deps: { page, limit, order, type, hash },
   }) =>
     prefetchSsrData(context.queryClient, [
-      async () => {
-        await context.queryClient.fetchQuery(
+      () =>
+        context.queryClient.prefetchQuery(
           addressQueryOptions({ network: defaultNetwork, address }),
-        );
+        ),
+      async () => {
         if (!hash)
-          void context.queryClient.prefetchInfiniteQuery(
+          await context.queryClient.prefetchInfiniteQuery(
             addressTransactionsQueryOptions({
               network: defaultNetwork,
               address,

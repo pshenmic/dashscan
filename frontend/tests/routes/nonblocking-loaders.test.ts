@@ -36,6 +36,34 @@ describe("route data loading", () => {
     }
   });
 
+  it("prefetches address details and history together before SSR", async () => {
+    const loader = addressDetailRoute.options.loader;
+    if (typeof loader !== "function") throw new Error("Expected an address loader");
+    vi.useFakeTimers();
+    const queryClient = {
+      prefetchQuery: vi.fn(() => new Promise(resolve => setTimeout(resolve, 10))),
+      prefetchInfiniteQuery: vi.fn(() => new Promise(resolve => setTimeout(resolve, 20))),
+    };
+    try {
+      const done = vi.fn();
+      const loading = loader({
+        context: { queryClient },
+        params: { address: "address" },
+        deps: { page: 2, limit: 25, order: "asc" },
+      } as never);
+      void Promise.resolve(loading).then(done);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(done).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(done).toHaveBeenCalledOnce();
+      expect(queryClient.prefetchInfiniteQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ initialPageParam: 2 }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("starts the requested transaction page without waiting for it", async () => {
     const queryClient = {
       fetchQuery: vi.fn().mockResolvedValue({ height: 42, hash: "block" }),

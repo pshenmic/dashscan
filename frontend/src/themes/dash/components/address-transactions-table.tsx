@@ -1,5 +1,10 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import {
+  Link,
+  useHydrated,
+  useNavigate,
+  useSearch,
+} from "@tanstack/react-router";
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -248,6 +253,8 @@ export function AddressTransactionsTable({
     ...transactionQueryOptions({ network, hash: hash ?? "" }),
     enabled: searching && !!lookup.data?.transaction,
   });
+  const hydrated = useHydrated();
+  const history = infinite.data;
   const found = transaction.data;
   const rows = useMemo(() => {
     if (searching)
@@ -257,21 +264,22 @@ export function AddressTransactionsTable({
           getTransactionType(found.type)?.name === transactionType)
         ? [found]
         : [];
-    if (!isInfinite) return infinite.data?.pages[0]?.resultSet ?? [];
+    if (!isInfinite) return history?.pages[0]?.resultSet ?? [];
     const seen = new Set<string>();
-    return (
-      infinite.data?.pages.flatMap((batch) => batch.resultSet) ?? []
-    ).filter((transaction) => {
-      if (seen.has(transaction.hash)) return false;
-      seen.add(transaction.hash);
-      return true;
-    });
-  }, [searching, found, address, transactionType, isInfinite, infinite.data]);
+    return (history?.pages.flatMap((batch) => batch.resultSet) ?? []).filter(
+      (transaction) => {
+        if (seen.has(transaction.hash)) return false;
+        seen.add(transaction.hash);
+        return true;
+      },
+    );
+  }, [searching, found, address, transactionType, isInfinite, history]);
   const activeQuery = searching
     ? lookup.data?.transaction && !lookup.isError
       ? transaction
       : lookup
     : infinite;
+  const fetching = hydrated ? activeQuery.isFetching : activeQuery.isPending;
   const columns = useMemo(
     () =>
       transactionColumns(
@@ -298,7 +306,7 @@ export function AddressTransactionsTable({
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.hash,
   });
-  const currentData = infinite.data?.pages[0];
+  const currentData = history?.pages[0];
   const count = searching
     ? activeQuery.isPending || activeQuery.isError
       ? null
@@ -327,7 +335,7 @@ export function AddressTransactionsTable({
           count={activeQuery.isPlaceholderData ? undefined : count}
         >
           <output className="sr-only">
-            {activeQuery.isFetching ? "Updating transactions…" : ""}
+            {fetching ? "Updating transactions…" : ""}
           </output>
         </TableHeading>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
@@ -380,7 +388,7 @@ export function AddressTransactionsTable({
       <div className="relative overflow-x-auto">
         <DataTable
           table={table}
-          isFetching={activeQuery.isFetching}
+          isFetching={fetching}
           isEmpty={rows.length === 0}
           variant="plain"
           growColumn="hash"
@@ -399,7 +407,7 @@ export function AddressTransactionsTable({
       </div>
       {!searching && isInfinite && hasMore && (
         <LoadMore
-          loading={infinite.isFetching || infinite.isPlaceholderData}
+          loading={fetching || infinite.isPlaceholderData}
           failed={infinite.isFetchNextPageError}
           onLoad={infinite.fetchNextPage}
           errorMessage="Could not load more transactions."
