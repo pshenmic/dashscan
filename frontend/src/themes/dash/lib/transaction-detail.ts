@@ -1,4 +1,4 @@
-import type { ApiTransaction } from "@/lib/api/types";
+import type { ApiTransaction, ApiVOut } from "@/lib/api/types";
 import { txTypeNum } from "@/lib/transaction-types";
 
 export function isPendingTransaction(transaction: ApiTransaction) {
@@ -21,6 +21,30 @@ export function transactionAmount(value: unknown): number | null {
   if (typeof value === "string" && !/^\d+$/.test(value)) return null;
   const amount = Number(value);
   return Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
+}
+
+export function outputStatus(output: ApiVOut, hasPlatformPool: boolean) {
+  const { scriptPubKeyASM, spentTxId, spentHeight } = output;
+  if (scriptPubKeyASM?.startsWith("OP_RETURN")) {
+    return hasPlatformPool &&
+      scriptPubKeyASM === "OP_RETURN" &&
+      output.value > 0
+      ? "platform"
+      : "unspendable";
+  }
+  if (spentTxId === null) return "unspent";
+  if (!spentTxId) return "unknown";
+  return spentHeight === null ? "pending" : "spent";
+}
+
+export function flowTarget(fragment: string, viewedAddress?: string) {
+  if (/^(input|output)-\d+$/.test(fragment)) return { id: fragment };
+  return { address: viewedAddress };
+}
+
+export function linkedFragment(input: boolean, index?: number | null) {
+  if (index == null || !Number.isSafeInteger(index) || index < 0) return;
+  return `${input ? "output" : "input"}-${index}`;
 }
 
 function sumAmounts(values: unknown[]): number | null {

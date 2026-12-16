@@ -53,6 +53,8 @@ export interface ApiVIn {
 
 export interface ApiVOut {
   spentTxId?: string | null;
+  spentIndex?: number | null;
+  spentHeight?: number | null;
   value: number;
   number: number;
   scriptPubKeyASM: string;
