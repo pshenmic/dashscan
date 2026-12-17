@@ -1,50 +1,79 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { z } from "zod";
-import { blocksInfiniteQueryOptions } from "@/lib/api/blocks";
-import { paginationSearchSchema } from "@/lib/pagination";
+import {
+  blockLookupQueryOptions,
+  blocksInfiniteQueryOptions,
+  blocksQueryOptions,
+} from "@/lib/api/blocks";
+import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import { useActiveTheme } from "@/themes/active";
-import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
-import RedesignBlocksListPage from "@/themes/neo/pages/blocks-list";
-
-const ClassicBlocksListPage = lazy(
-  () => import("@/themes/dash/pages/blocks-list"),
-);
+import BlocksListPage from "@/themes/dash/pages/blocks-list";
 
 const blocksSearchSchema = paginationSearchSchema.extend({
   superblock: z.boolean().optional().catch(undefined),
+  view: z.enum(["pagination", "infinite"]).optional().catch(undefined),
+  order: z.enum(["asc", "desc"]).default("desc").catch("desc"),
+  height: z.coerce
+    .string()
+    .regex(/^\d+$/)
+    .refine((value) => Number.isSafeInteger(Number(value)))
+    .optional()
+    .catch(undefined),
+  hash: z
+    .string()
+    .regex(/^[a-f\d]{64}$/i)
+    .transform((value) => value.toLowerCase())
+    .optional()
+    .catch(undefined),
 });
 
 export const Route = createFileRoute("/blocks/")({
+  search: {
+    middlewares: [
+      stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE, order: "desc" }),
+    ],
+  },
   validateSearch: blocksSearchSchema,
-  loaderDeps: ({ search: { superblock } }) => ({ superblock }),
+  loaderDeps: ({ search }) => search,
   component: BlocksListRoute,
   head: () => ({
     meta: [{ title: "Blocks | Dashscan" }],
   }),
-  loader: ({ context, deps: { superblock } }) =>
+  loader: ({
+    context,
+    deps: { superblock, page, limit, order, view, height, hash },
+  }) =>
     prefetchSsrData(context.queryClient, [
-      () =>
-        context.queryClient.prefetchInfiniteQuery(
-          blocksInfiniteQueryOptions({
+      () => {
+        const value = hash ?? height;
+        if (value !== undefined) {
+          return context.queryClient.prefetchQuery(
+            blockLookupQueryOptions({ network: defaultNetwork, value }),
+          );
+        }
+        if (view === "infinite" || (view == null && page === 1))
+          return context.queryClient.prefetchInfiniteQuery(
+            blocksInfiniteQueryOptions({
+              network: defaultNetwork,
+              limit,
+              order,
+              superblock,
+            }),
+          );
+        return context.queryClient.prefetchQuery(
+          blocksQueryOptions({
             network: defaultNetwork,
-            limit: 25,
-            order: "desc",
+            page,
+            limit,
+            order,
             superblock,
           }),
-        ),
+        );
+      },
     ]),
 });
 
 function BlocksListRoute() {
-  const theme = useActiveTheme();
-  const { page, limit } = Route.useSearch();
-  if (theme === "neo") return <RedesignBlocksListPage />;
-  return (
-    <Suspense fallback={<LazyThemePageFallback />}>
-      <ClassicBlocksListPage page={page} limit={limit} />
-    </Suspense>
-  );
+  return <BlocksListPage {...Route.useSearch()} />;
 }

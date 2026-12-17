@@ -62,7 +62,7 @@ interface FetchPeersInput extends PaginationParams {
   ip?: string;
 }
 
-async function getPeers(params: FetchPeersInput) {
+async function getPeers(params: FetchPeersInput, signal?: AbortSignal) {
   const url = new URL("/peers", getBaseUrl(params.network));
   if (params.page !== undefined)
     url.searchParams.set("page", String(params.page));
@@ -75,7 +75,7 @@ async function getPeers(params: FetchPeersInput) {
   if (params.userAgent) url.searchParams.set("user_agent", params.userAgent);
   if (params.ip) url.searchParams.set("ip", params.ip);
 
-  const response = await apiFetch(url);
+  const response = await apiFetch(url, { signal });
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
@@ -84,6 +84,7 @@ async function getPeers(params: FetchPeersInput) {
 
 interface FetchAllPeersInput {
   network: Network;
+  available?: boolean;
 }
 
 export function toGeoPoint(peer: ApiPeer): PeerGeoPoint | null {
@@ -132,12 +133,35 @@ export function decodeServices(services: number | null): {
   return { names, unknownBits };
 }
 
-async function getAllPeers(params: FetchAllPeersInput): Promise<ApiPeer[]> {
-  const response = await getPeers({
-    network: params.network,
-    order: "desc",
-  });
-  return response.resultSet;
+async function getAllPeers(
+  params: FetchAllPeersInput,
+  signal?: AbortSignal,
+): Promise<ApiPeer[]> {
+  const snapshot = await getPeers({ ...params, order: "desc" }, signal);
+  if (snapshot.resultSet.length >= snapshot.pagination.total) {
+    return snapshot.resultSet;
+  }
+  const peers = new Map<string, ApiPeer>();
+  let page = 1;
+  let loaded = 0;
+  let total: number | undefined;
+  while (true) {
+    const response = await getPeers(
+      { ...params, order: "desc", page, limit: 100 },
+      signal,
+    );
+    total ??= response.pagination.total;
+    if (response.pagination.page !== page) {
+      throw new Error("Incomplete peer list returned by API");
+    }
+    for (const peer of response.resultSet) peers.set(peer.address, peer);
+    loaded += response.resultSet.length;
+    if (loaded >= total) return [...peers.values()];
+    if (response.resultSet.length === 0) {
+      throw new Error("Incomplete peer list returned by API");
+    }
+    page += 1;
+  }
 }
 
 async function getPeerUserAgents(
@@ -160,8 +184,8 @@ export const fetchAllPeers = createServerFn({ method: "POST" })
 
 export function allPeersQueryOptions(params: FetchAllPeersInput) {
   return queryOptions({
-    queryKey: ["peers-all", params.network],
-    queryFn: () => getAllPeers(params),
+    queryKey: ["peers-all", params.network, params.available],
+    queryFn: ({ signal }) => getAllPeers(params, signal),
     staleTime: 5 * 60 * 1000,
   });
 }

@@ -1,17 +1,22 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
-import { masternodeQueryOptions } from "@/lib/api/masternodes";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
+import { z } from "zod";
+import {
+  masternodeQueryOptions,
+  masternodeTransactionsQueryOptions,
+} from "@/lib/api/masternodes";
+import { DEFAULT_PAGE_SIZE, paginationSearchSchema } from "@/lib/pagination";
 import { prefetchSsrData } from "@/lib/ssr-prefetch";
 import { defaultNetwork } from "@/lib/store";
-import { useActiveTheme } from "@/themes/active";
-import { LazyThemePageFallback } from "@/themes/LazyThemeFallback";
-import RedesignMasternodeDetailPage from "@/themes/neo/pages/masternode-detail";
-
-const ClassicMasternodeDetailPage = lazy(
-  () => import("@/themes/dash/pages/masternode-detail"),
-);
+import MasternodeDetailPage from "@/themes/dash/pages/masternode-detail";
 
 export const Route = createFileRoute("/masternodes/$hash")({
+  search: {
+    middlewares: [stripSearchParams({ page: 1, limit: DEFAULT_PAGE_SIZE })],
+  },
+  validateSearch: paginationSearchSchema.extend({
+    view: z.enum(["pagination", "infinite"]).optional().catch(undefined),
+  }),
+  loaderDeps: ({ search }) => search,
   component: MasternodeDetailRoute,
   head: ({ params }) => ({
     meta: [
@@ -25,22 +30,26 @@ export const Route = createFileRoute("/masternodes/$hash")({
       { name: "twitter:image", content: `/og/masternode/${params.hash}` },
     ],
   }),
-  loader: ({ context, params: { hash } }) =>
+  loader: ({ context, params: { hash }, deps: { page, limit, view } }) =>
     prefetchSsrData(context.queryClient, [
-      () =>
-        context.queryClient.prefetchQuery(
+      async () => {
+        const node = await context.queryClient.fetchQuery(
           masternodeQueryOptions({ network: defaultNetwork, hash }),
-        ),
+        );
+        if (node)
+          void context.queryClient.prefetchInfiniteQuery(
+            masternodeTransactionsQueryOptions({
+              network: defaultNetwork,
+              hash: node.proTxHash,
+              page: view === "infinite" ? 1 : page,
+              limit,
+            }),
+          );
+      },
     ]),
 });
 
 function MasternodeDetailRoute() {
-  const theme = useActiveTheme();
   const { hash } = Route.useParams();
-  if (theme === "neo") return <RedesignMasternodeDetailPage hash={hash} />;
-  return (
-    <Suspense fallback={<LazyThemePageFallback />}>
-      <ClassicMasternodeDetailPage hash={hash} />
-    </Suspense>
-  );
+  return <MasternodeDetailPage hash={hash} />;
 }

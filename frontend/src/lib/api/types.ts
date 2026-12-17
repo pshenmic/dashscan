@@ -29,6 +29,17 @@ export interface ApiBlock {
   confirmations: number;
   nonce: number;
   superblock?: boolean | null;
+  fees?: number | null;
+}
+
+export interface ApiBlockReward {
+  height: number | null;
+  subsidy: number | null;
+  fees: number | null;
+  miner: number | null;
+  masternode: number | null;
+  platform: number | null;
+  treasury: number | null;
 }
 
 export interface ApiVIn {
@@ -41,6 +52,9 @@ export interface ApiVIn {
 }
 
 export interface ApiVOut {
+  spentTxId?: string | null;
+  spentIndex?: number | null;
+  spentHeight?: number | null;
   value: number;
   number: number;
   scriptPubKeyASM: string;
@@ -76,13 +90,20 @@ export interface ApiMnHfSignal {
   sig: string;
 }
 
-export interface ApiProRegTxPayload {
+interface ApiProviderService {
+  ipAddress?: string;
+  port?: number;
+  netInfo?: {
+    entries: Record<string, { address: string | null; port: number | null }[]>;
+  };
+}
+
+export interface ApiProRegTxPayload extends ApiProviderService {
+  shares?: { amount: string | number; keyIdOwner: string }[] | null;
   version: number;
   type: number;
   mode: number;
   collateralOutpoint: ApiOutPoint;
-  ipAddress: string;
-  port: number;
   keyIdOwner: string;
   keyIdVoting: string;
   pubKeyOperator: string;
@@ -95,12 +116,10 @@ export interface ApiProRegTxPayload {
   payloadSig: string;
 }
 
-export interface ApiProUpServTxPayload {
+export interface ApiProUpServTxPayload extends ApiProviderService {
   version: number;
   type: number;
   proTxHash: string;
-  ipAddress: string;
-  port: number;
   scriptOperatorPayout: string;
   inputsHash: string;
   platformNodeID: string;
@@ -129,6 +148,7 @@ export interface ApiProUpRevTxPayload {
 }
 
 export interface ApiCbTxPayload {
+  merkleRootAssetUnlocks?: string | null;
   version: number;
   height: number;
   merkleRootMNList: string;
@@ -164,7 +184,32 @@ export interface ApiAssetUnlockTxPayload {
   quorumSig: string;
 }
 
+export interface ApiProDisTxPayload {
+  version: number;
+  actorIndex: number;
+  proTxHash: string;
+  sigs: string[];
+}
+
 export type ApiExtraPayload =
+  | { raw: string }
+  | {
+      version: number;
+      proTxHash: string;
+      shareIndex: number;
+      scriptReward: string;
+      inputsHash: string;
+      payloadSig: string;
+    }
+  | {
+      version: number;
+      proTxHash: string;
+      pubKeyOperator: string;
+      keyIdVoting: string;
+      inputsHash: string;
+      sigs: string[];
+    }
+  | ApiProDisTxPayload
   | ApiProRegTxPayload
   | ApiProUpServTxPayload
   | ApiProUpRegTxPayload
@@ -178,19 +223,19 @@ export type ApiExtraPayload =
 export interface ApiTransaction {
   hash: string;
   type: string | null;
-  blockHeight: number;
-  blockHash: string;
+  blockHeight: number | null;
+  blockHash: string | null;
   amount: string | null;
   version: number;
   vIn: ApiVIn[];
   vOut: ApiVOut[];
-  confirmations: number;
+  confirmations: number | null;
   instantLock: boolean | string | null;
   chainLocked?: boolean | null;
   coinjoin: boolean;
   multisig: boolean;
   size?: number | null;
-  timestamp: string;
+  timestamp: string | null;
   extraPayload?: ApiExtraPayload | null;
 }
 
@@ -240,6 +285,11 @@ export interface GeoIpInfo {
 
 export interface ApiMasternode {
   proTxHash: string;
+  outpoint?: string | null;
+  platformNodeId?: string | null;
+  platformP2PPort?: number | null;
+  platformHTTPPort?: number | null;
+  registrationTimestamp?: string | null;
   address: string;
   payee: string;
   status: string;
@@ -289,9 +339,19 @@ export interface ApiGovernanceBudget {
   enoughFundsCount: number;
   remainingAllPass: number;
   remainingEnoughVotes: number;
+  enoughVotesAndFundsTotal?: number | null;
+  enoughVotesAndFundsCount?: number | null;
+  remainingEnoughVotesAndFunds?: number | null;
+  requiredVotes?: number | null;
+  votingDeadline?: string | null;
 }
 
 export interface ApiChainStats {
+  blockSubsidy?: number | null;
+  blockFees?: number | null;
+  peakHashRate?: string | null;
+  peakHashRateTimestamp?: string | null;
+  networkUpgrades?: ApiNetworkUpgrade[] | null;
   chain: string | null;
   sizeOnDisk: number | null;
   difficulty: number | null;
@@ -311,17 +371,67 @@ export interface ApiAddressBalanceEntry {
   concentration: string | null;
 }
 
+export interface ApiNetworkUpgrade {
+  id: string;
+  type: string;
+  status: string;
+  activationHeight: number | null;
+}
+
+export interface ApiRichListResponse
+  extends PaginatedResponse<ApiAddressBalanceEntry> {
+  utxoSummary?: {
+    height: number;
+    blockHash: string;
+    outputCount: number;
+    totalAmountDuffs: string;
+  } | null;
+}
+
 export interface ApiAddressActivityEntry {
   address: string | null;
   txCount: number | null;
 }
 
 export interface ApiTransactionsBreakdown {
+  fees?: number | null;
+  averageFee?: number | null;
+  coinjoinAmount?: number | null;
   total: number | null;
   special: number | null;
   coinjoin: number | null;
   multisig: number | null;
   normal: number | null;
+}
+
+export interface ApiChainHistoryEntry {
+  timestamp: string;
+  data: {
+    hashRate: string | null;
+    difficulty: number | null;
+    transactionsPerSecond: number | null;
+    creditPoolBalance: number | null;
+    fees: number | null;
+    feesPerBlock: number | null;
+    coinjoinAmount: number | null;
+    masternodes: number | null;
+    masternodesEnabled: number | null;
+    evonodes: number | null;
+    evonodesEnabled: number | null;
+    peers: number | null;
+    utxoCount: number | null;
+    utxoAmount: number | null;
+  };
+}
+
+export interface ApiAddressHistoryEntry {
+  timestamp: string;
+  data: { newAddresses: number | null; totalAddresses: number | null };
+}
+
+export interface ApiAssetStats {
+  assetLock: { count: number | null; amount: string | null };
+  assetUnlock: { count: number | null; amount: string | null };
 }
 
 export interface ApiGovernanceObject {
@@ -368,6 +478,12 @@ export interface ApiProposalVote {
 }
 
 export interface ApiProposalDetail extends ApiGovernanceObject {
+  payouts?: {
+    height: number;
+    timestamp: string;
+    amount: number;
+    txid: string;
+  }[];
   fundingResult: ApiVoteResult | null;
   deleteResult: ApiVoteResult | null;
   endorsedResult: ApiVoteResult | null;
