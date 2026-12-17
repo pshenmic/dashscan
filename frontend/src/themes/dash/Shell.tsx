@@ -6,8 +6,8 @@ import Header from "@/themes/dash/components/header";
 
 export default function ClassicShell({ children }: { children: ReactNode }) {
   const contentId = useId();
-  const isHome = useRouterState({
-    select: (state) => state.location.pathname === "/",
+  const path = useRouterState({
+    select: (state) => state.location.pathname,
   });
   return (
     <div className="relative isolate flex min-h-dvh flex-col">
@@ -17,12 +17,12 @@ export default function ClassicShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <DashBackground />
+      {path !== "/statistics" && <DashBackground />}
       <Header />
       <div
         id={contentId}
         tabIndex={-1}
-        className={isHome ? "flex-1" : "flex-1 pb-12"}
+        className={path === "/" ? "flex-1" : "flex-1 pb-12"}
       >
         {children}
       </div>
