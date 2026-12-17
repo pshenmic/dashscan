@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { networkStatisticsQuery } from "@/lib/dashboard";
+import { chainHistoryQueryOptions } from "@/lib/api/stats";
+import { comparisonRange } from "@/themes/dash/lib/comparison";
 import { Route as addressDetailRoute } from "@/routes/address.$address";
 import { Route as addressesRoute } from "@/routes/addresses";
 import { Route as blockDetailRoute } from "@/routes/blocks.$hashOrHeight";
@@ -94,7 +95,10 @@ describe("route data loading", () => {
 
   it("uses hourly intervals for one day of network statistics", () => {
     const end = Date.UTC(2025, 0, 2);
-    expect(networkStatisticsQuery("mainnet", end, 1).queryKey).toEqual([
+    expect(chainHistoryQueryOptions({
+      network: "mainnet",
+      ...comparisonRange(Date.UTC(2025, 0, 1), end),
+    }).queryKey).toEqual([
       "chainHistory",
       "mainnet",
       "2025-01-01T00:00:00.000Z",

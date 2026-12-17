@@ -1,5 +1,3 @@
-import { chainHistoryQueryOptions } from "@/lib/api/stats";
-import type { Network } from "@/lib/store";
 import type { ApiChainHistoryEntry } from "@/lib/api/types";
 import { DAY_MS, utcDayStart } from "@/lib/time";
 
@@ -83,20 +81,4 @@ export function statisticsSearch(raw: Record<string, unknown>): {
   return days === 7 || days === 90 || days === 1
     ? { ...mode, days }
     : mode;
-}
-
-export function networkStatisticsQuery(
-  network: Network,
-  end: number,
-  days = 30,
-  all = false,
-) {
-  return chainHistoryQueryOptions({
-    network,
-    timestampStart: new Date(
-      all ? DASH_LAUNCH_DAY : end - days * DAY_MS,
-    ).toISOString(),
-    timestampEnd: new Date(end).toISOString(),
-    intervalsCount: all ? 90 : days === 1 ? 24 : Math.min(days, 90),
-  });
 }
