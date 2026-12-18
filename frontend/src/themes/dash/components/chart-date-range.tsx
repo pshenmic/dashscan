@@ -44,6 +44,7 @@ export function ChartDateRange({
   segmented = false,
   className,
   include24h = false,
+  includeYear = false,
 }: {
   value: ChartPeriod;
   today: number;
@@ -53,6 +54,7 @@ export function ChartDateRange({
   segmented?: boolean;
   className?: string;
   include24h?: boolean;
+  includeYear?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DateRange>();
@@ -74,6 +76,7 @@ export function ChartDateRange({
         "flex min-w-0 max-w-full flex-wrap items-center gap-0.5",
         segmented &&
           "dash-heading-scrim flex-nowrap rounded-xl p-1 [&_button[aria-pressed=true]]:bg-card [&_button[aria-pressed=true]]:font-semibold [&_button[aria-pressed=true]]:text-accent",
+        includeYear && "flex-wrap",
         className,
       )}
     >
@@ -103,6 +106,17 @@ export function ChartDateRange({
           {preset}D
         </button>
       ))}
+      {includeYear && (
+        <button
+          type="button"
+          className={presetClass}
+          aria-label="Last 365 complete UTC days"
+          aria-pressed={!allSelected && value.days === 365}
+          onClick={() => apply({ days: 365 })}
+        >
+          1Y
+        </button>
+      )}
       {onSelectAll && (
         <button
           type="button"
@@ -122,7 +136,7 @@ export function ChartDateRange({
         onOpenChange={(next) => {
           if (next)
             setDraft(
-              allSelected
+              allSelected || value.days > MAX_DAYS
                 ? undefined
                 : {
                     from: new Date(end - value.days * DAY_MS),
