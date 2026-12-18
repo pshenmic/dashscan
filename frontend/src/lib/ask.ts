@@ -199,8 +199,9 @@ function countryCode(name: string) {
       );
       const label = names.of(code);
       if (label && code !== "ZZ") {
-        countryCodes.set(label.toLowerCase(), code);
-        countryCodes.set(code.toLowerCase(), code);
+        const canonical = new Intl.Locale(`en-${code}`).region ?? code;
+        countryCodes.set(label.toLowerCase(), canonical);
+        countryCodes.set(code.toLowerCase(), canonical);
       }
     }
   }

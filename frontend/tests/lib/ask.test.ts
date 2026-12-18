@@ -10,6 +10,13 @@ import {
 } from "@/lib/ask";
 
 describe("Ask AI", () => {
+  it("uses canonical country codes even for historical aliases", () => {
+    expect(offlinePlan("Compare masternodes in Germany and France")).toMatchObject([
+      { country: "DE" },
+      { country: "FR" },
+    ]);
+    expect(offlinePlan("Masternodes in FX")).toMatchObject([{ country: "FR" }]);
+  });
   it.each(examples)(
     "can run the suggested query without a key: %s",
     (question) => {
