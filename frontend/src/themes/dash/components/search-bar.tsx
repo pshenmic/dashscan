@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/popover";
 import { Hint } from "@/components/ui/tooltip";
 import { searchQueryOptions } from "@/lib/api/search";
+import { isQuestion } from "@/lib/ask";
 import { formatNumber } from "@/lib/format";
 import { appStore } from "@/lib/store";
 import {
@@ -18,6 +19,7 @@ import {
   searchPath,
   useSearchHistory,
 } from "@/themes/dash/lib/search-history";
+import { AskPanel, useAsk } from "./ask-panel";
 import { HomeIcon } from "./home-icon";
 
 interface SearchBarProps {
@@ -69,6 +71,14 @@ export default function SearchBar({
   const history = useSearchHistory(network);
   const trimmedQuery = query.trim();
   const hint = searchHint(trimmedQuery, network);
+  const canAsk = !!hint && isQuestion(trimmedQuery);
+  const assistant = useAsk();
+  function submitQuestion(text: string) {
+    setQuery(text);
+    void assistant.submit(text);
+    setOpen(true);
+    inputRef.current?.focus();
+  }
   const showingHistory = trimmedQuery.length === 0;
   const open =
     (controlledOpen ?? localOpen) &&
@@ -166,7 +176,21 @@ export default function SearchBar({
     onNavigate?.();
   }
 
-  const suggestions = (
+  const suggestions = canAsk ? (
+    <AskPanel
+      id={listId}
+      state={assistant}
+      question={trimmedQuery}
+      network={network}
+      onSubmit={submitQuestion}
+      onNavigate={() => {
+        assistant.reset(true);
+        setOpen(false);
+        setQuery("");
+        onNavigate?.();
+      }}
+    />
+  ) : (
     <>
       <div aria-live="polite" className="text-sm text-muted-foreground">
         {showingHistory ? null : hint ? (
@@ -263,6 +287,10 @@ export default function SearchBar({
             className={`flex w-full min-w-0 items-center gap-2 border border-input bg-background transition-shadow duration-150 focus-within:ring-2 focus-within:ring-ring ${compact ? "h-10 rounded-xl p-1 pl-3" : "rounded-3xl p-1.5 pl-6"}`}
             onSubmit={(event) => {
               event.preventDefault();
+              if (canAsk) {
+                submitQuestion(trimmedQuery);
+                return;
+              }
               setOpen(true);
               setDebouncedQuery(query.trim());
               if (!pending && (!showingHistory || activeIndex >= 0))
@@ -274,9 +302,10 @@ export default function SearchBar({
               ref={inputRef}
               type="search"
               role="combobox"
+              aria-haspopup={canAsk ? "dialog" : "listbox"}
               aria-label="Search blocks, transactions, addresses and masternodes"
               aria-autocomplete="list"
-              aria-busy={pending}
+              aria-busy={pending || assistant.pending}
               aria-expanded={open}
               aria-describedby={
                 descriptionId
@@ -291,9 +320,10 @@ export default function SearchBar({
               }
               autoComplete="off"
               spellCheck={false}
-              placeholder="Search…"
+              placeholder="Search or ask AI…"
               value={query}
               onChange={(event) => {
+                assistant.reset();
                 setQuery(event.target.value);
                 setOpen(true);
                 setActiveIndex(-1);
@@ -328,9 +358,10 @@ export default function SearchBar({
               className={`min-w-0 flex-1 bg-transparent font-medium text-foreground outline-none placeholder:text-muted-foreground ${compact ? "text-sm [&::-webkit-search-cancel-button]:appearance-none" : "text-lg"}`}
             />
             <span id={instructionsId} className="sr-only">
-              Enter an address, transaction or block hash, block height, or
-              masternode ProTxHash. Use arrow keys to choose a result, Enter to
-              open it, and Escape to close suggestions.
+              Ask a question with Enter, or enter an address, transaction or
+              block hash, block height, or masternode ProTxHash. Use arrow keys
+              to choose a result, Enter to open it, and Escape to close
+              suggestions.
             </span>
             {compact && query && (
               <button
@@ -338,6 +369,7 @@ export default function SearchBar({
                 aria-label="Clear search"
                 className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 onClick={() => {
+                  assistant.reset(true);
                   setQuery("");
                   setDebouncedQuery("");
                   setActiveIndex(-1);
