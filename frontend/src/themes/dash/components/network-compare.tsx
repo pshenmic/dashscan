@@ -214,10 +214,7 @@ export default function NetworkCompare({
         </div>
       </div>
       <div className="min-w-0">
-        <div
-          className="px-1 sm:px-2"
-          aria-busy={history.isFetching}
-        >
+        <div className="px-1 sm:px-2" aria-busy={history.isFetching}>
           <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[15rem_auto_15rem] lg:grid-cols-[15rem_auto_15rem_1fr]">
             <MetricPicker
               pair={pair}
@@ -275,7 +272,10 @@ export default function NetworkCompare({
             </div>
           </div>
           {history.isError ? (
-            <p role="alert" className="grid h-[clamp(26rem,57vh,50rem)] place-content-center">
+            <p
+              role="alert"
+              className="grid h-[clamp(26rem,57vh,50rem)] place-content-center"
+            >
               Network history unavailable.
               <button
                 type="button"
@@ -303,19 +303,22 @@ export default function NetworkCompare({
             />
           ) : (
             <div className="grid h-[clamp(26rem,57vh,50rem)] place-content-center text-center text-muted-foreground">
-                  No readings for this period.
-                  <button
-                    type="button"
-                    className={button}
-                    onClick={() => (zoomed ? resetZoom() : onChange("mining"))}
-                  >
-                    {zoomed ? "Reset zoom" : "View mining history"}
-                  </button>
+              No readings for this period.
+              <button
+                type="button"
+                className={button}
+                onClick={() => (zoomed ? resetZoom() : onChange("mining"))}
+              >
+                {zoomed ? "Reset zoom" : "View mining history"}
+              </button>
             </div>
           )}
           <div className="mt-1 flex items-center text-xs text-muted-foreground">
             <Popover.Root>
-              <Popover.Trigger aria-label="Chart info" className="grid size-8 place-items-center rounded-lg hover:bg-action-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-ring">
+              <Popover.Trigger
+                aria-label="Chart info"
+                className="grid size-8 place-items-center rounded-lg hover:bg-action-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-ring"
+              >
                 <Info className="size-4" />
               </Popover.Trigger>
               <Popover.Portal container={panel.current}>

@@ -78,7 +78,5 @@ export function statisticsSearch(raw: Record<string, unknown>): {
     end % DAY_MS === 0
   )
     return { ...mode, days, end };
-  return days === 7 || days === 90 || days === 1
-    ? { ...mode, days }
-    : mode;
+  return days === 7 || days === 90 || days === 1 ? { ...mode, days } : mode;
 }

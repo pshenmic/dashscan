@@ -195,7 +195,9 @@ export function ComparisonChart({
         ticksVisible: false,
       });
       coordinates.current[index] = (time) => {
-        const value = points.find((point) => point.time === timestamp(time))?.value;
+        const value = points.find(
+          (point) => point.time === timestamp(time),
+        )?.value;
         if (value == null) return null;
         const offset = pane.priceToCoordinate(value);
         if (offset == null) return null;
