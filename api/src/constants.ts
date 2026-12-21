@@ -15,6 +15,10 @@ export const SUPERBLOCK_INTERVALS = {
 
 export const GEOIP_DB_PATH = process.env.GEOIP_DB_PATH ?? 'geoip/dbip-city-ipv4.mmdb'
 
+// GeoIP lookups are synchronous mmdb reads. The masternode country filter runs
+// one per masternode, so hand the event loop back every this many lookups.
+export const GEOIP_LOOKUP_YIELD_EVERY = 500
+
 // 3d
 export const ADDRESSES_ACTIVITY_LOW_PRECISION_AFTER = 259200000
 // 8d
