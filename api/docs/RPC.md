@@ -1816,6 +1816,8 @@ Each field is either the matched object (same shape as its individual endpoint) 
 
 Answers Dash questions from the bundled documentation index (stable [dashpay/docs](https://github.com/dashpay/docs) release, core docs). The assistant searches the documentation with up to two lookups per question and three excerpts per lookup (7500 bytes of excerpt JSON combined), then replies with Markdown in the question's language. Supporting excerpts are cited as links to the exact documentation release. It does not query live network state or the explorer database.
 
+Answers may include a fenced ` ```mermaid ` chart block built from rows retrieved during the request (line/bar up to 100 points, pie up to 12 slices, sankey up to 20 links, flowchart/sequence/timeline up to 12 rows); clients can render it with Mermaid. Charting requires data tools, which are not enabled yet.
+
 Requires `OPENAI_API_KEY` and `OPENAI_BASE_URL` (any OpenAI-compatible API); optionally `AI_SEARCH_MODEL`. The index is built by `yarn docs` (Docker builds do this automatically) and loaded on first use.
 
 **Body**

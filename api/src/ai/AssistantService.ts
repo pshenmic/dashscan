@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import DocsService from '../services/DocsService';
 import { searchDocs, DocsContext } from './tools/docs';
+import { createChart, ToolResult } from './tools/charts';
 import { CHAT_PROMPT, DOCS_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } from './prompts';
 import { OPENAI_API_KEY, OPENAI_BASE_URL, AI_SEARCH_MODEL, AI_SEARCH_MAX_ROUNDS, AI_SEARCH_MAX_TOKENS } from '../constants';
 
@@ -9,14 +10,18 @@ export interface HistoryMessage {
   content: string;
 }
 
-const DOCS_TOOLS = [{
+const tool = (name: string, { description, properties, required }: any) => ({
   type: 'function',
   function: {
-    name: 'search_docs',
-    description: searchDocs.description,
-    parameters: { type: 'object', properties: searchDocs.properties, required: searchDocs.required },
+    name,
+    description,
+    parameters: { type: 'object', properties, ...(required ? { required } : {}) },
   },
-}];
+});
+
+const SEARCH_DOCS = tool('search_docs', searchDocs);
+const CREATE_CHART = tool('create_chart', createChart);
+const DOCS_TOOLS = [SEARCH_DOCS, CREATE_CHART];
 
 export default class AssistantService {
   private docsService: DocsService;
@@ -69,17 +74,22 @@ export default class AssistantService {
     ];
 
     const docs = new DocsContext();
+    // Chart inputs are scoped to this request. History is client-supplied.
+    // Data tools populate results; create_chart reads them by source.
+    const results = new Map<string, ToolResult>();
+    const charts = new Set<string>();
     let lastError: string | null = null;
 
     for (let round = 0; round < AI_SEARCH_MAX_ROUNDS; round++) {
-      const tools = mode === 'docs' ? DOCS_TOOLS : undefined;
+      let tools = mode === 'docs' ? DOCS_TOOLS : undefined;
       let toolChoice: OpenAI.Chat.ChatCompletionToolChoiceOption | undefined;
 
       if (mode === 'docs') {
         if (!docs.calls) {
           toolChoice = { type: 'function', function: { name: 'search_docs' } };
         } else if (docs.exhausted) {
-          toolChoice = 'none';
+          // Searches are exhausted; keep chart composition available.
+          tools = [CREATE_CHART];
         }
       }
 
@@ -105,32 +115,47 @@ export default class AssistantService {
         continue;
       }
       if (!tools || !message.tool_calls?.length) {
-        const answer = message.content || message.refusal || '';
-        if (!answer) {
+        // A model-written diagram could duplicate a chart or change its values.
+        const content = message.content || message.refusal || '';
+        const answer = content.replace(/(?:`{3,}|~{3,})[ \t]*mermaid\b[\s\S]*?(?:`{3,}|~{3,}|$)/gi, '');
+        if (!charts.size && answer !== content) {
+          messages.push({ role: 'user', content: 'Use create_chart for diagrams. If unavailable, give a text answer without Mermaid code.' });
+          continue;
+        }
+        if (!answer && !charts.size) {
           throw new Error('Assistant: empty model response');
         }
-        return docs.cite(answer);
+        const cited = docs.cite(answer);
+        return charts.size ? [cited.trim(), ...charts].filter(Boolean).join('\n\n') : cited;
       }
 
-      // Independent read-only lookups: run them concurrently, keep the reply order.
+      // Independent read-only calls: run them concurrently, keep the reply order.
       const calls = await Promise.all(message.tool_calls.map(async ({ id, function: call }) => {
         try {
           // The model may call a tool it was not offered; never execute it.
-          if (call.name !== 'search_docs') {
-            throw new Error(`${call.name} is not available; compose the answer from the documentation already retrieved`);
+          if (call.name !== 'search_docs' && call.name !== 'create_chart') {
+            throw new Error(`${call.name} is not available; compose the answer from the data already retrieved`);
           }
 
-          docs.reserve();
           const args = JSON.parse(call.arguments);
-          const payload = searchDocs.handler({ docsService: this.docsService }, args);
-          return { id, content: docs.excerpts(payload) };
+
+          if (call.name === 'search_docs') {
+            docs.reserve();
+            const payload = searchDocs.handler({ docsService: this.docsService }, args);
+            return { id, content: docs.excerpts(payload) };
+          }
+
+          const chart = await createChart.handler({}, args, results);
+          return { id, chart, content: 'Chart attached. Reply with text only.' };
         } catch (e) {
           lastError = e.message; // feed the error back so the model can recover
           return { id, content: `ERROR: ${e.message}` };
         }
       }));
 
-      for (const { id, content } of calls) {
+      // Publish charts only after the round, in call order even if they raced.
+      for (const { id, chart, content } of calls) {
+        if (chart) charts.add(chart);
         messages.push({ role: 'tool', tool_call_id: id, content });
       }
     }

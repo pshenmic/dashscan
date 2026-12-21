@@ -102,7 +102,9 @@ describe('AssistantService', () => {
     const result = await service.search('tell me about masternodes');
 
     assert.match(result, /Here is what I found/);
-    assert.equal(client.requests[3].tool_choice, 'none');
+    // Searches exhausted: only chart composition remains offered.
+    assert.deepEqual(client.requests[3].tools.map((t: any) => t.function.name), ['create_chart']);
+    assert.equal(client.requests[3].tool_choice, undefined);
     const toolMessage = client.requests[4].messages.find((m: any) => m.role === 'tool' && m.tool_call_id === 'call_3');
     assert.equal(toolMessage.content, 'ERROR: Documentation search limit reached');
   });
@@ -146,5 +148,46 @@ describe('AssistantService', () => {
 
     assert.equal(result, 'short');
     assert.deepEqual(client.requests[2].messages.at(-1), { role: 'user', content: TRUNCATION_PROMPT });
+  });
+
+  it('should strip model-written mermaid and ask for create_chart', async (context) => {
+    const client = fakeClient([
+      verdict('docs'),
+      toolCall('masternodes'),
+      answer('Trend\n\n```mermaid\nxychart\n  line [1, 2]\n```'),
+      answer('Here is the trend [D1].'),
+    ]);
+    const service = serviceWith(context, client, () => [docsMatch]);
+
+    const result = await service.search('plot masternodes');
+
+    assert.equal(result, `Here is the trend [${docsMatch.title}](${docsMatch.url}).`);
+    assert.doesNotMatch(result, /mermaid/);
+    const retry = client.requests[3].messages.at(-1);
+    assert.equal(retry.role, 'user');
+    assert.match(retry.content, /Use create_chart/);
+  });
+
+  it('should feed back the create_chart error when no data tool ran', async (context) => {
+    const chartCall = {
+      role: 'assistant',
+      content: null,
+      tool_calls: [{
+        id: 'chart_1',
+        type: 'function',
+        function: {
+          name: 'create_chart',
+          arguments: JSON.stringify({ type: 'line', source: 'activity_series', title: 'Trend', label: 'timestamp', value: 'value' }),
+        },
+      }],
+    };
+    const client = fakeClient([verdict('docs'), toolCall('masternodes'), chartCall, answer('I cannot chart this yet [D1].')]);
+    const service = serviceWith(context, client, () => [docsMatch]);
+
+    await service.search('chart masternodes');
+
+    assert.ok(client.requests[1].tools.some((t: any) => t.function.name === 'create_chart'));
+    const toolMessage = client.requests[3].messages.find((m: any) => m.tool_call_id === 'chart_1');
+    assert.match(toolMessage.content, /^ERROR: no earlier result for source "activity_series"/);
   });
 });
