@@ -533,7 +533,9 @@ export default function Routes({ fastify, mainController, blocksController, tran
       method: 'get',
       handler: addressesController.getAddressesActivity,
       schema: {
-        querystring: { $ref: 'timeInterval#' },
+        querystring: {
+          allOf: [{ $ref: 'timeInterval#' }, { $ref: 'paginationOptions#' }],
+        },
       }
     },
     {

@@ -295,6 +295,17 @@ no-op once the schema is current. To run it by hand:
 docker compose run --rm migrate
 ```
 
+V45 replaces the UTXO address index. The default migration blocks writes to
+`utxo` during the build. For an indexer that must keep syncing, follow the
+concurrent build and drop instructions in
+[V45](indexer/migrations/V45__utxo_address_covering_index.sql) before running
+`migrate`.
+
+If Refinery reports a checksum mismatch on V42, check which migration file
+the database used. Commit `f1344ee` changed comments in V42. Databases with
+checksum `10215940126708102639` need the V42 file from `389bc34` in their
+migration directory. Keep the remaining migrations current.
+
 ### Operations
 
 ```bash

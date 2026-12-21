@@ -208,15 +208,11 @@ export default class AddressesDAO {
     return new PaginatedResultSet(rows.map((row) => Payout.fromRow(row)), page, limit, row?.total_count ?? -1);
   }
 
-  // A row exists only once the indexer has seen the address on chain, so
-  // presence means "used". Feeds the xpub gap scan.
-  getAddressIds = async (addresses: string[]): Promise<{ id: number; address: string }[]> => {
-    if (addresses.length === 0) {
-      return [];
-    }
-
-    return this.knex('addresses').whereIn('address', addresses).select('id', 'address');
-  }
+  // Xpub scans await this query directly. Bulk UTXOs join it as a subquery.
+  getAddressIds = (addresses: string[]) =>
+    this.knex<{id: number; address: string}>('addresses')
+      .whereIn('address', addresses)
+      .select('id', 'address');
 
   /**
    * Wallet-level totals for a set of address ids.
@@ -487,24 +483,15 @@ export default class AddressesDAO {
   }
 
   getAddressesUtxo = async (addresses: string[]): Promise<Utxo[]> => {
-    const idsCTE = this.knex('addresses')
-      .whereIn('address', [...new Set(addresses)])
-      .select('id', 'address');
-
-    const blockMaxHeightSubquery = this.knex('blocks')
-      .select(this.knex.raw('MAX(height) as max_height'))
-      .as('height_subquery');
-
+    const ids = this.getAddressIds([...new Set(addresses)]).as('ids');
     const rows = await this.knex('utxo')
-      .with('ids', idsCTE)
-      .join('ids', 'ids.id', 'utxo.address_id')
+      .join(ids, 'ids.id', 'utxo.address_id')
       .leftJoin('transactions', 'transactions.id', 'utxo.tx_id')
       .leftJoin('tx_outputs', function () {
         this.on('tx_outputs.tx_id', '=', 'utxo.tx_id')
           .andOn('tx_outputs.vout_index', '=', 'utxo.vout_index');
       })
       .leftJoin('blocks', 'blocks.height', 'transactions.block_height')
-      .join(blockMaxHeightSubquery, this.knex.raw('true'))
       .select(
         'ids.address',
         'transactions.hash as prev_tx_hash',
@@ -513,7 +500,7 @@ export default class AddressesDAO {
         'tx_outputs.script_pub_key',
         'blocks.timestamp as timestamp',
         this.knex.raw('utxo.amount::text as amount'),
-        this.knex.raw('max_height - transactions.block_height + 1 as confirmations'),
+        this.knex.raw('(SELECT MAX(height) FROM blocks) - transactions.block_height + 1 as confirmations'),
       )
       .orderBy('ids.address', 'asc')
       .orderBy('utxo.amount', 'desc');

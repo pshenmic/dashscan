@@ -90,7 +90,7 @@ const schemas = [
         minimum: 1,
       },
       limit: {
-        type: ['integer', 'null'],
+        type: 'integer',
         minimum: 0,
         maximum: 100,
       },

@@ -123,12 +123,6 @@ export default class XpubService {
     };
   };
 
-  private lookupIds = async (addresses: string[]): Promise<Map<string, number>> => {
-    const rows = await this.addressesDAO.getAddressIds(addresses);
-
-    return new Map(rows.map(({address, id}) => [address, id]));
-  };
-
   /**
    * Resolves an account-level key (m/44'/5'/account') to the wallet's addresses
    * by BIP44 gap-limit scan. Branch 0 is receive, 1 change.
@@ -207,7 +201,10 @@ export default class XpubService {
 
         const slice = derived.slice(checkedTo, to).filter((address) => !known.has(address));
 
-        (await this.lookupIds(slice)).forEach((id, address) => known.set(address, id));
+        if (slice.length > 0) {
+          const rows = await this.addressesDAO.getAddressIds(slice);
+          rows.forEach(({address, id}) => known.set(address, id));
+        }
 
         checkedTo = to;
       }
