@@ -15,6 +15,16 @@ export const SUPERBLOCK_INTERVALS = {
 
 export const GEOIP_DB_PATH = process.env.GEOIP_DB_PATH ?? 'geoip/dbip-city-ipv4.mmdb'
 
+// --- AI assistant (documentation only) ---
+export const DOCS_INDEX_PATH = process.env.DOCS_INDEX_PATH ?? 'docs-index/index.json'
+export const DOCS_WEB_URL = 'https://docs.dash.org/en'
+// Any OpenAI-compatible API, both key and endpoint come from env
+export const OPENAI_API_KEY = process.env.OPENAI_API_KEY
+export const OPENAI_BASE_URL = process.env.OPENAI_BASE_URL
+export const AI_SEARCH_MODEL = process.env.AI_SEARCH_MODEL ?? 'qwen3.7-plus'
+export const AI_SEARCH_MAX_ROUNDS = 10
+export const AI_SEARCH_MAX_TOKENS = 4096
+
 // GeoIP lookups are synchronous mmdb reads. The masternode country filter runs
 // one per masternode, so hand the event loop back every this many lookups.
 export const GEOIP_LOOKUP_YIELD_EVERY = 500

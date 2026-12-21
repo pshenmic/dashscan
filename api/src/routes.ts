@@ -10,6 +10,7 @@ import GovernanceController from "./controllers/GovernanceController";
 import PeersController from "./controllers/PeersController";
 import MainController from './controllers/MainController';
 import XpubController from './controllers/XpubController';
+import AssistantController from './controllers/AssistantController';
 
 interface RoutesOptions {
   fastify: FastifyInstance;
@@ -23,6 +24,7 @@ interface RoutesOptions {
   governanceController: GovernanceController;
   peersController: PeersController;
   xpubController: XpubController;
+  assistantController: AssistantController;
 }
 
 interface RouteDefinition {
@@ -31,9 +33,10 @@ interface RouteDefinition {
   handler: any;
   schema?: any;
   sse?: SSERouteOptions;
+  config?: any;
 }
 
-export default function Routes({ fastify, mainController, blocksController, transactionsController, addressesController, masternodesController, marketController, searchController, governanceController, peersController, xpubController }: RoutesOptions): void {
+export default function Routes({ fastify, mainController, blocksController, transactionsController, addressesController, masternodesController, marketController, searchController, governanceController, peersController, xpubController, assistantController }: RoutesOptions): void {
 
   const routes: RouteDefinition[] = [
     {
@@ -337,6 +340,41 @@ export default function Routes({ fastify, mainController, blocksController, tran
       },
     },
     {
+      path: '/assistant',
+      method: 'post',
+      handler: assistantController.assistant,
+      config: {
+        rateLimit: {
+          max: 12,
+          timeWindow: '1 minute',
+        },
+      },
+      schema: {
+        body: {
+          type: 'object',
+          required: ['query'],
+          properties: {
+            query: { type: 'string', minLength: 1, maxLength: 1000 },
+            // Client-side dialogue history: final user/assistant turns only,
+            // the browser owns storage and TTL expiry.
+            history: {
+              type: 'array',
+              maxItems: 20,
+              items: {
+                type: 'object',
+                required: ['role', 'content'],
+                additionalProperties: false,
+                properties: {
+                  role: { type: 'string', enum: ['user', 'assistant'] },
+                  content: { type: 'string', minLength: 1, maxLength: 4000 },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    {
       path: '/governance/proposal/:hash',
       method: 'get',
       handler: governanceController.getProposalByHash,
@@ -619,7 +657,7 @@ export default function Routes({ fastify, mainController, blocksController, tran
   routes.forEach((route) =>
     (fastify as any)[route.method.toLowerCase()](
       route.path,
-      { schema: route.schema ?? null, sse: route.sse },
+      { schema: route.schema ?? null, sse: route.sse, config: route.config },
       route.handler,
     ),
   );

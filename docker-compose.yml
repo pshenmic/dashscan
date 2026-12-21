@@ -179,6 +179,9 @@ services:
       CORE_RPC_PORT: ${CORE_RPC_PORT}
       CORE_RPC_USER: ${CORE_RPC_USER}
       CORE_RPC_PASSWORD: ${CORE_RPC_PASSWORD}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      AI_SEARCH_MODEL: ${AI_SEARCH_MODEL:-}
     # No `ports:` here on purpose — a fixed host port cannot be published by
     # more than one replica. haproxy fronts these and publishes API_PORT.
     expose:

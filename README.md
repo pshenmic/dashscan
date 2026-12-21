@@ -110,6 +110,11 @@ yarn start
 
 `.env` variables: `DATABASE_URL`, `CORE_RPC_*`, `CORE_ZMQ_URL`, `NETWORK`.
 
+Optional AI assistant (`POST /assistant`, answers from the bundled Dash docs):
+set `OPENAI_API_KEY`, `OPENAI_BASE_URL` and optionally `AI_SEARCH_MODEL`, then
+build the documentation index once with `yarn docs` (Docker builds do this
+automatically). See [API docs](api/docs/RPC.md#post-assistant).
+
 ### 4. Frontend
 
 ```bash

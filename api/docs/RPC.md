@@ -1812,6 +1812,35 @@ Each field is either the matched object (same shape as its individual endpoint) 
 
 ---
 
+### POST /assistant
+
+Answers Dash questions from the bundled documentation index (stable [dashpay/docs](https://github.com/dashpay/docs) release, core docs). The assistant searches the documentation with up to two lookups per question and three excerpts per lookup (7500 bytes of excerpt JSON combined), then replies with Markdown in the question's language. Supporting excerpts are cited as links to the exact documentation release. It does not query live network state or the explorer database.
+
+Requires `OPENAI_API_KEY` and `OPENAI_BASE_URL` (any OpenAI-compatible API); optionally `AI_SEARCH_MODEL`. The index is built by `yarn docs` (Docker builds do this automatically) and loaded on first use.
+
+**Body**
+
+| Field     | Type   | Constraints                          | Description                                                        |
+|-----------|--------|--------------------------------------|--------------------------------------------------------------------|
+| `query`   | string | required, 1–1000 chars               | The question in natural language                                   |
+| `history` | array  | optional, max 20 items               | Previous turns in order; each `{ role: "user"\|"assistant", content: string (1–4000 chars) }`. Only final answers belong in history |
+
+**Response `200`**
+
+```json
+{ "answer": "InstantSend locks transactions within seconds... [InstantSend / Overview](https://docs.dash.org/en/v24.0.0/docs/core/guide/dash-features-instantsend.html)" }
+```
+
+Requests the assistant declines also return `200` with a conversational reply in `answer`.
+
+**Response `400`** — malformed body.
+
+**Response `429`** — rate limit exceeded (12 requests per minute per client IP); retry after the `Retry-After` header.
+
+**Response `500`** — assistant not configured, or the model request failed.
+
+---
+
 ### GET /masternodes
 
 Returns a list of masternodes, ordered by `lastPaidBlock`. If neither `page` nor `limit` is supplied, the full set is returned without pagination; otherwise standard pagination is applied (defaults: `page=1`, `limit=10`).

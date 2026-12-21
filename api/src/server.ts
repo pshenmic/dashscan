@@ -7,6 +7,7 @@ import { getKnex, getRedis } from './utils';
 import cors from '@fastify/cors';
 import compress from '@fastify/compress';
 import sse from '@fastify/sse';
+import rateLimit from '@fastify/rate-limit';
 import zlib from 'zlib';
 import schemas from './schemas';
 import Routes from './routes';
@@ -29,6 +30,9 @@ import InstantLockService from './services/InstantLockService';
 import SearchController from './controllers/SearchController';
 import MainController from './controllers/MainController';
 import XpubController from './controllers/XpubController';
+import AssistantController from './controllers/AssistantController';
+import AssistantService from './ai/AssistantService';
+import DocsService from './services/DocsService';
 import {Cache} from "./cache";
 import {UTXO_INFO_LIFE_TIME} from "./constants";
 
@@ -70,11 +74,16 @@ let fastify: FastifyInstance;
 let instantLockService: InstantLockService;
 
 export const start = async (): Promise<FastifyInstance> => {
-  fastify = Fastify({forceCloseConnections: true});
+  // haproxy appends the client IP to X-Forwarded-For; trust only that hop
+  // so per-IP limits key on the real client, not the proxy
+  fastify = Fastify({forceCloseConnections: true, trustProxy: 1});
 
   await fastify.register(cors, {
     // put your options here
   });
+
+  // per-route limits only: routes opt in via config.rateLimit
+  await fastify.register(rateLimit, { global: false });
 
   await fastify.register(compress, {
     encodings: ['br', 'gzip', 'deflate'],
@@ -121,6 +130,7 @@ export const start = async (): Promise<FastifyInstance> => {
   const governanceController = new GovernanceController(knex, redis, dashcoreRPC, geoIPService, cache);
   const peersController = new PeersController(redis, geoIPService);
   const xpubController = new XpubController(knex, cache);
+  const assistantController = new AssistantController(new AssistantService(new DocsService()));
 
   Routes({
     fastify,
@@ -134,6 +144,7 @@ export const start = async (): Promise<FastifyInstance> => {
     governanceController,
     peersController,
     xpubController,
+    assistantController,
   });
 
   fastify.setErrorHandler(errorHandler);
