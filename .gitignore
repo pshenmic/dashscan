@@ -9,3 +9,4 @@ node_modules
 pnpm-lock.yaml
 loadtest-results
 api/geoip
+api/docs-index
