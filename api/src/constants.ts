@@ -52,6 +52,9 @@ export const XPUB_MAX_ADDRESSES_PER_BRANCH = 5000;
 // wallet to be worth batching. Independent of gap_limit, which would otherwise
 // make a 5000-address wallet take 250 sequential queries at gap 20.
 export const XPUB_DERIVATION_BATCH_SIZE = 100;
+// Derivation is synchronous secp256k1; yield to the event loop every this many
+// addresses so a cold scan of a large wallet cannot stall every other endpoint.
+export const XPUB_DERIVATION_YIELD_EVERY = 25;
 // 1h
 export const XPUB_CACHE_LIFE_TIME = 1000 * 60 * 60;
 // Bump whenever a change makes entries unreadable by the instances already
