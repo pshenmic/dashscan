@@ -23,6 +23,7 @@ export const OPENAI_API_KEY = process.env.OPENAI_API_KEY
 export const OPENAI_BASE_URL = process.env.OPENAI_BASE_URL
 export const AI_SEARCH_MODEL = process.env.AI_SEARCH_MODEL ?? 'qwen3.7-plus'
 export const AI_SEARCH_MAX_ROUNDS = 10
+export const AI_SEARCH_FORCE_ANSWER_ROUND = 8
 export const AI_SEARCH_MAX_TOKENS = 4096
 export const AI_SEARCH_MAX_ROWS = 100
 

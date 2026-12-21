@@ -88,6 +88,10 @@ export const iso8601duration = function (milliseconds: number | string): string 
 }
 
 
+// Duffs are the Core chain unit (1 DASH = 100000000 duffs); keep duff precision.
+export const duffsToDash = (duffs: any): number => Number((Number(duffs ?? 0) / 1e8).toFixed(8))
+
+
 // Calculating period and calculate the period
 // and find the interval with less than 2 periods
 // and take the previous interval

@@ -1,34 +1,38 @@
 import OpenAI from 'openai';
+import { Knex } from 'knex';
+import BlocksDAO from '../dao/BlocksDAO';
+import TransactionsDAO from '../dao/TransactionsDAO';
+import AddressesDAO from '../dao/AddressesDAO';
+import MasternodesDAO from '../dao/MasternodesDAO';
+import SearchDAO from '../dao/SearchDAO';
+import GeoIPService from '../services/GeoIPService';
 import DocsService from '../services/DocsService';
-import { searchDocs, DocsContext } from './tools/docs';
-import { createChart, ToolResult } from './tools/charts';
-import { CHAT_PROMPT, DOCS_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } from './prompts';
-import { OPENAI_API_KEY, OPENAI_BASE_URL, AI_SEARCH_MODEL, AI_SEARCH_MAX_ROUNDS, AI_SEARCH_MAX_TOKENS } from '../constants';
+import { EXPLORER_TOOLS, COMPOSITION_TOOLS, DOCS_TOOLS, DocsContext, runExplorerTool } from './tools';
+import { ToolResult } from './tools/charts';
+import { buildSystemPrompt, CHAT_PROMPT, DOCS_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } from './prompts';
+import { OPENAI_API_KEY, OPENAI_BASE_URL, AI_SEARCH_MODEL, AI_SEARCH_MAX_ROUNDS, AI_SEARCH_FORCE_ANSWER_ROUND, AI_SEARCH_MAX_TOKENS } from '../constants';
 
 export interface HistoryMessage {
   role: 'user' | 'assistant';
   content: string;
 }
 
-const tool = (name: string, { description, properties, required }: any) => ({
-  type: 'function',
-  function: {
-    name,
-    description,
-    parameters: { type: 'object', properties, ...(required ? { required } : {}) },
-  },
-});
-
-const SEARCH_DOCS = tool('search_docs', searchDocs);
-const CREATE_CHART = tool('create_chart', createChart);
-const DOCS_TOOLS = [SEARCH_DOCS, CREATE_CHART];
-
 export default class AssistantService {
-  private docsService: DocsService;
+  blocksDAO: BlocksDAO;
+  transactionsDAO: TransactionsDAO;
+  addressesDAO: AddressesDAO;
+  masternodesDAO: MasternodesDAO;
+  searchDAO: SearchDAO;
+  docsService: DocsService;
   private client: OpenAI | null = null;
 
-  constructor(docsService: DocsService) {
-    this.docsService = docsService;
+  constructor(knex: Knex, geoIPService: GeoIPService) {
+    this.blocksDAO = new BlocksDAO(knex);
+    this.transactionsDAO = new TransactionsDAO(knex);
+    this.addressesDAO = new AddressesDAO(knex);
+    this.masternodesDAO = new MasternodesDAO(knex, geoIPService);
+    this.searchDAO = new SearchDAO(knex);
+    this.docsService = new DocsService();
   }
 
   getClient(): OpenAI {
@@ -57,7 +61,9 @@ export default class AssistantService {
     const mode = await this.moderate(client, query);
 
     let prompt: string;
-    if (mode === 'docs') {
+    if (mode === 'ok') {
+      prompt = buildSystemPrompt();
+    } else if (mode === 'docs') {
       prompt = DOCS_PROMPT;
     } else if (mode === 'chat') {
       prompt = CHAT_PROMPT;
@@ -75,23 +81,26 @@ export default class AssistantService {
 
     const docs = new DocsContext();
     // Chart inputs are scoped to this request. History is client-supplied.
-    // Data tools populate results; create_chart reads them by source.
     const results = new Map<string, ToolResult>();
     const charts = new Set<string>();
     let lastError: string | null = null;
 
     for (let round = 0; round < AI_SEARCH_MAX_ROUNDS; round++) {
-      let tools = mode === 'docs' ? DOCS_TOOLS : undefined;
+      let tools = mode === 'ok' ? EXPLORER_TOOLS : mode === 'docs' ? DOCS_TOOLS : undefined;
       let toolChoice: OpenAI.Chat.ChatCompletionToolChoiceOption | undefined;
 
       if (mode === 'docs') {
         if (!docs.calls) {
           toolChoice = { type: 'function', function: { name: 'search_docs' } };
         } else if (docs.exhausted) {
-          // Searches are exhausted; keep chart composition available.
-          tools = [CREATE_CHART];
+          toolChoice = 'none';
         }
+      } else if (mode === 'ok' && results.size > 0 && round + 1 >= AI_SEARCH_FORCE_ANSWER_ROUND) {
+        // Block further data queries but keep composition tools (charts, docs).
+        tools = COMPOSITION_TOOLS;
       }
+
+      const offered = new Set((tools ?? []).map(tool => tool.function.name));
 
       const completion = await client.chat.completions.create({
         model: AI_SEARCH_MODEL,
@@ -133,29 +142,36 @@ export default class AssistantService {
       const calls = await Promise.all(message.tool_calls.map(async ({ id, function: call }) => {
         try {
           // The model may call a tool it was not offered; never execute it.
-          if (call.name !== 'search_docs' && call.name !== 'create_chart') {
-            throw new Error(`${call.name} is not available; compose the answer from the data already retrieved`);
+          if (!offered.has(call.name)) {
+            throw new Error(`${call.name} is not available in this round; compose the answer from the data already retrieved`);
           }
-
-          const args = JSON.parse(call.arguments);
 
           if (call.name === 'search_docs') {
             docs.reserve();
-            const payload = searchDocs.handler({ docsService: this.docsService }, args);
-            return { id, content: docs.excerpts(payload) };
           }
 
-          const chart = await createChart.handler({}, args, results);
-          return { id, chart, content: 'Chart attached. Reply with text only.' };
+          const args = JSON.parse(call.arguments);
+          const payload = await runExplorerTool(this, call.name, args, results);
+
+          if (call.name === 'search_docs') {
+            return { id, content: docs.excerpts(payload) };
+          }
+          if (call.name === 'create_chart') {
+            return { id, chart: payload, content: 'Chart attached. Reply with text only.' };
+          }
+          return { id, name: call.name, args, payload, content: JSON.stringify(payload) };
         } catch (e) {
-          lastError = e.message; // feed the error back so the model can recover
+          lastError = e.message; // feed the error back so the model can fix the query
           return { id, content: `ERROR: ${e.message}` };
         }
       }));
 
-      // Publish charts only after the round, in call order even if they raced.
-      for (const { id, chart, content } of calls) {
+      // Publish results only after the round, in call order even if queries raced.
+      // Keyed by call id: the same tool may run several times and a chart must
+      // address the intended result, not the latest one.
+      for (const { id, name, args, payload, chart, content } of calls) {
         if (chart) charts.add(chart);
+        if (payload != null) results.set(id, { name, args, payload });
         messages.push({ role: 'tool', tool_call_id: id, content });
       }
     }

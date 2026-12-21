@@ -1814,9 +1814,9 @@ Each field is either the matched object (same shape as its individual endpoint) 
 
 ### POST /assistant
 
-Answers Dash questions from the bundled documentation index (stable [dashpay/docs](https://github.com/dashpay/docs) release, core docs). The assistant searches the documentation with up to two lookups per question and three excerpts per lookup (7500 bytes of excerpt JSON combined), then replies with Markdown in the question's language. Supporting excerpts are cited as links to the exact documentation release. It does not query live network state or the explorer database.
+Answers Dash questions from the bundled documentation index (stable [dashpay/docs](https://github.com/dashpay/docs) release, core docs) and from the explorer's indexed data. Data questions are answered with read-only tools: `activity_series` (time series: transactions, addresses, hash rate, difficulty, fees, CoinJoin, masternodes, peers, UTXO, credit pool, address balance), `chain_stats` (period statistics and current chain state), `list_objects` (blocks, transactions, addresses, rich list, active addresses, masternodes, mempool) and `lookup_object` (block by height/hash, transaction, address, masternode). Monetary values are served in duffs with ready `*_dash` conversions. Documentation search uses up to two lookups per question and three excerpts per lookup (7500 bytes of excerpt JSON combined); supporting excerpts are cited as links to the exact documentation release.
 
-Answers may include a fenced ` ```mermaid ` chart block built from rows retrieved during the request (line/bar up to 100 points, pie up to 12 slices, sankey up to 20 links, flowchart/sequence/timeline up to 12 rows); clients can render it with Mermaid. Charting requires data tools, which are not enabled yet.
+Answers may include a fenced ` ```mermaid ` chart block built from rows retrieved during the request (line/bar up to 100 points, pie up to 12 slices, sankey up to 20 links, flowchart/sequence/timeline up to 12 rows); clients can render it with Mermaid.
 
 Requires `OPENAI_API_KEY` and `OPENAI_BASE_URL` (any OpenAI-compatible API); optionally `AI_SEARCH_MODEL`. The index is built by `yarn docs` (Docker builds do this automatically) and loaded on first use.
 

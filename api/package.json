@@ -10,7 +10,7 @@
     "build": "tsc",
     "geoip": "node scripts/download-geoip.mjs",
     "docs": "node scripts/download-docs.mjs",
-    "test": "node --require ts-node/register --test test/*.spec.ts"
+    "test": "NETWORK=testnet node --require ts-node/register --test test/*.spec.ts"
   },
   "dependencies": {
     "@dashevo/dashd-rpc": "github:owl352/dashd-rpc#272b02dfbb5f55ffa718f08e38c9bf98a8c9d4dc",

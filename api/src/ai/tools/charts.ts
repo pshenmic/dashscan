@@ -147,6 +147,7 @@ export const createChart = {
     target: { type: 'string', description: 'Destination column for sankey, flowchart or sequence' },
   },
   required: ['type', 'source', 'title', 'label'],
+  dataAccess: false,
 
   handler: async (_: any, args: any, results: Map<string, ToolResult>): Promise<string> => {
     const { type, source, label, value, dataset } = args;

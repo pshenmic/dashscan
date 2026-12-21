@@ -32,7 +32,6 @@ import MainController from './controllers/MainController';
 import XpubController from './controllers/XpubController';
 import AssistantController from './controllers/AssistantController';
 import AssistantService from './ai/AssistantService';
-import DocsService from './services/DocsService';
 import {Cache} from "./cache";
 import {UTXO_INFO_LIFE_TIME} from "./constants";
 
@@ -130,7 +129,7 @@ export const start = async (): Promise<FastifyInstance> => {
   const governanceController = new GovernanceController(knex, redis, dashcoreRPC, geoIPService, cache);
   const peersController = new PeersController(redis, geoIPService);
   const xpubController = new XpubController(knex, cache);
-  const assistantController = new AssistantController(new AssistantService(new DocsService()));
+  const assistantController = new AssistantController(new AssistantService(knex, geoIPService));
 
   Routes({
     fastify,

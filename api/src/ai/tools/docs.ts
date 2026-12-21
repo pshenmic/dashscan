@@ -4,6 +4,8 @@ export const searchDocs = {
   description: 'Look up Dash Core definitions, protocol rules, RPC methods, limits and error codes in the stable documentation. Use concise English terms, an exact method name or an error code.',
   properties: { query: { type: 'string', minLength: 1, maxLength: 200 } },
   required: ['query'],
+  deps: ['docsService'],
+  dataAccess: false,
 
   handler: ({ docsService }: { docsService: DocsService }, { query }: { query: string }): DocsMatch[] => {
     const { maxLength } = searchDocs.properties.query;
