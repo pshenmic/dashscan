@@ -11,6 +11,7 @@ import { appStore } from "@/lib/store";
 import { CopyButton } from "@/themes/dash/components/copy-button";
 import { ExtraPayloadCard } from "@/themes/dash/components/extra-payload";
 import { InfoPopover } from "@/themes/dash/components/info-popover";
+import { OutputStatusCard } from "@/themes/dash/components/output-status-card";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { PageStatus } from "@/themes/dash/components/page-status";
 import { TransactionAmount } from "@/themes/dash/components/transaction-amount";
@@ -82,6 +83,9 @@ export default function TransactionDetailPage({
     blockHeight >= 0 &&
     Boolean(transaction.blockHash);
   const instantLocked = hasInstantLock(transaction);
+  const payload = totals.summary ? (
+    <OutputStatusCard summary={totals.summary} />
+  ) : (
     <ExtraPayloadCard
       txType={transaction.type}
       payload={transaction.extraPayload}
@@ -189,6 +193,7 @@ export default function TransactionDetailPage({
               </DetailRow>
             )}
           {totals.monetary &&
+            !totals.summary &&
             !totals.coinbase &&
             transaction.vIn?.length > 0 && (
               <DetailRow
@@ -201,7 +206,7 @@ export default function TransactionDetailPage({
                 <TransactionAmount value={totals.input} />
               </DetailRow>
             )}
-          {totals.monetary && (
+          {totals.monetary && !totals.summary && (
             <DetailRow
               label={
                 <a className="text-accent hover:underline" href="#outputs">

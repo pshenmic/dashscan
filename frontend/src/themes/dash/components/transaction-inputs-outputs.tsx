@@ -255,11 +255,7 @@ export function TransactionInputsOutputs({
       ),
     [transaction.vIn, totals.coinbase],
   );
-  const platformReward =
-    totals.coinbase &&
-    !!transaction.extraPayload &&
-    "creditPoolBalance" in transaction.extraPayload &&
-    transaction.extraPayload.creditPoolBalance != null;
+  const { platformReward } = totals;
   const outputs = useMemo(
     () =>
       (transaction.vOut ?? []).map(
