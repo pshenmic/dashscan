@@ -416,8 +416,28 @@ tr:has([id^="peer-address-"]:focus) {
   background-color: var(--action-subtle);
 }
 
-.dash-flow-table tr:is([aria-current="location"], [data-address-match]) {
+.dash-flow-table tbody tr {
   position: relative;
+}
+
+.dash-flow-table [data-row-link]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+}
+
+.dash-flow-table a:not([data-row-link]) {
+  position: relative;
+  flex: 0 1 auto;
+  margin-inline-end: auto;
+}
+
+.dash-flow-table :is(a:not([data-row-link]), .dash-copy-control) {
+  z-index: 1;
+}
+
+.dash-flow-table tr:is([aria-current="location"], [data-address-match]) {
   background-color: var(--action-subtle);
   outline: none;
 }
@@ -458,7 +478,8 @@ tr:has([id^="peer-address-"]:focus) {
     opacity: 1;
   }
 
-  :root[data-theme="dash"] .dash-home-table tbody tr:has(a, button):hover {
+  :root[data-theme="dash"] .dash-home-table:not(.dash-flow-table) tbody tr:has(a, button):hover,
+  :root[data-theme="dash"] .dash-flow-table tbody tr:has([data-row-link]:hover) {
     background-color: var(--action-subtle);
   }
 

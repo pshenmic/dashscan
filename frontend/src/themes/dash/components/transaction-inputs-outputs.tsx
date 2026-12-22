@@ -60,6 +60,7 @@ function Relation({ entry, input }: { entry: Entry; input: boolean }) {
   return (
     <IdentifierLink
       kind="transaction"
+      rowLink
       accent
       value={hash}
       fragment={linkedFragment(input, linkedIndex)}
