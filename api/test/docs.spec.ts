@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zipSync, strToU8 } from 'fflate';
 import DocsService from '../src/services/DocsService';
+import { downloadDocs } from '../scripts/download-docs';
 
 const release = { tag_name: 'v24.0.0', draft: false, prerelease: false };
 
@@ -16,7 +17,6 @@ const tempIndex = async (context) => {
 };
 
 const buildDocs = async (context) => {
-  const { downloadDocs } = await import('../scripts/download-docs.mjs');
   const file = await tempIndex(context);
   const zip = zipSync({
     'docs-24.0.0/LICENSE': strToU8('MIT License'),
@@ -30,6 +30,9 @@ const buildDocs = async (context) => {
     ),
     'docs-24.0.0/docs/core/reference/masternodes.md': strToU8(
       '# Masternodes\n## Masternode Payments\nSpecific rules for masternode payments.'
+    ),
+    'docs-24.0.0/docs/core/reference/transactions-special-transactions.md': strToU8(
+      '# Special Transactions\n## ProUpSharedRegTx\nThe Provider Update Shared Registrar updates the operator key of a shared masternode.'
     ),
     'docs-24.0.0/docs/core/api/remote-procedure-calls-blockchain.md': strToU8([
       '# Blockchain RPCs', '```shell', '# Use base64', '```',
@@ -76,6 +79,16 @@ describe('DocsService', () => {
     assert.match(docs.search('masternode payments')[0].title, /Masternode Payments/);
   });
 
+  it('should match identifiers exactly and via stemming of their parts', async (context) => {
+    const docs = await buildDocs(context);
+
+    // Exact CamelCase identifier still resolves precisely.
+    assert.match(docs.search('ProUpSharedRegTx')[0].title, /ProUpSharedRegTx/);
+    // A spaced, non-stemmed query ("share" vs "shared") still finds it.
+    assert.match(docs.search('pro share reg tx')[0].title, /ProUpSharedRegTx/);
+    assert.match(docs.search('shared registrar')[0].title, /ProUpSharedRegTx|Registrar/);
+  });
+
   it('should find errors at the end of long tables using the cached index', async (context) => {
     const docs = await buildDocs(context);
     const matches = docs.search('ExampleError');
@@ -89,7 +102,6 @@ describe('DocsService', () => {
   });
 
   it('should keep the previous index on pre-releases or failed downloads', async (context) => {
-    const { downloadDocs } = await import('../scripts/download-docs.mjs');
     const file = await tempIndex(context);
     await writeFile(file, 'previous');
     context.mock.method(global, 'fetch', async () => new Response(null, { status: 503 }));

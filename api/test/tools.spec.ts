@@ -159,4 +159,107 @@ describe('explorer tool guards', () => {
     assert.equal(block.height, 42);
     assert.equal(block.tx_count, 3);
   });
+
+  it('should require the indexed key for the heavy list kinds', async () => {
+    const service = {
+      transactionsDAO: { getTransactionsByBlockHeight: mustNotCall, getAddressTransactions: mustNotCall, getMasternodeTransactions: mustNotCall },
+      addressesDAO: { getAddressUtxo: mustNotCall, getAddressPayouts: mustNotCall },
+    };
+
+    await assert.rejects(runExplorerTool(service, 'list_objects', { kind: 'block_transactions' }), /filters.block_height/);
+    await assert.rejects(runExplorerTool(service, 'list_objects', { kind: 'address_transactions', filters: { address: 'bad' } }), /filters.address/);
+    await assert.rejects(runExplorerTool(service, 'list_objects', { kind: 'address_utxo', filters: {} }), /filters.address/);
+    await assert.rejects(runExplorerTool(service, 'list_objects', { kind: 'address_payouts', filters: { address: 'XmainnetOnTestnet111111111111111111' } }), /filters.address/);
+    await assert.rejects(runExplorerTool(service, 'list_objects', { kind: 'masternode_transactions', filters: { pro_tx_hash: 'abc' } }), /filters.pro_tx_hash/);
+  });
+
+  it('should project UTXOs and payouts with ready DASH values', async () => {
+    const address = 'yM9p6V5qJXwRnKcEaTfHbDsUvGxZjNkQw';
+    const service = {
+      addressesDAO: {
+        getAddressUtxo: async () => ({
+          resultSet: [{ prevTxHash: 'c'.repeat(64), vOutIndex: 0, amount: '250000000', blockHeight: 10, scriptPubKeyHex: '76a914...' }],
+          pagination: { total: 1 },
+        }),
+        getAddressPayouts: async () => ({
+          resultSet: [{ txid: 'd'.repeat(64), amount: '100000000', timestamp: new Date('2026-01-01T00:00:00Z') }],
+          pagination: { total: 1 },
+        }),
+      },
+    };
+
+    const utxo = await runExplorerTool(service, 'list_objects', { kind: 'address_utxo', filters: { address } });
+    assert.equal(utxo.rows[0].amount_dash, 2.5);
+    assert.equal(utxo.rows[0].scriptPubKeyHex, undefined);
+
+    const payouts = await runExplorerTool(service, 'list_objects', { kind: 'address_payouts', filters: { address } });
+    assert.equal(payouts.rows[0].amount_dash, 1);
+    assert.equal(payouts.rows[0].timestamp, '2026-01-01T00:00:00.000Z');
+  });
+
+  it('should list peers and user agents with validated filters and lean rows', async () => {
+    const service = {
+      peersDAO: {
+        getPeers: async () => ({
+          resultSet: [{ address: '1.2.3.4:9999', host: '1.2.3.4', port: 9999, available: true, protocolVersion: 70230, userAgent: '/Dash:24.0.0/', startHeight: 100, lastSeen: new Date('2026-01-01T00:00:00Z'), geo: { countryCode: 'US' } }],
+          pagination: { total: 1 },
+        }),
+        getUserAgents: async () => ({ resultSet: [{ userAgent: '/Dash:24.0.0/', count: 5 }], pagination: { total: 1 } }),
+      },
+    };
+
+    const peers = await runExplorerTool(service, 'peers', { kind: 'peers' });
+    assert.equal(peers.rows[0].host, '1.2.3.4');
+    assert.equal(peers.rows[0].country, 'US');
+    assert.equal(peers.rows[0].last_seen, '2026-01-01T00:00:00.000Z');
+
+    const agents = await runExplorerTool(service, 'peers', { kind: 'user_agents' });
+    assert.equal(agents.rows[0].count, 5);
+
+    await assert.rejects(runExplorerTool(service, 'peers', { kind: 'constructor' }), /kind must be one of/);
+    await assert.rejects(runExplorerTool(service, 'peers', { kind: 'peers', filters: { available: 'yes' } }), /boolean/);
+    await assert.rejects(runExplorerTool(service, 'peers', { kind: 'peers', filters: { country: 'US%' } }), /filters.country/);
+  });
+
+  it('should aggregate peer country distribution into a pie-ready top + Other', async () => {
+    const rows = Array.from({ length: 20 }, (_, i) => ({ country: `C${i}`, count: 20 - i }));
+    const service = {
+      peersDAO: { getCountryDistribution: async () => ({ total_peers: 210, total_countries: 20, rows: [...rows.slice(0, 11), { country: 'Other', count: 45 }] }) },
+    };
+
+    const result = await runExplorerTool(service, 'peers', { kind: 'countries' });
+
+    assert.equal(result.total_countries, 20);
+    assert.equal(result.rows.length, 12); // top 11 + Other, fits the pie limit
+    assert.equal(result.rows[11].country, 'Other');
+    // create_chart reads the rows array from the payload.
+    assert.equal(result.rows[0].country, 'C0');
+  });
+
+  it('should query governance with validated keys and project DASH amounts', async () => {
+    const hash = 'a'.repeat(64);
+    const service = {
+      governanceDAO: {
+        getProposals: async () => [{ hash, name: 'Test', paymentAmount: 10.5, absoluteYesCount: 100, yesCount: 120, noCount: 20, abstainCount: 5, enoughVotes: true, enoughFunds: false, creationTime: new Date('2026-01-01T00:00:00Z') }],
+        getProposalByHash: async () => ({ hash, name: 'Test', paymentAmount: 10.5, votes: [{ outpoint: 'x', time: new Date('2026-01-01T00:00:00Z'), outcome: 'yes', signal: 'funding', proTxHash: hash }], payouts: [] }),
+        getBudgetInfo: async () => 123.45,
+      },
+    };
+
+    const proposals = await runExplorerTool(service, 'governance', { kind: 'proposals' });
+    assert.equal(proposals[0].payment_amount_dash, 10.5);
+    assert.equal(proposals[0].creation_time, '2026-01-01T00:00:00.000Z');
+
+    const proposal = await runExplorerTool(service, 'governance', { kind: 'proposal', filters: { hash } });
+    assert.equal(proposal.votes.length, 1);
+    assert.equal(proposal.votes[0].outcome, 'yes');
+
+    const budget = await runExplorerTool(service, 'governance', { kind: 'budget', filters: { height: 100 } });
+    assert.equal(budget.budget_dash, 123.45);
+
+    await assert.rejects(runExplorerTool(service, 'governance', { kind: 'proposal', filters: { hash: 'bad' } }), /64-char hex/);
+    await assert.rejects(runExplorerTool(service, 'governance', { kind: 'budget', filters: { height: -1 } }), /filters.height/);
+    await assert.rejects(runExplorerTool(service, 'governance', { kind: 'proposals', filters: { orderBy: 'bad' } }), /orderBy/);
+    await assert.rejects(runExplorerTool(service, 'governance', { kind: 'constructor' }), /kind must be one of/);
+  });
 });

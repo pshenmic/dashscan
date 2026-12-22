@@ -73,6 +73,32 @@ export default class PeersDAO {
     return this.paginate(userAgents, page, limit);
   };
 
+  /**
+   * Peer share per country across the crawler's latest round (both available
+   * and unavailable). Long-tail distributions are aggregated to the top N
+   * countries plus an "Other" slice so the result is pie-ready (<= 12 slices);
+   * totals let the answer state the full country/peer count.
+   */
+  getCountryDistribution = async (top = 11): Promise<{ total_peers: number; total_countries: number; rows: { country: string; count: number }[] }> => {
+    const peers = await this.loadPeers([REDIS_AVAILABLE_KEY, REDIS_UNAVAILABLE_KEY], true);
+    const counts = new Map<string, number>();
+
+    for (const peer of peers) {
+      const country = peer.geo?.countryCode ?? 'Unknown';
+      counts.set(country, (counts.get(country) ?? 0) + 1);
+    }
+
+    const sorted = [...counts.entries()]
+      .map(([country, count]) => ({ country, count }))
+      .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+
+    const head = sorted.slice(0, top);
+    const otherCount = sorted.slice(top).reduce((sum, row) => sum + row.count, 0);
+    const rows = otherCount > 0 ? [...head, { country: 'Other', count: otherCount }] : head;
+
+    return { total_peers: peers.length, total_countries: sorted.length, rows };
+  };
+
   private loadPeers = async (keys: string[], withGeo: boolean): Promise<Peer[]> => {
     const raw = (await Promise.all(keys.map(key => this.redis.hvals(key)))).flat();
 

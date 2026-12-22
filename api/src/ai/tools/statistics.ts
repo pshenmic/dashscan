@@ -1,4 +1,3 @@
-import Intervals from '../../enums/Intervals';
 import { ADDRESS_RE, NETWORK } from '../../constants';
 import { duffsToDash } from '../../utils';
 import BlocksDAO from '../../dao/BlocksDAO';
@@ -6,65 +5,7 @@ import TransactionsDAO from '../../dao/TransactionsDAO';
 import AddressesDAO from '../../dao/AddressesDAO';
 import MasternodesDAO from '../../dao/MasternodesDAO';
 import SeriesData from '../../models/SeriesData';
-
-const GRANULARITY: Record<string, [string, number]> = {
-  hour: ['PT1H', Intervals.PT1H],
-  day: ['P1D', Intervals.P1D],
-  week: ['P1W', Intervals.P1W],
-  month: ['P1M', Intervals.P1M],
-};
-const DEFAULT_PERIOD_MS = 30 * 86400000;
-
-const parsePeriod = ({ start, end }: any = {}) => {
-  const from = new Date(start ?? Date.now() - DEFAULT_PERIOD_MS);
-  const to = new Date(end ?? Date.now());
-
-  if (isNaN(from.getTime()) || isNaN(to.getTime())) {
-    throw new Error('period.start/period.end must be ISO timestamps, e.g. 2026-11-18T00:00:00Z');
-  }
-
-  if (from >= to) {
-    throw new Error('period.start must be before period.end');
-  }
-
-  return [from, to];
-};
-
-const parseGranularity = (granularity = 'day') => {
-  const entry = Object.hasOwn(GRANULARITY, granularity) ? GRANULARITY[granularity] : undefined;
-
-  if (!entry) {
-    throw new Error(`granularity must be one of: ${Object.keys(GRANULARITY).join(', ')}`);
-  }
-
-  return entry;
-};
-
-// An unbounded period x granularity would blow up generate_series and its
-// lateral subqueries.
-const MAX_SERIES_BUCKETS = 100;
-
-const seriesWindow = (period: any, granularity: any) => {
-  const [from, to] = parsePeriod(period);
-  const [interval, ms] = parseGranularity(granularity);
-
-  if ((to.getTime() - from.getTime()) / ms > MAX_SERIES_BUCKETS) {
-    throw new Error(`period too wide for granularity "${granularity}": at most ${MAX_SERIES_BUCKETS} buckets, narrow the period or coarsen the granularity`);
-  }
-
-  return [from, to, interval, ms] as [Date, Date, string, number];
-};
-
-const PERIOD_ARG = {
-  type: 'object',
-  description: 'optional, defaults to the last 30 days',
-  properties: {
-    start: { type: 'string', description: 'ISO timestamp' },
-    end: { type: 'string', description: 'ISO timestamp' },
-  },
-};
-
-const GRANULARITY_ARG = { type: 'string', enum: Object.keys(GRANULARITY), description: 'bucket size, default day; period/granularity must fit at most 100 buckets' };
+import { PERIOD_ARG, GRANULARITY_ARG, parsePeriod, seriesWindow } from './guards';
 
 interface SeriesMetric {
   dao: 'blocksDAO' | 'transactionsDAO' | 'addressesDAO';

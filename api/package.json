@@ -9,7 +9,7 @@
     "start": "ts-node index.ts",
     "build": "tsc",
     "geoip": "node scripts/download-geoip.mjs",
-    "docs": "node scripts/download-docs.mjs",
+    "docs": "ts-node scripts/download-docs.ts",
     "test": "NETWORK=testnet node --require ts-node/register --test test/*.spec.ts"
   },
   "dependencies": {
@@ -31,7 +31,8 @@
     "minisearch": "7.2.0",
     "mmdb-lib": "^3.0.2",
     "openai": "^4.104.0",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "stemmer": "^2.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

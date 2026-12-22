@@ -1,5 +1,8 @@
 import { activitySeries, chainStats } from './statistics';
 import { listObjects, lookupObject } from './objects';
+import { peers } from './peers';
+import { governance } from './governance';
+import { runSql } from './runSql';
 import { createChart, ToolResult } from './charts';
 import { searchDocs, DocsContext } from './docs';
 
@@ -8,6 +11,9 @@ const tools: Record<string, any> = {
   chain_stats: chainStats,
   list_objects: listObjects,
   lookup_object: lookupObject,
+  peers: peers,
+  governance: governance,
+  run_sql: runSql,
   create_chart: createChart,
   search_docs: searchDocs,
 };

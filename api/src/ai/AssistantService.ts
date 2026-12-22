@@ -1,16 +1,23 @@
 import OpenAI from 'openai';
 import { Knex } from 'knex';
+import Redis from 'ioredis';
+import { createHash } from 'crypto';
 import BlocksDAO from '../dao/BlocksDAO';
 import TransactionsDAO from '../dao/TransactionsDAO';
 import AddressesDAO from '../dao/AddressesDAO';
 import MasternodesDAO from '../dao/MasternodesDAO';
 import SearchDAO from '../dao/SearchDAO';
+import AssistantDAO, { QueryTooExpensiveError } from '../dao/AssistantDAO';
+import PeersDAO from '../dao/PeersDAO';
+import GovernanceDAO from '../dao/GovernanceDAO';
 import GeoIPService from '../services/GeoIPService';
 import DocsService from '../services/DocsService';
+import { DashCoreRPC } from '../dashcoreRPC';
+import { Cache } from '../cache';
 import { EXPLORER_TOOLS, COMPOSITION_TOOLS, DOCS_TOOLS, DocsContext, runExplorerTool } from './tools';
 import { ToolResult } from './tools/charts';
 import { buildSystemPrompt, CHAT_PROMPT, DOCS_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } from './prompts';
-import { OPENAI_API_KEY, OPENAI_BASE_URL, AI_SEARCH_MODEL, AI_SEARCH_MAX_ROUNDS, AI_SEARCH_FORCE_ANSWER_ROUND, AI_SEARCH_MAX_TOKENS } from '../constants';
+import { OPENAI_API_KEY, OPENAI_BASE_URL, AI_SEARCH_MODEL, AI_SEARCH_MAX_ROUNDS, AI_SEARCH_FORCE_ANSWER_ROUND, AI_SEARCH_MAX_TOKENS, AI_SEARCH_CACHE_LIFE_TIME } from '../constants';
 
 export interface HistoryMessage {
   role: 'user' | 'assistant';
@@ -23,17 +30,48 @@ export default class AssistantService {
   addressesDAO: AddressesDAO;
   masternodesDAO: MasternodesDAO;
   searchDAO: SearchDAO;
+  assistantDAO: AssistantDAO;
+  peersDAO: PeersDAO;
+  governanceDAO: GovernanceDAO;
   docsService: DocsService;
+  private cache: Cache;
   private client: OpenAI | null = null;
+  private composition = new Set(COMPOSITION_TOOLS.map(tool => tool.function.name));
 
-  constructor(knex: Knex, geoIPService: GeoIPService) {
+  constructor(knex: Knex, geoIPService: GeoIPService, redis: Redis, dashCoreRPC: DashCoreRPC, cache: Cache) {
     this.blocksDAO = new BlocksDAO(knex);
     this.transactionsDAO = new TransactionsDAO(knex);
     this.addressesDAO = new AddressesDAO(knex);
     this.masternodesDAO = new MasternodesDAO(knex, geoIPService);
     this.searchDAO = new SearchDAO(knex);
+    this.assistantDAO = new AssistantDAO(knex);
+    this.peersDAO = new PeersDAO(redis, geoIPService);
+    this.governanceDAO = new GovernanceDAO(knex, redis, dashCoreRPC, this.masternodesDAO, cache);
     this.docsService = new DocsService();
+    this.cache = cache;
   }
+
+  // Data tools reuse the controllers' Redis cache so repeated questions don't
+  // re-run heavy queries. Composition tools (docs, charts) are request-scoped
+  // and never cached. Errors propagate before anything is cached.
+  private cachedTool = async (name: string, args: any, results: Map<string, ToolResult>) => {
+    if (this.composition.has(name)) {
+      return runExplorerTool(this, name, args, results);
+    }
+
+    const key = `assistant:${name}:${createHash('sha256').update(JSON.stringify(args ?? {})).digest('hex')}`;
+    const cached = await this.cache.get(key);
+    if (cached != null) {
+      return cached;
+    }
+
+    const payload = await runExplorerTool(this, name, args, results);
+    if (payload != null) {
+      await this.cache.set(key, payload, AI_SEARCH_CACHE_LIFE_TIME);
+    }
+
+    return payload;
+  };
 
   getClient(): OpenAI {
     if (!this.client) {
@@ -62,7 +100,7 @@ export default class AssistantService {
 
     let prompt: string;
     if (mode === 'ok') {
-      prompt = buildSystemPrompt();
+      prompt = buildSystemPrompt(await this.assistantDAO.getSchema());
     } else if (mode === 'docs') {
       prompt = DOCS_PROMPT;
     } else if (mode === 'chat') {
@@ -84,6 +122,8 @@ export default class AssistantService {
     const results = new Map<string, ToolResult>();
     const charts = new Set<string>();
     let lastError: string | null = null;
+    // A cost-rejected query ends in a plain "cannot do this", not a retry loop.
+    let forceText = false;
 
     for (let round = 0; round < AI_SEARCH_MAX_ROUNDS; round++) {
       let tools = mode === 'ok' ? EXPLORER_TOOLS : mode === 'docs' ? DOCS_TOOLS : undefined;
@@ -98,6 +138,12 @@ export default class AssistantService {
       } else if (mode === 'ok' && results.size > 0 && round + 1 >= AI_SEARCH_FORCE_ANSWER_ROUND) {
         // Block further data queries but keep composition tools (charts, docs).
         tools = COMPOSITION_TOOLS;
+      }
+
+      // Last round: compel a text answer instead of looping into a round-limit error.
+      // A cost-rejected query also forces a plain failure message with no retry.
+      if (forceText || round === AI_SEARCH_MAX_ROUNDS - 1) {
+        toolChoice = 'none';
       }
 
       const offered = new Set((tools ?? []).map(tool => tool.function.name));
@@ -151,7 +197,7 @@ export default class AssistantService {
           }
 
           const args = JSON.parse(call.arguments);
-          const payload = await runExplorerTool(this, call.name, args, results);
+          const payload = await this.cachedTool(call.name, args, results);
 
           if (call.name === 'search_docs') {
             return { id, content: docs.excerpts(payload) };
@@ -161,6 +207,12 @@ export default class AssistantService {
           }
           return { id, name: call.name, args, payload, content: JSON.stringify(payload) };
         } catch (e) {
+          if (e instanceof QueryTooExpensiveError) {
+            // Too heavy to run: ask for a plain, localized failure with no
+            // technical detail and no retry, instead of leaking the error.
+            forceText = true;
+            return { id, content: 'QUERY_TOO_EXPENSIVE: this query cannot be run. Do not retry. Reply to the user in their language with a short, polite refusal: you cannot perform this task. Do NOT give any technical reason or detail — no SQL, indexes, sorting, table or row counts, cost, scans or database internals. You may suggest narrowing the request (a period, a specific object). Keep it to 1-2 sentences.' };
+          }
           lastError = e.message; // feed the error back so the model can fix the query
           return { id, content: `ERROR: ${e.message}` };
         }
@@ -176,6 +228,10 @@ export default class AssistantService {
       }
     }
 
-    throw new Error(`Assistant exceeded the round limit${lastError ? `: ${lastError}` : ''}`);
+    // Exhausted rounds without a clean answer: degrade gracefully instead of a 500.
+    if (lastError) {
+      console.error('Assistant round limit:', lastError);
+    }
+    return 'I could not complete this within the step limit. Try narrowing the question or asking for a smaller piece of data.';
   }
 }

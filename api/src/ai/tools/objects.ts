@@ -1,13 +1,7 @@
-import { AI_SEARCH_MAX_ROWS, ADDRESS_RE, HEX64_RE, NETWORK } from '../../constants';
+import { ADDRESS_RE, HEX64_RE, NETWORK } from '../../constants';
 import { TransactionType } from '../../enums/TransactionType';
 import { duffsToDash } from '../../utils';
-
-// Model-supplied keys and filters must not include LIKE wildcards, quotes or
-// spaces. Underscore is allowed: these filters are exact matches, never LIKE.
-const SAFE_TEXT = /^[A-Za-z0-9._-]{0,100}$/;
-const TEXT_ERROR = 'must be at most 100 chars of letters, digits, dot, dash or underscore';
-
-const iso = (d: any) => d instanceof Date ? d.toISOString() : (d ?? null);
+import { SAFE_TEXT, TEXT_ERROR, iso, lean, pageLimitOrder, parsePeriod } from './guards';
 
 const projectBlock = (b: any) => b == null ? null : ({
   height: b.height,
@@ -74,33 +68,22 @@ const projectMasternode = (m: any) => m == null ? null : ({
   ...(m.geoIpInfo?.countryCode ? { country: m.geoIpInfo.countryCode } : {}),
 });
 
-const lean = (result: any, project?: (row: any) => any) => {
-  const map = (row: any) => project && row != null ? project(row) : row;
+const projectUtxo = (u: any) => u == null ? null : ({
+  prev_tx_hash: u.prevTxHash,
+  vout_index: u.vOutIndex,
+  amount: u.amount,
+  amount_dash: u.amount != null ? duffsToDash(u.amount) : null,
+  block_height: u.blockHeight,
+  confirmations: u.confirmations,
+  timestamp: iso(u.timestamp),
+});
 
-  if (result?.resultSet) {
-    // The DAOs report -1 for an empty page; 0 reads honestly to the model.
-    return { total_count: Math.max(0, result.pagination.total), rows: result.resultSet.map(map) };
-  }
-
-  if (Array.isArray(result)) {
-    return result.map(map);
-  }
-
-  return map(result);
-};
-
-// Bound the offset scan. Deep pages must narrow filters instead.
-const MAX_OFFSET = 1000;
-
-const pageLimitOrder = ({ page = 1, limit = 20, order = 'desc' }: any): [number, number, string] => {
-  const cappedLimit = Math.min(Math.max(Number(limit) || 20, 1), AI_SEARCH_MAX_ROWS);
-
-  return [
-    Math.min(Math.max(Number(page) || 1, 1), Math.max(1, Math.floor(MAX_OFFSET / cappedLimit))),
-    cappedLimit,
-    order === 'asc' ? 'asc' : 'desc',
-  ];
-};
+const projectPayout = (p: any) => p == null ? null : ({
+  txid: p.txid,
+  amount: p.amount,
+  amount_dash: p.amount != null ? duffsToDash(p.amount) : null,
+  timestamp: iso(p.timestamp),
+});
 
 const TX_TYPE_NAMES = Object.keys(TransactionType).filter(key => isNaN(Number(key)));
 
@@ -112,19 +95,12 @@ const parseTxType = (type: any): TransactionType => {
   return TransactionType[type as keyof typeof TransactionType];
 };
 
-const parsePeriod = ({ start, end }: any = {}) => {
-  const from = new Date(start ?? Date.now() - 30 * 86400000);
-  const to = new Date(end ?? Date.now());
-
-  if (isNaN(from.getTime()) || isNaN(to.getTime())) {
-    throw new Error('period.start/period.end must be ISO timestamps, e.g. 2026-11-18T00:00:00Z');
+const requireAddress = (filters: any): string => {
+  if (typeof filters.address !== 'string' || !ADDRESS_RE[NETWORK].test(filters.address)) {
+    throw new Error(`this kind requires filters.address: a valid ${NETWORK} address`);
   }
 
-  if (from >= to) {
-    throw new Error('period.start must be before period.end');
-  }
-
-  return [from, to];
+  return filters.address;
 };
 
 const LIST_KINDS: Record<string, (deps: any, filters: any, pagination: [number, number, string]) => Promise<any>> = {
@@ -140,6 +116,21 @@ const LIST_KINDS: Record<string, (deps: any, filters: any, pagination: [number, 
   },
   masternodes: ({ masternodesDAO }, { status, type }, p) => masternodesDAO.getMasternodes(...p, status, type),
   mempool: ({ transactionsDAO }, filters, p) => transactionsDAO.getPendingTransactions(...p),
+  block_transactions: ({ transactionsDAO }, { block_height: blockHeight }, p) => {
+    if (!Number.isInteger(blockHeight) || blockHeight < 0) {
+      throw new Error('block_transactions requires filters.block_height (a non-negative integer)');
+    }
+    return transactionsDAO.getTransactionsByBlockHeight(blockHeight, ...p);
+  },
+  address_transactions: ({ transactionsDAO }, filters, p) => transactionsDAO.getAddressTransactions(requireAddress(filters), ...p),
+  masternode_transactions: ({ transactionsDAO }, { pro_tx_hash: proTxHash }, p) => {
+    if (typeof proTxHash !== 'string' || !HEX64_RE.test(proTxHash)) {
+      throw new Error('masternode_transactions requires filters.pro_tx_hash (a 64-char hex hash)');
+    }
+    return transactionsDAO.getMasternodeTransactions(proTxHash.toLowerCase(), ...p);
+  },
+  address_utxo: ({ addressesDAO }, filters, p) => addressesDAO.getAddressUtxo(requireAddress(filters), ...p),
+  address_payouts: ({ addressesDAO }, filters, p) => addressesDAO.getAddressPayouts(requireAddress(filters), ...p),
 };
 
 const LIST_PROJECT: Record<string, (row: any) => any> = {
@@ -150,15 +141,20 @@ const LIST_PROJECT: Record<string, (row: any) => any> = {
   active_addresses: projectAddress,
   masternodes: projectMasternode,
   mempool: projectTx,
+  block_transactions: projectTx,
+  address_transactions: projectTx,
+  masternode_transactions: projectTx,
+  address_utxo: projectUtxo,
+  address_payouts: projectPayout,
 };
 
 export const listObjects = {
-  description: 'Paginated list of explorer objects. kinds: blocks (filters.superblock), transactions (filters.type/coinjoin/multisig/block_height), addresses, rich_list (top balances), active_addresses (filters.period, most active first), masternodes (filters.status/type), mempool. Returns total_count and lean rows with ready *_dash values.',
+  description: 'Paginated list of explorer objects. kinds: blocks (filters.superblock), transactions (filters.type/coinjoin/multisig/block_height), addresses, rich_list (top balances), active_addresses (filters.period, most active first), masternodes (filters.status/type), mempool, block_transactions (filters.block_height required), address_transactions (filters.address required), masternode_transactions (filters.pro_tx_hash required), address_utxo (filters.address required), address_payouts (filters.address required). Returns total_count and lean rows with ready *_dash values.',
   properties: {
     kind: { type: 'string', enum: Object.keys(LIST_KINDS) },
     filters: { type: 'object' },
     page: { type: 'integer', minimum: 1 },
-    limit: { type: 'integer', minimum: 1, maximum: AI_SEARCH_MAX_ROWS },
+    limit: { type: 'integer', minimum: 1, maximum: 100 },
     order: { type: 'string', enum: ['asc', 'desc'] },
   },
   required: ['kind'],

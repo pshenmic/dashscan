@@ -26,6 +26,14 @@ export const AI_SEARCH_MAX_ROUNDS = 10
 export const AI_SEARCH_FORCE_ANSWER_ROUND = 8
 export const AI_SEARCH_MAX_TOKENS = 4096
 export const AI_SEARCH_MAX_ROWS = 100
+export const AI_SEARCH_SQL_TIMEOUT_MS = 1500
+// EXPLAIN pre-check caps: an indexed lookup costs ~100-1000, a rollup
+// aggregate over a month ~1-5k, a full scan of a huge table ~1e6+.
+export const AI_SEARCH_MAX_PLAN_COST = 50000
+export const AI_SEARCH_MAX_PLAN_ROWS = 200000
+// Tools reuse the controllers' Redis cache so repeated questions don't re-run
+// heavy DAO queries. Short enough to keep current-state answers fresh.
+export const AI_SEARCH_CACHE_LIFE_TIME = 60000
 
 // GeoIP lookups are synchronous mmdb reads. The masternode country filter runs
 // one per masternode, so hand the event loop back every this many lookups.

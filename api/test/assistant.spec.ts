@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import AssistantService from '../src/ai/AssistantService';
+import { QueryTooExpensiveError } from '../src/dao/AssistantDAO';
 import { MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } from '../src/ai/prompts';
 
 const docsMatch = {
@@ -40,8 +41,10 @@ const fakeClient = (messages: any[]) => {
 };
 
 const serviceWith = (context: any, client: any) => {
-  const service = new AssistantService({} as any, { lookup: () => null } as any);
+  const cache = { get: async () => null, set: async () => {} };
+  const service = new AssistantService({} as any, { lookup: () => null } as any, {} as any, {} as any, cache as any);
   context.mock.method(service, 'getClient', () => client);
+  context.mock.method(service.assistantDAO, 'getSchema', async () => 'blocks(height integer)');
   return service;
 };
 
@@ -191,6 +194,25 @@ describe('AssistantService', () => {
     assert.match(toolMessage.content, /"value":17/);
   });
 
+  it('should run read-only SQL with the schema in the system prompt', async (context) => {
+    const client = fakeClient([
+      verdict('ok'),
+      toolCall('run_sql', { sql: 'SELECT height FROM blocks ORDER BY height DESC LIMIT 1' }),
+      answer('The latest block is 42.'),
+    ]);
+    const service = serviceWith(context, client);
+    const executeSql = context.mock.method(service.assistantDAO, 'executeSql', async () => [{ height: 42 }]);
+
+    const result = await service.search('what is the latest block?');
+
+    assert.equal(result, 'The latest block is 42.');
+    assert.equal(executeSql.mock.calls[0].arguments[0], 'SELECT height FROM blocks ORDER BY height DESC LIMIT 1');
+    assert.match(client.requests[1].messages[0].content, /Database schema and indexes:\nblocks\(height integer\)/);
+    // The rows go back to the model, not to the user.
+    const toolMessage = client.requests[2].messages.find((m: any) => m.role === 'tool');
+    assert.equal(toolMessage.content, JSON.stringify([{ height: 42 }]));
+  });
+
   it('should attach the chart built from this request data', async (context) => {
     const client = fakeClient([
       verdict('ok'),
@@ -238,5 +260,74 @@ describe('AssistantService', () => {
     assert.equal(result, 'Enough data, here is the answer.');
     // Round 8 (requests[8]): only composition tools remain.
     assert.deepEqual(client.requests[8].tools.map((t: any) => t.function.name), ['create_chart', 'search_docs']);
+  });
+
+  it('should cache data tool results and skip the cache for composition tools', async (context) => {
+    const store = new Map<string, any>();
+    const cache = {
+      get: async (key: string) => store.get(key) ?? null,
+      set: async (key: string, value: any) => { store.set(key, value); },
+    };
+    const service = new AssistantService({} as any, { lookup: () => null } as any, {} as any, {} as any, cache as any);
+    context.mock.method(service, 'getClient', () => fakeClient([]));
+
+    let calls = 0;
+    context.mock.method(service.transactionsDAO, 'getTransactionCountSeries', async () => { calls++; return seriesRows; });
+
+    const args = { metric: 'transactions' };
+    const first = await (service as any).cachedTool('activity_series', args, new Map());
+    const second = await (service as any).cachedTool('activity_series', args, new Map());
+
+    assert.equal(calls, 1); // second identical call served from cache
+    assert.deepEqual(first, second);
+    assert.equal(store.size, 1);
+
+    // A different argument is a different cache key.
+    await (service as any).cachedTool('activity_series', { metric: 'transactions', granularity: 'week' }, new Map());
+    assert.equal(calls, 2);
+
+    // Composition tools (docs) bypass the cache entirely.
+    context.mock.method(service.docsService, 'search', () => [docsMatch]);
+    const sizeBefore = store.size;
+    await (service as any).cachedTool('search_docs', { query: 'masternodes' }, new Map());
+    assert.equal(store.size, sizeBefore); // nothing new cached
+  });
+
+  it('should force a text answer on the last round instead of a round-limit error', async (context) => {
+    const client = fakeClient([
+      verdict('ok'),
+      ...Array.from({ length: 9 }, (_, i) => toolCall('activity_series', { metric: 'transactions' }, `c${i}`)),
+      answer('Final answer.'),
+    ]);
+    const service = serviceWith(context, client);
+    context.mock.method(service.transactionsDAO, 'getTransactionCountSeries', async () => seriesRows);
+
+    const result = await service.search('keep going');
+
+    assert.equal(result, 'Final answer.');
+    // Round 9 (requests[10]) is the last: tool_choice forced to none.
+    assert.equal(client.requests[10].tool_choice, 'none');
+  });
+
+  it('should give a clean localized failure when a query is too expensive', async (context) => {
+    const client = fakeClient([
+      verdict('ok'),
+      toolCall('run_sql', { sql: 'SELECT COUNT(*) FROM transactions' }),
+      answer('К сожалению, я не могу выполнить этот запрос — он слишком тяжёлый. Попробуйте сузить вопрос.'),
+    ]);
+    const service = serviceWith(context, client);
+    context.mock.method(service.assistantDAO, 'executeSql', async () => {
+      throw new QueryTooExpensiveError('query is too expensive (estimated cost 5000000)');
+    });
+
+    const result = await service.search('сколько всего транзакций?');
+
+    assert.equal(result, 'К сожалению, я не могу выполнить этот запрос — он слишком тяжёлый. Попробуйте сузить вопрос.');
+    // The technical error never reaches the model or the user.
+    const toolMessage = client.requests[2].messages.find((m: any) => m.role === 'tool');
+    assert.doesNotMatch(toolMessage.content, /estimated cost|5000000/);
+    assert.match(toolMessage.content, /QUERY_TOO_EXPENSIVE/);
+    // No retry: the next round is forced to a text answer.
+    assert.equal(client.requests[2].tool_choice, 'none');
   });
 });

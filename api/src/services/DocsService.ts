@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import MiniSearch from 'minisearch';
 import { DOCS_INDEX_PATH, DOCS_WEB_URL } from '../constants';
+import { processTerm } from './docsTerms';
 
 export interface DocsMatch {
   version: string;
@@ -21,7 +22,7 @@ export default class DocsService {
   search(query: string): DocsMatch[] {
     if (!this.index) {
       const { version, index } = JSON.parse(readFileSync(this.file, 'utf8'));
-      this.index = MiniSearch.loadJS(index, { fields: ['title', 'text'] });
+      this.index = MiniSearch.loadJS(index, { fields: ['title', 'text'], processTerm });
       this.version = version;
     }
 

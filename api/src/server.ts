@@ -129,7 +129,7 @@ export const start = async (): Promise<FastifyInstance> => {
   const governanceController = new GovernanceController(knex, redis, dashcoreRPC, geoIPService, cache);
   const peersController = new PeersController(redis, geoIPService);
   const xpubController = new XpubController(knex, cache);
-  const assistantController = new AssistantController(new AssistantService(knex, geoIPService));
+  const assistantController = new AssistantController(new AssistantService(knex, geoIPService, redis, dashcoreRPC, cache));
 
   Routes({
     fastify,
