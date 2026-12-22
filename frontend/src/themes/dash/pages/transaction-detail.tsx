@@ -168,7 +168,9 @@ export default function TransactionDetailPage({
             {hasBlock ? (
               <BlockLink height={blockHeight} />
             ) : pending ? (
-              "Pending"
+              <InfoPopover label="In mempool" trigger="In mempool">
+                This transaction has not yet been included in a block.
+              </InfoPopover>
             ) : (
               "—"
             )}
