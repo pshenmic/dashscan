@@ -126,23 +126,23 @@ const sourcePayload = (results: Map<string, ToolResult> | undefined, source: str
   if (matches.length === 1) return matches[0][1].payload;
   if (matches.length > 1) {
     const calls = matches.map(([id, entry]) => `${id} ${JSON.stringify(entry.args).slice(0, 100)}`).join('; ');
-    throw new Error(`source "${source}" matches ${matches.length} calls: ${calls}. Pass the tool_call_id as source`);
+    throw new Error(`source "${source}" matches ${matches.length} calls: ${calls}. Retry create_chart via tool_calls with the matching data call ID as source. Never print the call or ID in your reply.`);
   }
   throw new Error(`no earlier result for source "${source}": call the data tool first`);
 };
 
 export const createChart = {
-  description: 'Attach a Mermaid chart using columns of an earlier data tool result in this request. Supply column names only. Rows stay in result order. The server attaches the chart to your final text.',
+  description: 'Attach a chart from an earlier result. Supply column names only. Rows stay in result order.',
   properties: {
     type: {
       type: 'string',
       enum: Object.keys(MAX_ROWS),
-      description: 'Choose by data shape: line for trends over time; bar for category comparisons or top-N; pie for shares of one whole (positive values); sankey only for actual from-to flows, never for category counts; flowchart for relationships; sequence for ordered interactions; timeline for events in time',
+      description: 'Grouped counts (1-12 positive categories) require pie, even if labels are codes or counts are sorted. Use bar for top-N or independent metrics, line for trends, sankey for flows, flowchart for relationships, sequence for messages, timeline for events.',
     },
-    source: { type: 'string', description: 'Data tool name when it ran once, or the tool_call_id of the intended call when it ran several times' },
+    source: { type: 'string', description: 'Use the data tool name for a single successful result. Only for multiple results from that tool, copy the exact tool_call_id of the result containing the selected rows.' },
     dataset: { type: 'string', description: 'Optional payload key holding the rows when the result has several arrays' },
     title: { type: 'string', description: 'Short plain title in the user language, include units' },
-    label: { type: 'string', description: 'Column for category, timestamp or source node' },
+    label: { type: 'string', description: 'Column matching the requested grouping: prefer the readable category name over its code for a breakdown, time for a trend or timeline, source node for a link' },
     value: { type: 'string', description: 'Column for number, timeline event or sequence message. Optional edge label for flowchart.' },
     target: { type: 'string', description: 'Destination column for sankey, flowchart or sequence' },
   },

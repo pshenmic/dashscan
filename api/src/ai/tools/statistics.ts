@@ -37,7 +37,7 @@ const SERIES_METRICS: Record<string, SeriesMetric> = {
 };
 
 export const activitySeries = {
-  description: 'Time series of chain activity per bucket: transaction count, new/total addresses, average transactions per block, hash rate (TH/s), difficulty, fees, CoinJoin amount, masternode/evo node/peer counts, UTXO count, credit pool balance, or one address balance (metric address_balance requires address). Monetary rows carry ready value_dash.',
+  description: 'Only for trends over time. Returns one row per time bucket, never per category. Metrics: transaction count, new/total addresses, average transactions per block, hash rate (TH/s), difficulty, fees, CoinJoin amount, masternode/evo node/peer counts, UTXO count, credit pool balance, or one address balance (metric address_balance requires address). Monetary rows carry ready value_dash.',
   properties: {
     metric: { type: 'string', enum: Object.keys(SERIES_METRICS) },
     granularity: GRANULARITY_ARG,
@@ -85,7 +85,7 @@ export const activitySeries = {
 };
 
 export const chainStats = {
-  description: 'Chain statistics for a period (default last 30 days): transaction totals and type counts, collected fees and CoinJoin amount (duffs and ready *_dash), asset lock/unlock counts and amounts, plus current chain state (latest height, block time, mempool size, hash rate in TH/s, superblock heights) and masternode counts. Transaction categories overlap: they are subsets of total, not a partition.',
+  description: 'Summary fields only. Cannot supply category rows for a chart. Period totals (default last 30 days), collected fees and CoinJoin amount (duffs and ready *_dash), asset lock/unlock counts and amounts, plus current chain state (latest height, block time, mempool size, hash rate in TH/s, superblock heights) and masternode counts. Transaction categories overlap: they are subsets of total, not a partition.',
   properties: { period: PERIOD_ARG },
   deps: ['blocksDAO', 'transactionsDAO', 'masternodesDAO'],
   dataAccess: true,

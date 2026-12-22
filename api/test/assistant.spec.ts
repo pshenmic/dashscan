@@ -229,7 +229,8 @@ describe('AssistantService', () => {
     assert.match(result, /```mermaid\nxychart[\s\S]*line \[0, 17\]\n```$/);
     // The chart itself never goes back to the model.
     const chartMessage = client.requests[3].messages.find((m: any) => m.tool_call_id === 'chart_1');
-    assert.equal(chartMessage.content, 'Chart attached. Reply with text only.');
+    assert.match(chartMessage.content, /^Chart attached\. Reply with one short observation/);
+    assert.doesNotMatch(chartMessage.content, /mermaid|xychart/);
   });
 
   it('should feed back the create_chart error when no data tool ran', async (context) => {
@@ -309,25 +310,47 @@ describe('AssistantService', () => {
     assert.equal(client.requests[10].tool_choice, 'none');
   });
 
-  it('should give a clean localized failure when a query is too expensive', async (context) => {
+  it('should request a cheaper SQL rewrite and chart the successful result', async (context) => {
+    const original = 'SELECT category, COUNT(*) AS n FROM events GROUP BY category LIMIT 100';
+    const rewrite = 'SELECT category, SUM(n) AS n FROM daily_counts GROUP BY category LIMIT 100';
     const client = fakeClient([
       verdict('ok'),
-      toolCall('run_sql', { sql: 'SELECT COUNT(*) FROM transactions' }),
-      answer('К сожалению, я не могу выполнить этот запрос — он слишком тяжёлый. Попробуйте сузить вопрос.'),
+      toolCall('run_sql', { sql: original }, 'expensive'),
+      toolCall('run_sql', { sql: rewrite }, 'cheaper'),
+      toolCall('create_chart', { type: 'pie', source: 'run_sql', title: 'Events', label: 'category', value: 'n' }, 'chart'),
+      answer('Events by category.'),
+    ]);
+    const service = serviceWith(context, client);
+    const execute = context.mock.method(service.assistantDAO, 'executeSql', async (sql: string) => {
+      if (sql === original) throw new QueryTooExpensiveError('query is too expensive (estimated cost 5000000)');
+      return [{ category: 'A', n: 7 }, { category: 'B', n: 3 }];
+    });
+
+    const result = await service.search('chart events by category');
+
+    const retry = client.requests[2];
+    assert.deepEqual(retry.tool_choice, { type: 'function', function: { name: 'run_sql' } });
+    assert.match(retry.messages.at(-1).content, /^ERROR: .*rewrite/i);
+    assert.doesNotMatch(retry.messages.at(-1).content, /estimated cost|5000000/);
+    assert.deepEqual(execute.mock.calls.map((call: any) => call.arguments[0]), [original, rewrite]);
+    assert.equal(client.requests[3].tool_choice, undefined);
+    assert.match(result, /pie showData title Events\n\s*"A" : 7\n\s*"B" : 3/);
+    assert.doesNotMatch(result, /estimated cost|5000000/);
+  });
+
+  it('should keep the final text round after repeated cost rejections', async (context) => {
+    const client = fakeClient([
+      verdict('ok'),
+      ...Array.from({ length: 9 }, (_, i) => toolCall('run_sql', { sql: 'SELECT 1' }, 'query_' + i)),
+      answer('I could not retrieve the data.'),
     ]);
     const service = serviceWith(context, client);
     context.mock.method(service.assistantDAO, 'executeSql', async () => {
-      throw new QueryTooExpensiveError('query is too expensive (estimated cost 5000000)');
+      throw new QueryTooExpensiveError('query estimates too many rows');
     });
 
-    const result = await service.search('сколько всего транзакций?');
-
-    assert.equal(result, 'К сожалению, я не могу выполнить этот запрос — он слишком тяжёлый. Попробуйте сузить вопрос.');
-    // The technical error never reaches the model or the user.
-    const toolMessage = client.requests[2].messages.find((m: any) => m.role === 'tool');
-    assert.doesNotMatch(toolMessage.content, /estimated cost|5000000/);
-    assert.match(toolMessage.content, /QUERY_TOO_EXPENSIVE/);
-    // No retry: the next round is forced to a text answer.
-    assert.equal(client.requests[2].tool_choice, 'none');
+    assert.equal(await service.search('show the data'), 'I could not retrieve the data.');
+    assert.equal(client.requests[3].tool_choice, undefined);
+    assert.equal(client.requests[10].tool_choice, 'none');
   });
 });

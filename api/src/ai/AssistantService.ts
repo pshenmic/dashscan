@@ -78,7 +78,7 @@ export default class AssistantService {
       if (!OPENAI_API_KEY || !OPENAI_BASE_URL) {
         throw new Error('Assistant is not configured: set OPENAI_API_KEY and OPENAI_BASE_URL');
       }
-      this.client = new OpenAI({ apiKey: OPENAI_API_KEY, baseURL: OPENAI_BASE_URL, timeout: 60000, maxRetries: 1 });
+      this.client = new OpenAI({ apiKey: OPENAI_API_KEY, baseURL: OPENAI_BASE_URL, timeout: 60000, maxRetries: 1});
     }
     return this.client;
   }
@@ -122,8 +122,8 @@ export default class AssistantService {
     const results = new Map<string, ToolResult>();
     const charts = new Set<string>();
     let lastError: string | null = null;
-    // A cost-rejected query ends in a plain "cannot do this", not a retry loop.
-    let forceText = false;
+    // Require one cheaper attempt, then leave subsequent retries to normal error recovery.
+    let rewriteRound: number | undefined;
 
     for (let round = 0; round < AI_SEARCH_MAX_ROUNDS; round++) {
       let tools = mode === 'ok' ? EXPLORER_TOOLS : mode === 'docs' ? DOCS_TOOLS : undefined;
@@ -140,13 +140,12 @@ export default class AssistantService {
         tools = COMPOSITION_TOOLS;
       }
 
-      // Last round: compel a text answer instead of looping into a round-limit error.
-      // A cost-rejected query also forces a plain failure message with no retry.
-      if (forceText || round === AI_SEARCH_MAX_ROUNDS - 1) {
-        toolChoice = 'none';
-      }
-
       const offered = new Set((tools ?? []).map(tool => tool.function.name));
+      if (round === AI_SEARCH_MAX_ROUNDS - 1) {
+        toolChoice = 'none';
+      } else if (round === rewriteRound && offered.has('run_sql')) {
+        toolChoice = { type: 'function', function: { name: 'run_sql' } };
+      }
 
       const completion = await client.chat.completions.create({
         model: AI_SEARCH_MODEL,
@@ -203,17 +202,15 @@ export default class AssistantService {
             return { id, content: docs.excerpts(payload) };
           }
           if (call.name === 'create_chart') {
-            return { id, chart: payload, content: 'Chart attached. Reply with text only.' };
+            return { id, chart: payload, content: 'Chart attached. Reply with one short observation unless more was requested. Use only the original labels and values. Never interpret numeric codes or add a table.' };
           }
           return { id, name: call.name, args, payload, content: JSON.stringify(payload) };
         } catch (e) {
+          lastError = e.message;
           if (e instanceof QueryTooExpensiveError) {
-            // Too heavy to run: ask for a plain, localized failure with no
-            // technical detail and no retry, instead of leaking the error.
-            forceText = true;
-            return { id, content: 'QUERY_TOO_EXPENSIVE: this query cannot be run. Do not retry. Reply to the user in their language with a short, polite refusal: you cannot perform this task. Do NOT give any technical reason or detail — no SQL, indexes, sorting, table or row counts, cost, scans or database internals. You may suggest narrowing the request (a period, a specific object). Keep it to 1-2 sentences.' };
+            rewriteRound ??= round + 1;
+            return { id, content: 'ERROR: Query too expensive. Rewrite the SQL using indexed filters or a rollup, preserving the requested scope and period. Do not repeat the same query.' };
           }
-          lastError = e.message; // feed the error back so the model can fix the query
           return { id, content: `ERROR: ${e.message}` };
         }
       }));

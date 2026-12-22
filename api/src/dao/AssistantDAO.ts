@@ -30,8 +30,7 @@ export const assertReadOnlySql = (sql: any): string => {
   return statement;
 };
 
-// A query the cost pre-check refused as too heavy. Surfaced to the user as a
-// plain "cannot do this" rather than a technical error or a retry loop.
+// The plan was rejected before execution. The assistant can retry with a cheaper query.
 export class QueryTooExpensiveError extends Error {}
 
 // EXPLAIN only plans the query, never executes it: a query estimated to scan

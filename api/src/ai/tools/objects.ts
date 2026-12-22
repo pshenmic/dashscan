@@ -87,6 +87,26 @@ const projectPayout = (p: any) => p == null ? null : ({
 
 const TX_TYPE_NAMES = Object.keys(TransactionType).filter(key => isNaN(Number(key)));
 
+// Match the explorer's display names to the filter names accepted by list_objects.
+const TX_TYPE_LABELS: Record<keyof typeof TransactionType, string> = {
+  CLASSIC: 'Normal',
+  PROVIDER_REGISTRATION: 'ProRegTx',
+  PROVIDER_UPDATE_SERVICE: 'ProUpServTx',
+  PROVIDER_UPDATE_REGISTRAR: 'ProUpRegTx',
+  PROVIDER_UPDATE_REVOCATION: 'ProUpRevTx',
+  COINBASE: 'Coinbase',
+  QUORUM_COMMITMENT: 'Quorum Commitment',
+  MASTERNODE_HARD_FORK_SIGNAL: 'MNHF Signal',
+  ASSET_LOCK: 'Asset Lock',
+  ASSET_UNLOCK: 'Asset Unlock',
+  PROVIDER_DISSOLVE: 'ProDisTx',
+  PROVIDER_UPDATE_SHARE: 'ProUpShareTx',
+  PROVIDER_UPDATE_SHARED_REGISTRAR: 'ProUpSharedRegTx',
+};
+const TX_TYPE_FILTERS = Object.entries(TX_TYPE_LABELS)
+  .map(([name, label]) => `${label} → ${name} (${TransactionType[name as keyof typeof TransactionType]})`)
+  .join('\n');
+
 const parseTxType = (type: any): TransactionType => {
   if (typeof type !== 'string' || !Object.hasOwn(TransactionType, type)) {
     throw new Error(`filters.type must be one of: ${TX_TYPE_NAMES.join(', ')}`);
@@ -152,7 +172,10 @@ export const listObjects = {
   description: 'Paginated list of explorer objects. kinds: blocks (filters.superblock), transactions (filters.type/coinjoin/multisig/block_height), addresses, rich_list (top balances), active_addresses (filters.period, most active first), masternodes (filters.status/type), mempool, block_transactions (filters.block_height required), address_transactions (filters.address required), masternode_transactions (filters.pro_tx_hash required), address_utxo (filters.address required), address_payouts (filters.address required). Returns total_count and lean rows with ready *_dash values.',
   properties: {
     kind: { type: 'string', enum: Object.keys(LIST_KINDS) },
-    filters: { type: 'object' },
+    filters: {
+      type: 'object',
+      description: `For transactions, match the full abbreviated name (especially the final qualifier). Use the enum name after the arrow as filters.type.\n${TX_TYPE_FILTERS}`,
+    },
     page: { type: 'integer', minimum: 1 },
     limit: { type: 'integer', minimum: 1, maximum: 100 },
     order: { type: 'string', enum: ['asc', 'desc'] },

@@ -7,7 +7,7 @@ const DUFF_COLUMNS = ['amount', 'value', 'balance', 'received', 'sent', 'fees', 
 
 export const runSql = {
   description: 'Run a single read-only SELECT query against the explorer PostgreSQL database and return the rows as JSON. Use ONLY when no explorer tool fits: custom aggregates, top-N by count, custom joins. Monetary columns are in duffs (1 DASH = 100000000 duffs); rows also carry ready *_dash values — use those instead of converting yourself. Queries are cost-checked before execution: filter and sort by indexed columns, prefer rollup tables over raw scans.',
-  properties: { sql: { type: 'string', description: 'A single SELECT (or WITH ... SELECT) statement, with LIMIT 100' } },
+  properties: { sql: { type: 'string', description: 'A single SELECT (or WITH ... SELECT) statement, with LIMIT 100. For category counts select the raw grouping field AS label and COUNT(*) AS metric. No CASE translations or flag counters. For the last N days use WITH tip AS (SELECT timestamp AS ts FROM blocks ORDER BY height DESC LIMIT 1), join block_height to blocks b on b.height, CROSS JOIN tip and filter b.timestamp BETWEEN tip.ts - the requested interval AND tip.ts.' } },
   required: ['sql'],
   deps: ['assistantDAO'],
   dataAccess: true,

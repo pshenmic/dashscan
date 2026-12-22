@@ -22,15 +22,15 @@ export const DOCS_WEB_URL = 'https://docs.dash.org/en'
 export const OPENAI_API_KEY = process.env.OPENAI_API_KEY
 export const OPENAI_BASE_URL = process.env.OPENAI_BASE_URL
 export const AI_SEARCH_MODEL = process.env.AI_SEARCH_MODEL ?? 'qwen3.7-plus'
-export const AI_SEARCH_MAX_ROUNDS = 10
-export const AI_SEARCH_FORCE_ANSWER_ROUND = 8
+export const AI_SEARCH_MAX_ROUNDS = 12
+export const AI_SEARCH_FORCE_ANSWER_ROUND = 10
 export const AI_SEARCH_MAX_TOKENS = 4096
 export const AI_SEARCH_MAX_ROWS = 100
-export const AI_SEARCH_SQL_TIMEOUT_MS = 1500
+export const AI_SEARCH_SQL_TIMEOUT_MS = 2000
 // EXPLAIN pre-check caps: an indexed lookup costs ~100-1000, a rollup
 // aggregate over a month ~1-5k, a full scan of a huge table ~1e6+.
-export const AI_SEARCH_MAX_PLAN_COST = 50000
-export const AI_SEARCH_MAX_PLAN_ROWS = 200000
+export const AI_SEARCH_MAX_PLAN_COST = 75000
+export const AI_SEARCH_MAX_PLAN_ROWS = 1000000
 // Tools reuse the controllers' Redis cache so repeated questions don't re-run
 // heavy DAO queries. Short enough to keep current-state answers fresh.
 export const AI_SEARCH_CACHE_LIFE_TIME = 60000
