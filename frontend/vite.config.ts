@@ -5,6 +5,7 @@ import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig, loadEnv } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { apiPath } from "./src/server/api-path";
 
 const publicHtmlCacheHeaders = {
   "Cache-Control": "public, max-age=0, must-revalidate",
@@ -46,9 +47,20 @@ export default defineConfig(({ command, mode }) => {
       ...(command === "serve" ? [devtools()] : []),
       nitro({
         rollupConfig: { external: [/^@sentry\//] },
-        routeRules: {
-          ...publicHtmlRouteRules,
-          "/api/**": { proxy: `${apiUrl}/**` },
+        routeRules: publicHtmlRouteRules,
+        runtimeConfig: { apiUrl },
+        handlers: [
+          {
+            route: "/**",
+            middleware: true,
+            handler: "./src/server/api-proxy.ts",
+          },
+        ],
+        vercel: {
+          config: {
+            version: 3,
+            routes: [{ src: apiPath.source, dest: `${apiUrl}/$1` }],
+          },
         },
       }),
       tsconfigPaths({ projects: ["./tsconfig.json"] }),
