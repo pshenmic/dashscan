@@ -431,13 +431,26 @@ tr:has([id^="peer-address-"]:focus) {
   pointer-events: none;
 }
 
+.dash-transaction-fields:has(.dash-copy-control) > div > dd:not(:has(.dash-copy-control)) {
+  padding-inline-end: calc(var(--spacing) * 8);
+}
+
+@media (any-pointer: coarse) {
+  .dash-transaction-fields .dash-copy-button::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.5rem -0.5rem -0.25rem;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   :root[data-theme="dash"] .dash-copy-control[data-status="idle"] .dash-copy-button {
     opacity: 0;
   }
 
   :root[data-theme="dash"] :has(> .dash-copy-control):is(:hover, :focus-within) > .dash-copy-control .dash-copy-button,
-  :root[data-theme="dash"] tr:is(:hover, :focus-within) .dash-copy-control .dash-copy-button {
+  :root[data-theme="dash"] tr:is(:hover, :focus-within) .dash-copy-control .dash-copy-button,
+  :root[data-theme="dash"] .dash-transaction-fields > div:is(:hover, :focus-within) .dash-copy-control .dash-copy-button {
     opacity: 1;
   }
 
