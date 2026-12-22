@@ -9,8 +9,6 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import type { ReactNode } from "react";
 import { RenderClock } from "@/components/render-clock";
 import { Toaster } from "@/components/ui/sonner";
-import { getBaseUrl } from "@/lib/api/client";
-import { defaultNetwork } from "@/lib/store";
 import { AppShell } from "../components/app-shell";
 import { ErrorFallback } from "../components/error-fallback";
 import AppDevtools from "../integrations/tanstack-query/devtools";
@@ -38,11 +36,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       },
     ],
     links: [
-      {
-        rel: "preconnect",
-        href: getBaseUrl(defaultNetwork),
-        crossOrigin: "anonymous",
-      },
       {
         rel: "stylesheet",
         href: appCss,
