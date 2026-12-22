@@ -174,6 +174,8 @@ function FlowTable({
   });
   return (
     <section
+      id={`${prefix}s`}
+      tabIndex={-1}
       aria-label={title}
       className="min-w-0 rounded-3xl bg-card p-3 sm:p-5"
     >
@@ -277,6 +279,12 @@ export function TransactionInputsOutputs({
     if (!fragment && !viewedAddress) return;
     const frame = requestAnimationFrame(() => {
       const section = document.getElementById(sectionId);
+      if (fragment === "inputs" || fragment === "outputs") {
+        const table = document.getElementById(fragment);
+        table?.focus({ preventScroll: true });
+        table?.scrollIntoView({ block: "start" });
+        return;
+      }
       const row = section?.querySelector<HTMLElement>(
         '[data-address-match], [aria-current="location"]',
       );
