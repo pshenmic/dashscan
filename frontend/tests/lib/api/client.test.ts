@@ -25,13 +25,14 @@ describe("getBaseUrl", () => {
 });
 
 describe("apiFetch", () => {
-  it("does not schedule a timeout in the browser", async () => {
+  it("routes browser requests through /api and preserves query parameters", async () => {
     vi.useFakeTimers();
-    vi.stubGlobal("window", {});
+    vi.stubGlobal("window", { location: { origin: "https://dashscan.example" } });
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ ok: true }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(apiFetch("https://api.example.com/data")).resolves.toBeTruthy();
+    await apiFetch(new URL("https://api.example.com/blocks?page=2&limit=5"));
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/blocks?page=2&limit=5");
 
     expect(vi.getTimerCount()).toBe(0);
     expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
