@@ -123,6 +123,10 @@ impl Database {
             .await?;
 
         client
+            .execute("DELETE FROM special_transactions WHERE tx_id = ANY($1)", &[&evicted])
+            .await?;
+
+        client
             .execute("DELETE FROM transactions WHERE id = ANY($1)", &[&evicted])
             .await?;
 
@@ -260,6 +264,12 @@ impl Database {
         if records.is_empty() {
             return Ok(());
         }
+
+        // A pending special tx already has a row; overwrite it on confirmation.
+        let tx_ids: Vec<i32> = records.iter().map(|(tx_id, _, _)| *tx_id).collect();
+        client
+            .execute("DELETE FROM special_transactions WHERE tx_id = ANY($1)", &[&tx_ids])
+            .await?;
 
         for chunk in records.chunks(BATCH_SIZE) {
             let query = format!(
