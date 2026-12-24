@@ -769,6 +769,18 @@ impl BlockProcessor {
         let tx_map = HashMap::from([(tx.txid.clone(), tx_id)]);
         let flat_txs: Vec<&Transaction> = vec![&tx];
 
+        // Special transactions (masternode/asset/quorum) carry extraPayload;
+        // expose it while pending too, same shape as the block path.
+        if tx.tx_type.unwrap_or(0) > 0 {
+            let payload = self.build_special_tx_payload(&tx);
+            self.db
+                .insert_special_transactions_batch(
+                    &*db_tx,
+                    &[(tx_id, tx.tx_type.unwrap(), payload)],
+                )
+                .await?;
+        }
+
         // Outputs
         let mut out_upserts: Vec<(String, i32, Option<i32>)> = Vec::new();
         let mut seen_addr: HashMap<String, usize> = HashMap::new();

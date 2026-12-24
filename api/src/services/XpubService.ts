@@ -14,6 +14,7 @@ import {
   XPUB_CACHE_LIFE_TIME,
   XPUB_CACHE_VERSION,
   XPUB_DERIVATION_BATCH_SIZE,
+  XPUB_DERIVATION_YIELD_EVERY,
   XPUB_MAX_ADDRESSES_PER_BRANCH,
   XPUB_VERSIONS,
 } from '../constants';
@@ -72,7 +73,7 @@ export default class XpubService {
    * cold scan runs this thousands of times, so that overhead was over half of
    * the request. Output is byte-identical, retry-on-invalid-tweak included.
    */
-  private brancher = (node: HDKey, branch: number): ((from: number, count: number) => string[]) => {
+  private brancher = (node: HDKey, branch: number): ((from: number, count: number) => Promise<string[]>) => {
     const branchNode = node.deriveChild(branch);
     const publicKey = branchNode.publicKey;
     const chainCode = branchNode.chainCode;
@@ -110,23 +111,23 @@ export default class XpubService {
       }
     };
 
-    return (from: number, count: number): string[] => {
+    return async (from: number, count: number): Promise<string[]> => {
       const addresses: string[] = [];
 
       for (let index = from; index < from + count; index++) {
         addresses.push(
           sdkUtils.publicKeyHashToAddress(sdkUtils.SHA256RIPEMD160(childPublicKey(index)), network),
         );
+
+        // Hand the event loop back periodically so other endpoints keep serving
+        // while a cold wallet is being derived.
+        if ((index - from + 1) % XPUB_DERIVATION_YIELD_EVERY === 0) {
+          await new Promise((resolve) => setImmediate(resolve));
+        }
       }
 
       return addresses;
     };
-  };
-
-  private lookupIds = async (addresses: string[]): Promise<Map<string, number>> => {
-    const rows = await this.addressesDAO.getAddressIds(addresses);
-
-    return new Map(rows.map(({address, id}) => [address, id]));
   };
 
   /**
@@ -207,7 +208,10 @@ export default class XpubService {
 
         const slice = derived.slice(checkedTo, to).filter((address) => !known.has(address));
 
-        (await this.lookupIds(slice)).forEach((id, address) => known.set(address, id));
+        if (slice.length > 0) {
+          const rows = await this.addressesDAO.getAddressIds(slice);
+          rows.forEach(({address, id}) => known.set(address, id));
+        }
 
         checkedTo = to;
       }
@@ -228,7 +232,7 @@ export default class XpubService {
           XPUB_MAX_ADDRESSES_PER_BRANCH - derived.length,
         );
 
-        derived = derived.concat(derive(derived.length, count));
+        derived = derived.concat(await derive(derived.length, count));
       }
 
       await confirmUpTo(scannedTo);

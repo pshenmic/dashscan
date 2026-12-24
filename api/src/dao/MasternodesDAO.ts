@@ -3,6 +3,7 @@ import Masternode from '../models/Masternode';
 import PaginatedResultSet from '../models/PaginatedResultSet';
 import GeoIPService, {GeoIpInfo} from "../services/GeoIPService";
 import MasternodeStats, {MasternodeStatsRow} from "../models/MasternodeStats";
+import {GEOIP_LOOKUP_YIELD_EVERY} from "../constants";
 
 export interface MasternodeKeysFilter {
   ownerAddresses?: string[];
@@ -19,6 +20,33 @@ export default class MasternodesDAO {
     this.knex = knex;
     this.geoIPService = geoIPService;
   }
+
+  // A country filter runs one synchronous GeoIP lookup per masternode. Yield
+  // periodically so scanning the whole set cannot stall every other endpoint.
+  private proTxHashesInCountry = async (
+    ipRows: { pro_tx_hash: string; address: string }[],
+    country: string,
+  ): Promise<string[]> => {
+    const matches: string[] = [];
+    let sinceYield = 0;
+
+    for (const row of ipRows) {
+      if (row.address !== '[::]:0') {
+        const [ip] = row.address.split(':');
+
+        if (this.geoIPService.lookup(ip)?.countryCode === country) {
+          matches.push(row.pro_tx_hash);
+        }
+      }
+
+      if (++sinceYield >= GEOIP_LOOKUP_YIELD_EVERY) {
+        sinceYield = 0;
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    }
+
+    return matches;
+  };
 
   getMasternodes = async (
     page: number | undefined,
@@ -41,14 +69,7 @@ export default class MasternodesDAO {
     if (country != null) {
       const ipRows = await this.knex('masternodes').select('pro_tx_hash', 'address');
 
-      proTxHashFilter = ipRows
-        .filter(row => row.address !== '[::]:0')
-        .filter(row => {
-          const [ip] = row.address.split(':');
-
-          return this.geoIPService.lookup(ip)?.countryCode === country;
-        })
-        .map(row => row.pro_tx_hash);
+      proTxHashFilter = await this.proTxHashesInCountry(ipRows, country);
 
       if (proTxHashFilter.length === 0) {
         return new PaginatedResultSet([], effectivePage, effectiveLimit, 0);
