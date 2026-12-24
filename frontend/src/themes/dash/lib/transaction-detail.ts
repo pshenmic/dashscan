@@ -24,17 +24,55 @@ export function transactionAmount(value: unknown): number | null {
 }
 
 export function outputStatus(output: ApiVOut, hasPlatformPool: boolean) {
-  const { scriptPubKeyASM, spentTxId, spentHeight } = output;
-  if (scriptPubKeyASM?.startsWith("OP_RETURN")) {
-    return hasPlatformPool &&
-      scriptPubKeyASM === "OP_RETURN" &&
-      output.value > 0
-      ? "platform"
-      : "unspendable";
+  if (
+    hasPlatformPool &&
+    output.scriptPubKeyASM === "OP_RETURN" &&
+    output.value > 0
+  ) {
+    return "platform";
   }
+  return spendStatus(output);
+}
+
+function spendStatus(output: ApiVOut) {
+  const { scriptPubKeyASM, spentTxId, spentHeight } = output;
+  if (scriptPubKeyASM?.startsWith("OP_RETURN")) return "unspendable";
   if (spentTxId === null) return "unspent";
   if (!spentTxId) return "unknown";
   return spentHeight === null ? "pending" : "spent";
+}
+
+function addAmount(total: number | null, amount: number | null) {
+  if (total === null || amount === null) return null;
+  const sum = total + amount;
+  return Number.isSafeInteger(sum) ? sum : null;
+}
+
+export function outputSummary(outputs: ApiVOut[]) {
+  const groups: Record<
+    ReturnType<typeof spendStatus>,
+    { count: number; amount: number | null }
+  > = {
+    spent: { count: 0, amount: 0 },
+    unspent: { count: 0, amount: 0 },
+    pending: { count: 0, amount: 0 },
+    unspendable: { count: 0, amount: 0 },
+    unknown: { count: 0, amount: 0 },
+  };
+  let total: number | null = 0;
+  const transactions = new Set<string>();
+  for (const output of outputs) {
+    const status = spendStatus(output);
+    const amount = transactionAmount(output.value);
+    const group = groups[status];
+    group.count++;
+    group.amount = addAmount(group.amount, amount);
+    total = addAmount(total, amount);
+    if ((status === "spent" || status === "pending") && output.spentTxId) {
+      transactions.add(output.spentTxId);
+    }
+  }
+  return { groups, total, nextTransactions: transactions.size };
 }
 
 export function flowTarget(fragment: string, viewedAddress?: string) {
@@ -47,17 +85,6 @@ export function linkedFragment(input: boolean, index?: number | null) {
   return `${input ? "output" : "input"}-${index}`;
 }
 
-function sumAmounts(values: unknown[]): number | null {
-  let total = 0;
-  for (const value of values) {
-    const amount = transactionAmount(value);
-    if (amount === null) return null;
-    total += amount;
-    if (!Number.isSafeInteger(total)) return null;
-  }
-  return total;
-}
-
 export function transactionTotals(transaction: ApiTransaction) {
   const type = txTypeNum(transaction.type);
   const coinbase =
@@ -67,12 +94,24 @@ export function transactionTotals(transaction: ApiTransaction) {
     ) === true;
   const input =
     !coinbase && transaction.vIn?.length
-      ? sumAmounts(transaction.vIn.map((item) => item.amount))
+      ? transaction.vIn.reduce<number | null>(
+          (sum, item) => addAmount(sum, transactionAmount(item.amount)),
+          0,
+        )
       : null;
-  const output = Array.isArray(transaction.vOut)
-    ? sumAmounts(transaction.vOut.map((item) => item.value))
-    : null;
   const monetary = type !== 6 && type !== 7;
+  const summary =
+    monetary && !transaction.extraPayload && transaction.vOut?.length
+      ? outputSummary(transaction.vOut)
+      : null;
+  const output = summary
+    ? summary.total
+    : Array.isArray(transaction.vOut)
+      ? transaction.vOut.reduce<number | null>(
+          (sum, item) => addAmount(sum, transactionAmount(item.value)),
+          0,
+        )
+      : null;
   const feeApplicable = !coinbase && monetary;
   const fee =
     type === 9 && transaction.extraPayload && "fee" in transaction.extraPayload
@@ -84,5 +123,19 @@ export function transactionTotals(transaction: ApiTransaction) {
           input >= output
         ? input - output
         : null;
-  return { input, output, fee, coinbase, monetary, feeApplicable };
+  const platformReward =
+    coinbase &&
+    !!transaction.extraPayload &&
+    "creditPoolBalance" in transaction.extraPayload &&
+    transaction.extraPayload.creditPoolBalance != null;
+  return {
+    input,
+    output,
+    fee,
+    coinbase,
+    monetary,
+    feeApplicable,
+    platformReward,
+    summary,
+  };
 }

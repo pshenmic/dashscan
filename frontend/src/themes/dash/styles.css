@@ -29,6 +29,7 @@
   --input: rgb(12 28 51 / 48%);
   --ring: var(--primary);
   --chart-1: var(--brand);
+  --comparison-secondary: #007b79;
   --chart-2: var(--positive-brand);
   --chart-3: rgb(76 126 255 / 24%);
   --chart-4: rgb(76 126 255 / 32%);
@@ -53,6 +54,7 @@
   --secondary: rgb(255 255 255 / 4%);
   --muted-foreground: rgb(255 255 255 / 64%);
   --accent: #8cabff;
+  --comparison-secondary: #4fd1c5;
   --accent-foreground: #0c1c33;
   --destructive: #ff7272;
   --destructive-foreground: #0c1c33;
@@ -184,6 +186,50 @@
   @media (width >= 80rem) {
     min-height: 20rem;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dash-comparison :is(button, tbody td),
+  .dash-stats-period button {
+    transition: background-color 150ms, color 150ms, border-color 150ms;
+  }
+
+  @supports (left: anchor(left)) and (width: anchor-size(width)) {
+    .dash-stats-period {
+      position: relative;
+      isolation: isolate;
+    }
+
+    .dash-stats-period button[aria-pressed="true"] {
+      anchor-name: --stats-period;
+      background: transparent;
+    }
+
+    .dash-stats-period:has(button[aria-pressed="true"])::after {
+      content: "";
+      position: absolute;
+      position-anchor: --stats-period;
+      pointer-events: none;
+      z-index: -1;
+      left: anchor(left);
+      top: anchor(top);
+      width: anchor-size(width);
+      height: anchor-size(height);
+      border-radius: 0.5rem;
+      background: var(--action-subtle);
+      transition: left 200ms ease-out, width 200ms ease-out;
+    }
+  }
+}
+
+.dash-comparison:fullscreen {
+  overflow: auto;
+  padding: clamp(1rem, 2vw, 2rem);
+  background: var(--background);
+}
+
+.dash-comparison:fullscreen::backdrop {
+  background: var(--background);
 }
 
 @utility dash-home-panel {
@@ -416,8 +462,28 @@ tr:has([id^="peer-address-"]:focus) {
   background-color: var(--action-subtle);
 }
 
-.dash-flow-table tr:is([aria-current="location"], [data-address-match]) {
+.dash-flow-table tbody tr {
   position: relative;
+}
+
+.dash-flow-table [data-row-link]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+}
+
+.dash-flow-table a:not([data-row-link]) {
+  position: relative;
+  flex: 0 1 auto;
+  margin-inline-end: auto;
+}
+
+.dash-flow-table :is(a:not([data-row-link]), .dash-copy-control) {
+  z-index: 1;
+}
+
+.dash-flow-table tr:is([aria-current="location"], [data-address-match]) {
   background-color: var(--action-subtle);
   outline: none;
 }
@@ -431,13 +497,26 @@ tr:has([id^="peer-address-"]:focus) {
   pointer-events: none;
 }
 
+.dash-transaction-fields:has(.dash-copy-control) > div > dd:not(:has(.dash-copy-control)) {
+  padding-inline-end: calc(var(--spacing) * 8);
+}
+
+@media (any-pointer: coarse) {
+  .dash-transaction-fields .dash-copy-button::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.5rem -0.5rem -0.25rem;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   :root[data-theme="dash"] .dash-copy-control[data-status="idle"] .dash-copy-button {
     opacity: 0;
   }
 
   :root[data-theme="dash"] :has(> .dash-copy-control):is(:hover, :focus-within) > .dash-copy-control .dash-copy-button,
-  :root[data-theme="dash"] tr:is(:hover, :focus-within) .dash-copy-control .dash-copy-button {
+  :root[data-theme="dash"] tr:is(:hover, :focus-within) .dash-copy-control .dash-copy-button,
+  :root[data-theme="dash"] .dash-transaction-fields > div:is(:hover, :focus-within) .dash-copy-control .dash-copy-button {
     opacity: 1;
   }
 
@@ -445,7 +524,8 @@ tr:has([id^="peer-address-"]:focus) {
     opacity: 1;
   }
 
-  :root[data-theme="dash"] .dash-home-table tbody tr:has(a, button):hover {
+  :root[data-theme="dash"] .dash-home-table:not(.dash-flow-table) tbody tr:has(a, button):hover,
+  :root[data-theme="dash"] .dash-flow-table tbody tr:has([data-row-link]:hover) {
     background-color: var(--action-subtle);
   }
 

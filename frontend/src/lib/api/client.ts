@@ -25,6 +25,17 @@ export interface ApiFetchOptions extends RequestInit {
   timeoutMs?: number;
 }
 
+function apiTarget(input: RequestInfo | URL): RequestInfo | URL {
+  if (typeof window === "undefined") return input;
+
+  const url = new URL(
+    input instanceof Request ? input.url : input,
+    window.location.origin,
+  );
+  const path = `/api${url.pathname}${url.search}`;
+  return input instanceof Request ? new Request(path, input) : path;
+}
+
 export async function apiFetch(
   input: RequestInfo | URL,
   options: ApiFetchOptions = {},
@@ -44,7 +55,10 @@ export async function apiFetch(
     : timeoutSignal;
 
   try {
-    return await fetch(input, { ...requestInit, signal: requestSignal });
+    return await fetch(apiTarget(input), {
+      ...requestInit,
+      signal: requestSignal,
+    });
   } catch (error) {
     if (
       timeoutSignal.aborted &&
