@@ -2010,7 +2010,7 @@ Each entry uses the same shape as `ProposalVote` on `/governance/proposal/:hash`
 
 ### GET /masternode/:proTxHash/transactions
 
-Returns a paginated list of transactions involving any address tied to the given masternode — its `payee`, `ownerAddress`, `votingAddress`, or `collateralAddress` — either as an input or an output.
+Returns a paginated list of transactions involving any address tied to the given masternode — its `payee`s, owner addresses (including every owner of a shared masternode), share owner/refund/reward addresses, `votingAddress`, or `collateralAddress` — either as an input or an output.
 
 **Path Parameters**
 
