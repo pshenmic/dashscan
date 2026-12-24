@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "@tanstack/react-store";
-import type { ReactNode } from "react";
 import { RelativeTime } from "@/components/relative-time";
-import { Hint } from "@/components/ui/tooltip";
 import {
   TransactionNotFoundError,
   transactionQueryOptions,
@@ -13,9 +11,14 @@ import { appStore } from "@/lib/store";
 import { CopyButton } from "@/themes/dash/components/copy-button";
 import { ExtraPayloadCard } from "@/themes/dash/components/extra-payload";
 import { InfoPopover } from "@/themes/dash/components/info-popover";
+import { OutputStatusCard } from "@/themes/dash/components/output-status-card";
 import { PageHeading } from "@/themes/dash/components/page-heading";
 import { PageStatus } from "@/themes/dash/components/page-status";
 import { TransactionAmount } from "@/themes/dash/components/transaction-amount";
+import {
+  DetailRow,
+  TransactionCard,
+} from "@/themes/dash/components/transaction-card";
 import { TransactionDetailSkeleton } from "@/themes/dash/components/transaction-detail-skeleton";
 import { TransactionInputsOutputs } from "@/themes/dash/components/transaction-inputs-outputs";
 import { TransactionTypeBadge } from "@/themes/dash/components/transaction-type-badge";
@@ -25,23 +28,6 @@ import {
   isPendingTransaction,
   transactionTotals,
 } from "@/themes/dash/lib/transaction-detail";
-
-function DetailRow({
-  label,
-  children,
-}: {
-  label: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-xl bg-card px-3 py-2">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right font-medium tabular-nums">
-        {children}
-      </dd>
-    </div>
-  );
-}
 
 function BlockLink({ height }: { height: number }) {
   return (
@@ -97,7 +83,9 @@ export default function TransactionDetailPage({
     blockHeight >= 0 &&
     Boolean(transaction.blockHash);
   const instantLocked = hasInstantLock(transaction);
-  const payload = (
+  const payload = totals.summary ? (
+    <OutputStatusCard summary={totals.summary} />
+  ) : (
     <ExtraPayloadCard
       txType={transaction.type}
       payload={transaction.extraPayload}
@@ -120,96 +108,126 @@ export default function TransactionDetailPage({
       : `${metricNumber(transaction.size, 0)} bytes`;
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-4 pb-12 pt-8 sm:px-8 sm:pt-16">
-      <header className="min-w-0 space-y-2">
-        <div className="group flex min-w-0 items-center gap-2">
+      <header className="min-w-0">
+        <div className="group flex min-w-0 items-end gap-2 lg:items-center">
           <PageHeading
-            className="flex min-w-0 items-baseline gap-[0.25em]"
+            className="flex min-w-0 flex-col gap-1 text-2xl! leading-tight! sm:text-3xl! lg:flex-row lg:items-baseline lg:gap-3"
             label="Transaction"
           >
-            <Hint content={transaction.hash}>
-              <span className="truncate">{transaction.hash}</span>
-            </Hint>
+            <span className="min-w-0 break-all font-mono text-sm leading-snug sm:text-base lg:text-[min(1.65vw,1.375rem)]">
+              {transaction.hash}
+            </span>
           </PageHeading>
           <CopyButton value={transaction.hash} label="Copy TxID" />
         </div>
-        {hasBlock && timestamp && (
-          <InfoPopover
-            triggerClassName="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-3 text-sm text-accent tabular-nums hover:text-primary pointer-coarse:min-h-11"
-            label={`Block timestamp: ${formatDateTime(timestamp)}`}
-            trigger={
-              <time dateTime={timestamp}>
-                <RelativeTime timestamp={timestamp} />
-              </time>
-            }
-          >
-            <span className="block text-center tabular-nums">
-              {new Date(timestamp).toLocaleDateString("en-GB", {
-                timeZone: "UTC",
-              })}
-            </span>
-            <span className="block text-center tabular-nums">
-              {formatDateTime(timestamp, {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-                hourCycle: "h23",
-                timeZoneName: "short",
-              })}
-            </span>
-          </InfoPopover>
-        )}
       </header>
       {query.isError && (
         <output className="block text-sm text-muted-foreground">
           Transaction updates are unavailable. Showing the last loaded data.
         </output>
       )}
-      <dl
-        aria-label="Transaction details"
-        className="flex flex-wrap gap-2 text-sm"
-      >
-        <DetailRow label="Type">
-          <TransactionTypeBadge type={transaction.type} />
-        </DetailRow>
-        {transaction.coinjoin && (
-          <DetailRow label="Classification">CoinJoin</DetailRow>
-        )}
-        <DetailRow label="Block">
-          {hasBlock ? (
-            <BlockLink height={blockHeight} />
-          ) : pending ? (
-            "Pending"
-          ) : (
-            "—"
-          )}
-        </DetailRow>
-        <DetailRow label="Confirmations">
-          {hasConfirmations ? metricNumber(confirmations, 0) : "—"}
-        </DetailRow>
-        {hasBlock && (
-          <DetailRow label="ChainLock">
-            {transaction.chainLocked === true
-              ? "Locked"
-              : transaction.chainLocked === false
-                ? "Not locked"
-                : "—"}
+      <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-8">
+        <TransactionCard
+          title="Summary"
+          headerEnd={
+            hasBlock &&
+            timestamp && (
+              <InfoPopover
+                label={`Block timestamp: ${formatDateTime(timestamp)}`}
+                trigger={
+                  <time dateTime={timestamp}>
+                    <RelativeTime timestamp={timestamp} />
+                  </time>
+                }
+              >
+                <span className="block text-center tabular-nums">
+                  {new Date(timestamp).toLocaleDateString("en-GB", {
+                    timeZone: "UTC",
+                  })}
+                </span>
+                <span className="block text-center tabular-nums">
+                  {formatDateTime(timestamp, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hourCycle: "h23",
+                    timeZoneName: "short",
+                  })}
+                </span>
+              </InfoPopover>
+            )
+          }
+        >
+          <DetailRow label="Type">
+            <TransactionTypeBadge type={transaction.type} />
           </DetailRow>
-        )}
-        {totals.monetary &&
-          !totals.coinbase &&
-          (instantLocked || transaction.instantLock === false) && (
-            <DetailRow label="InstantSend">
-              {instantLocked ? "Locked" : "Not locked"}
+          {transaction.coinjoin && (
+            <DetailRow label="Classification">CoinJoin</DetailRow>
+          )}
+          <DetailRow label="Block">
+            {hasBlock ? (
+              <BlockLink height={blockHeight} />
+            ) : pending ? (
+              <InfoPopover label="In mempool" trigger="In mempool">
+                This transaction has not yet been included in a block.
+              </InfoPopover>
+            ) : (
+              "—"
+            )}
+          </DetailRow>
+          <DetailRow label="Confirmations">
+            {hasConfirmations ? metricNumber(confirmations, 0) : "—"}
+          </DetailRow>
+          {hasBlock && (
+            <DetailRow label="ChainLock">
+              {transaction.chainLocked === true
+                ? "Locked"
+                : transaction.chainLocked === false
+                  ? "Not locked"
+                  : "—"}
             </DetailRow>
           )}
-        {totals.feeApplicable && (
-          <DetailRow label="Fee">
-            <TransactionAmount value={totals.fee} />
-          </DetailRow>
-        )}
-        <DetailRow label="Size">{size}</DetailRow>
-      </dl>
-      {payload}
+          {totals.monetary &&
+            !totals.coinbase &&
+            (instantLocked || transaction.instantLock === false) && (
+              <DetailRow label="InstantSend">
+                {instantLocked ? "Locked" : "Not locked"}
+              </DetailRow>
+            )}
+          {totals.monetary &&
+            !totals.summary &&
+            !totals.coinbase &&
+            transaction.vIn?.length > 0 && (
+              <DetailRow
+                label={
+                  <a className="text-accent hover:underline" href="#inputs">
+                    Inputs
+                  </a>
+                }
+              >
+                <TransactionAmount value={totals.input} />
+              </DetailRow>
+            )}
+          {totals.monetary && !totals.summary && (
+            <DetailRow
+              label={
+                <a className="text-accent hover:underline" href="#outputs">
+                  Outputs
+                </a>
+              }
+            >
+              <TransactionAmount value={totals.output} />
+            </DetailRow>
+          )}
+          {totals.feeApplicable && (
+            <DetailRow label="Fee">
+              <TransactionAmount value={totals.fee} />
+            </DetailRow>
+          )}
+          <DetailRow label="Size">{size}</DetailRow>
+        </TransactionCard>
+        {payload}
+      </div>
       {totals.monetary && (
         <TransactionInputsOutputs
           key={transaction.hash}
